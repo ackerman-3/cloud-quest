@@ -42,12 +42,13 @@ function Crown({ place }: { place: number }) {
   )
 }
 
-export function Ranking({ progress, onBack, onLogin, notificationId, onNotificationOpened }: {
+export function Ranking({ progress, onBack, onLogin, notificationId, onNotificationOpened, unreadByPeer }: {
   progress: Progress
   onBack: () => void
   onLogin: () => void
   notificationId?: string
   onNotificationOpened: () => void
+  unreadByPeer?: Record<string, number>
 }) {
   const cloud = useCloud()
   const [cat, setCat] = useState<CategoryId>('projects')
@@ -67,10 +68,13 @@ export function Ranking({ progress, onBack, onLogin, notificationId, onNotificat
       setMailbox({ account, peer })
       onNotificationOpened()
     }
-    callMessageRpc<string | null>('dm_push_peer', { p_message: notificationId }).then(
-      (peer) => open(peer ?? undefined),
-      () => open(),
-    )
+    if (notificationId === 'inbox') open()
+    else {
+      callMessageRpc<string | null>('dm_push_peer', { p_message: notificationId }).then(
+        (peer) => open(peer ?? undefined),
+        () => open(),
+      )
+    }
     return () => { active = false }
   }, [account, canMessage, notificationId, onNotificationOpened])
 
@@ -103,7 +107,6 @@ export function Ranking({ progress, onBack, onLogin, notificationId, onNotificat
         </svg>
       </button>
       <b>랭킹</b>
-      {canMessage && <button className="ghost small" onClick={() => setMailbox({ account })}>채팅</button>}
     </header>
   )
 
@@ -294,14 +297,14 @@ export function Ranking({ progress, onBack, onLogin, notificationId, onNotificat
                 <button className="play-btn" onClick={() => {
                   setSel(null)
                   setMailbox({ account, peer: shown.user_id })
-                }}>채팅하기</button>
+                }}>1:1 대화하기</button>
               )}
             </div>
           </div>
         </div>
       )}
       {canMessage && mailbox?.account === account && (
-        <DirectMessages key={account} account={account} users={rows ?? []} initialPeer={mailbox.peer} onClose={() => setMailbox(null)} />
+        <DirectMessages key={account} account={account} users={rows ?? []} initialPeer={mailbox.peer} unreadByPeer={unreadByPeer} onClose={() => setMailbox(null)} />
       )}
 
       {editing && shown?.is_me && (

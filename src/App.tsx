@@ -14,7 +14,7 @@ import { titleName } from './data/ranking'
 import { CHARS } from './data/characters'
 import { STUDY_URL } from './data/links'
 import { applyUpdate, checkUpdate } from './update'
-import { initCloud, noteLocalChange, syncNow, useCloud } from './cloud'
+import { callMessageRpc, demoMode, initCloud, MESSAGE_READ_EVENT, noteLocalChange, syncNow, useCloud, watchDirectMessages } from './cloud'
 import { messageNotificationId } from './messagePush'
 import {
   affinity,
@@ -57,7 +57,32 @@ export default function App() {
   const [session, setSession] = useState<Session | null>(loadSession)
   const [notificationId, setNotificationId] = useState(() => messageNotificationId(window.location.href))
   const [view, setView] = useState<View>(() => ({ v: notificationId ? 'ranking' : 'home' }))
-  const { signedIn } = useCloud()
+  const { signedIn, userId } = useCloud()
+  const [unreadState, setUnreadState] = useState<{ account: string; counts: Record<string, number> }>()
+  const unreadByPeer = signedIn && unreadState?.account === userId ? unreadState?.counts : undefined
+  const unreadTotal = Object.values(unreadByPeer ?? {}).reduce((sum, count) => sum + count, 0)
+  useEffect(() => {
+    if (!signedIn || !userId || demoMode) return
+    let active = true
+    let request = 0
+    const refresh = () => {
+      const revision = ++request
+      callMessageRpc<{ peer_id: string; unread_count: number }[]>('dm_unread').then((rows) => {
+        if (!active || revision !== request) return
+        setUnreadState({ account: userId, counts: Object.fromEntries(rows.map((row) => [row.peer_id, Number(row.unread_count)])) })
+      }).catch(() => { /* 채팅 서버 설정 전이나 일시적인 연결 실패 시 다음 갱신에서 다시 조회한다. */ })
+    }
+    refresh()
+    const stop = watchDirectMessages(userId, undefined, refresh, true)
+    window.addEventListener('focus', refresh)
+    window.addEventListener(MESSAGE_READ_EVENT, refresh)
+    return () => {
+      active = false
+      stop?.()
+      window.removeEventListener('focus', refresh)
+      window.removeEventListener(MESSAGE_READ_EVENT, refresh)
+    }
+  }, [signedIn, userId])
   const onNotificationOpened = useCallback(() => {
     const url = new URL(window.location.href)
     url.searchParams.delete('dm')
@@ -338,6 +363,13 @@ export default function App() {
   return (
     <div className="with-nav">
       {toast}
+      {unreadTotal > 0 && (
+        <div className="dm-alert" aria-live="polite">
+          <button type="button" onClick={() => setNotificationId('inbox')}>
+            <span aria-hidden="true">💬</span> 새 메시지 {unreadTotal}개 <small>확인하기</small>
+          </button>
+        </div>
+      )}
       {view.v === 'board' ? (
         <InquiryBoard onBack={() => goTab('home')} onLogin={() => goTab('records')} />
       ) : view.v === 'ranking' ? (
@@ -347,6 +379,7 @@ export default function App() {
           onLogin={() => goTab('records')}
           notificationId={notificationId}
           onNotificationOpened={onNotificationOpened}
+          unreadByPeer={unreadByPeer}
         />
       ) : tab === 'office' ? (
         <Office

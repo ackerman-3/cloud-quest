@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { callMessageRpc, watchDirectMessages, type RankRow } from '../cloud'
+import { callMessageRpc, MESSAGE_READ_EVENT, watchDirectMessages, type RankRow } from '../cloud'
 import { MessagePushSetting } from './MessagePushSetting'
 
 interface InboxRow {
@@ -34,10 +34,11 @@ function mergeLatest(history: MessageHistory | null, rows: Message[]): MessageHi
   }
 }
 
-export function DirectMessages({ account, users, initialPeer, onClose }: {
+export function DirectMessages({ account, users, initialPeer, unreadByPeer, onClose }: {
   account: string
   users: RankRow[]
   initialPeer?: string
+  unreadByPeer?: Record<string, number>
   onClose: () => void
 }) {
   const [peer, setPeer] = useState(initialPeer)
@@ -64,8 +65,8 @@ export function DirectMessages({ account, users, initialPeer, onClose }: {
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet rk-sheet dm-sheet" role="dialog" aria-label="1:1 채팅" onClick={(event) => event.stopPropagation()}>
         <header className="sheet-head">
-          {peer && <button className="ghost small" onClick={() => setPeer(undefined)}>채팅 목록</button>}
-          <b>{peer ? nickname(peer) : '1:1 채팅'}</b>
+          {peer && <button className="ghost small" onClick={() => setPeer(undefined)}>대화 목록</button>}
+          <b>{peer ? nickname(peer) : '대화 목록'}</b>
           <button className="ghost small" onClick={onClose}>닫기</button>
         </header>
         <div className="sheet-body">
@@ -82,7 +83,10 @@ export function DirectMessages({ account, users, initialPeer, onClose }: {
                 {inbox?.map((row) => (
                   <li key={row.peer_id}>
                     <button className="dm-inbox-row" onClick={() => setPeer(row.peer_id)}>
-                      <b>{nickname(row.peer_id)}</b>
+                      <b>
+                        {nickname(row.peer_id)}
+                        {!!unreadByPeer?.[row.peer_id] && <span className="dm-unread-count">미확인 {unreadByPeer[row.peer_id]}</span>}
+                      </b>
                       <span>{row.body}</span>
                       <small>{dateTime.format(new Date(row.created_at))}</small>
                     </button>
@@ -99,6 +103,7 @@ export function DirectMessages({ account, users, initialPeer, onClose }: {
 
 function MessageThread({ account, peer }: { account: string; peer: string }) {
   const [history, setHistory] = useState<MessageHistory | null>(null)
+  const [shownTime, setShownTime] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -108,8 +113,23 @@ function MessageThread({ account, peer }: { account: string; peer: string }) {
   const feed = useRef<HTMLUListElement>(null)
   const followLatest = useRef(true)
   const latestId = history?.rows[0]?.id
+  const lastReceivedId = history?.rows.find((message) => message.sender_id === peer)?.id
 
   useEffect(() => watchDirectMessages(account, peer, () => setReload((count) => count + 1)), [account, peer])
+
+  useEffect(() => {
+    if (!lastReceivedId) return
+    const markRead = () => {
+      if (document.visibilityState !== 'visible') return
+      callMessageRpc('dm_mark_read', { p_message: lastReceivedId }).then(
+        () => window.dispatchEvent(new Event(MESSAGE_READ_EVENT)),
+        () => {},
+      )
+    }
+    markRead()
+    document.addEventListener('visibilitychange', markRead)
+    return () => document.removeEventListener('visibilitychange', markRead)
+  }, [lastReceivedId])
 
   useEffect(() => {
     if (followLatest.current && feed.current) feed.current.scrollTop = feed.current.scrollHeight
@@ -190,12 +210,26 @@ function MessageThread({ account, peer }: { account: string; peer: string }) {
         const { scrollHeight, scrollTop, clientHeight } = event.currentTarget
         followLatest.current = scrollHeight - scrollTop - clientHeight < 48
       }}>
-        {displayed?.map((message) => (
-          <li key={message.id} className={message.sender_id === account ? 'dm-note mine' : 'dm-note'}>
-            <span>{message.body}</span>
-            <small>{dateTime.format(new Date(message.created_at))}</small>
-          </li>
-        ))}
+        {displayed?.map((message) => {
+          const timeId = `dm-time-${message.id}`
+          const expanded = shownTime === message.id
+          return (
+            <li key={message.id} className={message.sender_id === account ? 'dm-note mine' : 'dm-note'}>
+              <button
+                type="button"
+                className="dm-bubble"
+                aria-expanded={expanded}
+                aria-controls={timeId}
+                onClick={() => setShownTime(expanded ? null : message.id)}
+              >
+                {message.body}
+              </button>
+              <time id={timeId} dateTime={message.created_at} hidden={!expanded}>
+                {dateTime.format(new Date(message.created_at))}
+              </time>
+            </li>
+          )
+        })}
       </ul>
       {error && <p role="alert">{error}</p>}
       <form className="dm-compose" onSubmit={send}>

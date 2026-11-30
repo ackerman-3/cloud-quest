@@ -436,7 +436,9 @@ export async function changePassword(password: string) {
   if (error) throw new Error(errText(error))
 }
 
-export async function callMessageRpc<T>(name: 'dm_inbox' | 'dm_thread' | 'dm_send' | 'dm_push_peer', args: Record<string, unknown> = {}): Promise<T> {
+export const MESSAGE_READ_EVENT = 'cloud-quest:message-read'
+
+export async function callMessageRpc<T>(name: 'dm_inbox' | 'dm_thread' | 'dm_send' | 'dm_push_peer' | 'dm_unread' | 'dm_mark_read', args: Record<string, unknown> = {}): Promise<T> {
   if (!enabled || !signedIn || !uid) throw new Error('로그인한 뒤 이용해 주세요.')
   if (demoMode) throw new Error('채팅은 실제 계정으로 로그인하면 이용할 수 있어요.')
   const account = uid
@@ -448,7 +450,7 @@ export async function callMessageRpc<T>(name: 'dm_inbox' | 'dm_thread' | 'dm_sen
   return data as T
 }
 
-export function watchDirectMessages(account: string, peer: string | undefined, refresh: () => void) {
+export function watchDirectMessages(account: string, peer: string | undefined, refresh: () => void, receivedOnly = false) {
   if (!enabled || !signedIn || uid !== account || demoMode) return
   const client = sb()
   const channel = client.channel(`direct-messages-${crypto.randomUUID()}`)
@@ -464,8 +466,10 @@ export function watchDirectMessages(account: string, peer: string | undefined, r
   const changes = { event: 'INSERT', schema: 'public', table: 'direct_messages' } as const
   const from = `sender_id=eq.${account}`
   const to = `recipient_id=eq.${account}`
+  if (!receivedOnly) {
+    channel.on('postgres_changes', { ...changes, filter: peer ? `${from},recipient_id=eq.${peer}` : from }, queueRefresh)
+  }
   channel
-    .on('postgres_changes', { ...changes, filter: peer ? `${from},recipient_id=eq.${peer}` : from }, queueRefresh)
     .on('postgres_changes', { ...changes, filter: peer ? `${to},sender_id=eq.${peer}` : to }, queueRefresh)
     .subscribe((status) => {
       // 연결이나 재연결 직전에 저장된 메시지도 조회한다.
