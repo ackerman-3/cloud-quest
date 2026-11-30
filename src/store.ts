@@ -291,8 +291,12 @@ export function practiceGold(x: Practice) {
   return Math.round(LEVEL_GOLD[p.level] * PRACTICE_RATE[x.kind] * (x.peeked ? PRACTICE_PEEK_RATE : 1))
 }
 
+/** 미리보기(아티팩트) 빌드에서만: 선물 흐름을 확인할 수 있게 골드를 넉넉히 준다 */
+const PREVIEW_GOLD = import.meta.env?.VITE_PREVIEW_LINES === '1' ? 50000 : 0
+
 export function goldEarned(p: Progress) {
   return (
+    PREVIEW_GOLD +
     p.completions.reduce((s, c) => s + completionGold(c), 0) +
     (p.practices ?? []).reduce((s, x) => s + practiceGold(x), 0) +
     (p.attendance?.length ?? 0) * ATTEND_GOLD
@@ -316,7 +320,7 @@ export function checkIn(p: Progress): Progress | null {
 
 // ── 사무실: 팀워크 ──
 // 팀워크 = 간식 나누기 점수 + 이야기하기(동료별 하루 1번) + 함께한 프로젝트 완료(완료 수에 반영된 1회마다)
-// 예전 호감도(간식 점수)는 그대로 이어지고, 단계 구간(0·50·150·300)도 같다.
+// 예전 호감도(간식 점수)는 그대로 이어지고, 단계 구간은 rewards.ts의 BONDS(0·100·300·500)를 따른다.
 
 const projectCast = new Map<string, Set<string>>()
 /** 프로젝트 대화·퀴즈에 등장하는 동료 */
@@ -421,6 +425,12 @@ export function earnedMementos(p: Progress) {
   const done = doneProjects(p).length
   const lv = unlockedLevel(p)
   const tw = Object.fromEntries(FRIENDS.map((f) => [f.id, teamwork(p, f.id)]))
+  const seen = new Set(p.seenEpisodes ?? [])
+  // 관계 소품은 두 번째 에피소드와 같은 단계. 기준을 올리기 전에 이미 그 에피소드를 본 사람은 그대로 인정한다
+  const relationReached = (id: string) => {
+    const ep = FRIENDS.find((f) => f.id === id)?.episodes[1]
+    return (tw[id] ?? 0) >= RELATION_PROP_NEED || (!!ep && seen.has(ep.id))
+  }
   const ok: Record<string, boolean> = {
     m_first: p.completions.length > 0,
     m_star: p.completions.some((c) => c.stars >= 3),
@@ -429,12 +439,11 @@ export function earnedMementos(p: Progress) {
     m_junior: lv >= 2,
     m_senior: lv >= 3,
     m_all: done >= PROJECTS.length,
-    r_lead: (tw.lead ?? 0) >= RELATION_PROP_NEED,
-    r_senior: (tw.senior ?? 0) >= RELATION_PROP_NEED,
-    r_peer: (tw.peer ?? 0) >= RELATION_PROP_NEED,
-    team_photo: ORIGINAL_TEAM.every((id) => (tw[id] ?? 0) >= RELATION_PROP_NEED),
+    r_lead: relationReached('lead'),
+    r_senior: relationReached('senior'),
+    r_peer: relationReached('peer'),
+    team_photo: ORIGINAL_TEAM.every(relationReached),
   }
-  const seen = new Set(p.seenEpisodes ?? [])
   return new Set(MEMENTOS.filter((m) => (m.episode ? seen.has(m.episode) : ok[m.id])).map((m) => m.id))
 }
 

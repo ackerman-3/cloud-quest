@@ -3044,3 +3044,25 @@ body::before { content: ''; position: fixed; z-index: 1000; top: 0; left: 0; rig
 .team-check { width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--line, #d5dbe6); display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 13px; font-family: var(--font-pixel, inherit); }
 .team-card.on .team-check { background: var(--accent, #3b6ff5); border-color: var(--accent, #3b6ff5); color: #fff; }
 .team-seat-tag { font-style: normal; font-size: 11px; font-weight: 700; color: var(--accent); background: #e9efff; border-radius: 6px; padding: 1px 6px; margin-left: 6px; vertical-align: 2px; }
+
+/* ── 선물하기 ── */
+.o-acts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.o-act { --tone: #3b6fd8; --tint: #eef3ff; position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px; padding: 8px 6px; border-radius: 14px; border: 1.5px solid #e3e8f2; background: #f6f8fb; color: var(--ink); box-shadow: 0 2px 0 #e3e8f2; transition: transform 0.08s, background 0.15s, border-color 0.15s; }
+.o-act b { font-size: 15px; font-weight: 800; letter-spacing: -0.2px; }
+.o-act-ico { font-size: 18px; line-height: 1; }
+.o-act:active { transform: translateY(2px); box-shadow: none; }
+.o-act.snack { --tone: #c98a14; --tint: #fff6e2; }
+.o-act.gift { --tone: #d9534f; --tint: #fff0ee; }
+.o-act.on { background: var(--tint); border-color: var(--tone); color: var(--tone); box-shadow: 0 2px 0 var(--tone); }
+.o-gifts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+.o-act { flex-direction: row; white-space: nowrap; }
+.o-share.sticky:disabled { opacity: 1; }
+.o-acts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.o-gift-sec { display: grid; gap: 6px; }
+.o-gift-h { margin: 4px 2px 0; font-size: 13px; font-weight: 800; color: var(--sub); }
+.o-preview-lines { border: 2px dashed #c9a3ff; border-radius: 14px; padding: 10px; background: #faf6ff; }
+.o-preview-lines ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
+.o-preview-lines button { width: 100%; text-align: left; display: grid; gap: 3px; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #e6dcf7; min-height: 0; }
+.o-preview-lines b { font-size: 13px; }
+.o-preview-lines span { font-size: 12.5px; color: var(--sub); line-height: 1.45; }

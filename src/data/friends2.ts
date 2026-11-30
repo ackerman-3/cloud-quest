@@ -53,7 +53,7 @@ export const NEW_FRIENDS: Friend[] = [
     episodes: [
       {
         id: 'bahee-1',
-        need: 50,
+        need: 100,
         title: '책상 위의 재난',
         topic: '회사 일상',
         scene: 'office',
@@ -94,7 +94,7 @@ export const NEW_FRIENDS: Friend[] = [
       },
       {
         id: 'bahee-2',
-        need: 150,
+        need: 300,
         title: '팀장님의 흑역사',
         topic: '실수담',
         scene: 'lounge',
@@ -133,7 +133,7 @@ export const NEW_FRIENDS: Friend[] = [
       },
       {
         id: 'bahee-3',
-        need: 300,
+        need: 500,
         title: '인정한다',
         topic: '팀의 성장',
         scene: 'meeting',
@@ -221,7 +221,7 @@ export const NEW_FRIENDS: Friend[] = [
     episodes: [
       {
         id: 'jiae-1',
-        need: 50,
+        need: 100,
         title: '일단 만들어 보자',
         topic: '동료의 취미',
         scene: 'office',
@@ -258,7 +258,7 @@ export const NEW_FRIENDS: Friend[] = [
       },
       {
         id: 'jiae-2',
-        need: 150,
+        need: 300,
         title: '커피 머신도 인프라다',
         topic: '실수담',
         scene: 'lounge',
@@ -299,7 +299,7 @@ export const NEW_FRIENDS: Friend[] = [
       },
       {
         id: 'jiae-3',
-        need: 300,
+        need: 500,
         title: '실패한 실험의 가치',
         topic: '팀의 성장',
         scene: 'meeting',
@@ -386,7 +386,7 @@ export const NEW_FRIENDS: Friend[] = [
     episodes: [
       {
         id: 'yeager-1',
-        need: 50,
+        need: 100,
         title: '오늘은 내가 이긴다',
         topic: '회사 일상',
         scene: 'office',
@@ -426,7 +426,7 @@ export const NEW_FRIENDS: Friend[] = [
       },
       {
         id: 'yeager-2',
-        need: 150,
+        need: 300,
         title: '혼자서 할 수 있다고?',
         topic: '실수담',
         scene: 'lounge',
@@ -468,7 +468,7 @@ export const NEW_FRIENDS: Friend[] = [
       },
       {
         id: 'yeager-3',
-        need: 300,
+        need: 500,
         title: '최고의 팀이 되자',
         topic: '팀의 성장',
         scene: 'meeting',

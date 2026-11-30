@@ -6,7 +6,11 @@ import { deskmates, FIXTURES, FURNITURE, MEMENTOS, RELATION_PROP_NEED, SLOTS, fu
 import { ROOM, SPRITES } from '../data/officeSprites'
 import { SEATS, seatOf } from '../data/cast'
 import { DEFAULT_TEAM } from '../data/team'
-import { BONDS, FRIENDS, GOLD, ORIGINAL_TEAM, SNACKS, TALK_POINTS, PROJECT_POINTS, bondOf, giftPoints, type Episode, type GiftItem } from '../data/rewards'
+import { BONDS, FRIENDS, GOLD, ORIGINAL_TEAM, PRESENTS, SNACKS, TALK_POINTS, PROJECT_POINTS, bondOf, giftPoints, type Episode, type GiftItem } from '../data/rewards'
+import { presentTaste } from '../data/presents'
+
+/** 미리보기(아티팩트) 빌드에서만 켜짐: 선물 반응 대사를 모두 볼 수 있다 */
+const PREVIEW_LINES = import.meta.env.VITE_PREVIEW_LINES === '1'
 import { W as SPR_W, H as SPR_H } from '../pixel'
 import {
   buyItem,
@@ -178,7 +182,7 @@ export function Office({
   onEpisode: (friendId: string, ep: Episode) => void
 }) {
   const [sel, setSel] = useState<string | null>(initialFriend ?? null)
-  const [mode, setMode] = useState<'main' | 'snack'>('main')
+  const [mode, setMode] = useState<'main' | 'gift'>('main')
   const [snack, setSnack] = useState<GiftItem | null>(null)
   const [bubble, setBubble] = useState<Bubble>(null)
   const [shown, setShown] = useState(0)
@@ -298,13 +302,18 @@ export function Office({
     if (!f || !snack) return
     if (balance < snack.price) return
     const add = giftPoints(f, snack)
-    const kind = f.likes.includes(snack.id) ? 'like' : f.dislikes.includes(snack.id) ? 'dislike' : 'normal'
-    const reply = (kind === 'like' && f.special?.[snack.id]) || pick(f.react[kind])
+    const taste = presentTaste(f.id)
+    const kind = snack.gift
+      ? taste.likes.includes(snack.id) ? 'like' : 'normal'
+      : f.likes.includes(snack.id) ? 'like' : f.dislikes.includes(snack.id) ? 'dislike' : 'normal'
+    const reply = snack.gift
+      ? (kind === 'like' && taste.special[snack.id]) || pick(taste.normal)
+      : (kind === 'like' && f.special?.[snack.id]) || pick(f.react[kind])
     const before = pts
     const next = giveGift(progress, f.id, snack.id, snack.price, add)
     setProgress(next)
     setBubble({ lines: [{ who: f.id, text: reply }], i: 0 })
-    setPop({ text: `팀워크 +${add}${kind === 'like' ? ' · 좋아하는 간식!' : ''}`, key: Date.now() })
+    setPop({ text: `팀워크 +${add}${kind === 'like' ? ' · 좋아하는 선물!' : ''}`, key: Date.now() })
     setSnack(null)
     setMode('main')
     afterGain(next, before)
@@ -615,47 +624,105 @@ export function Office({
               </button>
             )}
 
-            <div className="o-btns">
-              <button className="ghost" onClick={talk}>
-                💬 이야기하기
+            <div className="o-acts two">
+              <button className="o-act chat" onClick={talk}>
+                <span className="o-act-ico">💬</span>
+                <b>이야기</b>
               </button>
-              <button className={mode === 'snack' ? 'primary on' : 'primary'} onClick={() => setMode(mode === 'snack' ? 'main' : 'snack')}>
-                🍪 간식 나누기
+              <button
+                className={`o-act gift ${mode === 'gift' ? 'on' : ''}`}
+                onClick={() => {
+                  setSnack(null)
+                  setMode(mode === 'gift' ? 'main' : 'gift')
+                }}
+              >
+                <span className="o-act-ico">🎁</span>
+                <b>선물</b>
               </button>
             </div>
 
-            {mode === 'snack' && (
+            {mode === 'gift' && (
               <>
-                <ul className="o-snacks">
-                  {SNACKS.map((g) => {
-                    const like = f.likes.includes(g.id)
-                    return (
-                      <li key={g.id}>
-                        <button className={`o-snack ${snack?.id === g.id ? 'on' : ''}`} onClick={() => setSnack(g)}>
-                          {g.id === 'sports' ? (
-                            <span className="o-strawberry-latte" aria-hidden="true" />
-                          ) : (
-                            <span className="o-snack-emoji">{g.emoji}</span>
-                          )}
-                          <b>{g.name}</b>
-                          <small className={balance < g.price ? 'poor' : ''}>
-                            {fmt(g.price)}
-                            {GOLD}
-                          </small>
-                          {like && bond.idx >= 1 && <i className="o-like">좋아함</i>}
-                        </button>
-                      </li>
-                    )
-                  })}
-                </ul>
+                {[
+                  { title: '🍪 간식', items: SNACKS, cls: 'o-snacks o-gifts' },
+                  { title: '🎁 특별한 선물', items: PRESENTS, cls: 'o-snacks o-gifts' },
+                ].map((sec) => (
+                  <div key={sec.title} className="o-gift-sec">
+                    <h4 className="o-gift-h">{sec.title}</h4>
+                    <ul className={sec.cls}>
+                      {sec.items.map((g) => {
+                        const like = g.gift ? presentTaste(f.id).likes.includes(g.id) : f.likes.includes(g.id)
+                        return (
+                          <li key={g.id}>
+                            <button className={`o-snack ${snack?.id === g.id ? 'on' : ''}`} onClick={() => setSnack(g)}>
+                              {g.id === 'sports' ? (
+                                <span className="o-strawberry-latte" aria-hidden="true" />
+                              ) : (
+                                <span className="o-snack-emoji">{g.emoji}</span>
+                              )}
+                              <b>{g.name}</b>
+                              <small className={balance < g.price ? 'poor' : ''}>
+                                {fmt(g.price)}
+                                {GOLD}
+                              </small>
+                              {like && bond.idx >= 1 && <i className="o-like">좋아함</i>}
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                ))}
                 <button className="o-share sticky" disabled={!snack || balance < snack.price} onClick={share}>
                   {!snack
-                    ? '나눌 간식을 고르세요'
+                    ? '줄 선물을 고르세요'
                     : balance < snack.price
                       ? `골드가 ${fmt(snack.price - balance)}${GOLD} 부족해요`
-                      : `🍪 ${fmt(snack.price)}${GOLD}로 나누기`}
+                      : `🎁 ${fmt(snack.price)}${GOLD}로 선물하기`}
                 </button>
-                <p className="o-hint2">💡 {f.hint}</p>
+                {PREVIEW_LINES && (
+                  <div className="o-preview-lines">
+                    <h4 className="o-gift-h">🔓 미리보기 전용 · 반응 대사 전체 (누르면 말풍선으로 재생, 골드 안 씀)</h4>
+                    <ul>
+                      {[...SNACKS, ...PRESENTS].map((g) => {
+                        const taste = presentTaste(f.id)
+                        const like = g.gift ? taste.likes.includes(g.id) : f.likes.includes(g.id)
+                        const dislike = !g.gift && f.dislikes.includes(g.id)
+                        const sp = g.gift ? taste.special[g.id] : f.special?.[g.id]
+                        const lines = like && sp ? [sp] : g.gift ? taste.normal : f.react[like ? 'like' : dislike ? 'dislike' : 'normal']
+                        return (
+                          <li key={g.id}>
+                            <button
+                              onClick={() => {
+                                setBubble({ lines: lines.map((text) => ({ who: f.id, text })), i: 0 })
+                                toTop()
+                              }}
+                            >
+                              <b>
+                                {g.emoji} {g.name} {like ? '❤️' : dislike ? '💧' : ''}
+                                {like && sp ? ' · 전용 대사' : ''}
+                              </b>
+                              {lines.map((t) => (
+                                <span key={t}>{t}</span>
+                              ))}
+                            </button>
+                          </li>
+                        )
+                      })}
+                    </ul>
+                  </div>
+                )}
+                <p className="o-hint2">
+                  💡 {f.hint}
+                  {presentTaste(f.id).hint && (
+                    <>
+                      <br />
+                      💡 {presentTaste(f.id).hint}
+                    </>
+                  )}
+                  <br />
+                  팀워크는 가격에 맞춰 올라요(10G당 1). 좋아하는 간식은 +10, 좋아하는 선물은 +20 더 올라요.
+                </p>
               </>
             )}
 
@@ -674,15 +741,15 @@ export function Office({
                           <small>팀워크 {b.min}</small>
                         </div>
                         {ep && (
-                          <button className={`o-ep ${seen.has(ep.id) ? 'done' : ''}`} disabled={!ok} onClick={() => onEpisode(sel, ep)}>
+                          <button className={`o-ep ${seen.has(ep.id) ? 'done' : ''}`} disabled={!ok && !seen.has(ep.id)} onClick={() => onEpisode(sel, ep)}>
                             <span className="o-ep-main">
-                              <b>🎬 {ok ? ep.title : '동료 에피소드'}</b>
+                              <b>🎬 {ok || seen.has(ep.id) ? ep.title : '동료 에피소드'}</b>
                               <small>
                                 {ep.topic} · 보상: {ep.reward.kind} 「{ep.reward.name}」
                               </small>
                             </span>
                             <PixelArt name={ep.reward.art} className={`o-ep-art ${seen.has(ep.id) ? '' : 'dim'}`} />
-                            <small className="o-ep-state">{ok ? (seen.has(ep.id) ? '✓ 다시 보기' : 'NEW') : '🔒'}</small>
+                            <small className="o-ep-state">{seen.has(ep.id) ? '✓ 다시 보기' : ok ? 'NEW' : '🔒'}</small>
                           </button>
                         )}
                         {prop && (
@@ -705,11 +772,11 @@ export function Office({
                   })}
                 </ol>
                 <p className="o-hint2">
-                  팀워크 올리기: 이야기하기(동료별 하루 1번 +{TALK_POINTS}) · 함께한 프로젝트 완료(+{PROJECT_POINTS}) · 간식 나누기(좋아하는 간식은 2배)
+                  팀워크 올리기: 이야기하기(동료별 하루 1번 +{TALK_POINTS}) · 함께한 프로젝트 완료(+{PROJECT_POINTS}) · 선물하기(가격 10G당 1, 좋아하는 것은 추가 보너스)
                   <br />
                   {(() => {
                     const x = teamworkParts(progress, sel)
-                    return `지금까지: 간식 ${x.snack} · 대화 ${x.talk} · 프로젝트 ${x.project}`
+                    return `지금까지: 선물 ${x.snack} · 대화 ${x.talk} · 프로젝트 ${x.project}`
                   })()}
                 </p>
               </>

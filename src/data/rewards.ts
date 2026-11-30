@@ -3,6 +3,7 @@
 import type { Line, SceneName, TalkItem } from '../types'
 import { NEW_FRIENDS } from './friends2'
 import { DEFAULT_FRIENDS } from './friends-default'
+import { presentLikes } from './presents'
 
 /** 화폐 단위 */
 export const GOLD = 'G'
@@ -27,8 +28,8 @@ export interface GiftItem {
   price: number
   /** 기본 팀워크 */
   points: number
-  /** 예전 '선물' 시절 품목. 기록 계산에만 쓰고 간식 목록에는 내지 않음 */
-  legacy?: boolean
+  /** 간식보다 비싼 '선물'. 사무실의 🎁 선물하기 목록에 나온다 */
+  gift?: boolean
 }
 
 export const GIFTS: GiftItem[] = [
@@ -39,31 +40,40 @@ export const GIFTS: GiftItem[] = [
   { id: 'tea', emoji: '🍵', name: '따뜻한 허브티', price: 100, points: 10 },
   { id: 'tangerine', emoji: '🍊', name: '제주 감귤', price: 150, points: 15 },
   { id: 'dessert', emoji: '🍰', name: '카페 디저트 세트', price: 180, points: 18 },
-  { id: 'plant', emoji: '🪴', name: '미니 다육이 화분', price: 200, points: 20, legacy: true },
   { id: 'chicken', emoji: '🍗', name: '치킨 기프티콘', price: 250, points: 25 },
-  { id: 'book', emoji: '📘', name: '클라우드 기술 서적', price: 300, points: 30, legacy: true },
   { id: 'beans', emoji: '🫘', name: '스페셜티 원두', price: 450, points: 45 },
-  { id: 'pen', emoji: '🖋️', name: '만년필', price: 700, points: 70, legacy: true },
-  { id: 'ticket', emoji: '🎫', name: '공연 티켓 두 장', price: 900, points: 90, legacy: true },
+  // ── 선물: 간식(최대 450G)보다 비싸다. 팀워크는 간식과 같이 가격의 1/10 ──
+  // plant·book·pen·ticket은 예전 선물 기록과 같은 id를 그대로 쓴다(기록은 받은 점수로 저장돼 가격이 바뀌어도 안전)
+  { id: 'plant', emoji: '🪴', name: '반려 식물 화분', price: 500, points: 50, gift: true },
+  { id: 'book', emoji: '📘', name: '클라우드 기술 서적 세트', price: 600, points: 60, gift: true },
+  { id: 'dripset', emoji: '🫖', name: '핸드드립 세트', price: 800, points: 80, gift: true },
+  { id: 'pen', emoji: '🖋️', name: '이름 각인 만년필', price: 900, points: 90, gift: true },
+  { id: 'keyboard', emoji: '⌨️', name: '기계식 키보드', price: 1000, points: 100, gift: true },
+  { id: 'hanwoo', emoji: '🥩', name: '한우 구이 상품권', price: 1200, points: 120, gift: true },
+  { id: 'baseball', emoji: '⚾', name: '야구 직관 티켓 두 장', price: 1300, points: 130, gift: true },
+  { id: 'ticket', emoji: '🎫', name: '콘서트 티켓 두 장', price: 1500, points: 150, gift: true },
+  { id: 'headphone', emoji: '🎧', name: '노이즈캔슬링 헤드폰', price: 2000, points: 200, gift: true },
 ]
 
 /** 사무실에서 나눌 수 있는 간식 */
-export const SNACKS = GIFTS.filter((g) => !g.legacy)
+export const SNACKS = GIFTS.filter((g) => !g.gift)
+/** 사무실에서 줄 수 있는 선물(간식보다 비쌈) */
+export const PRESENTS = GIFTS.filter((g) => g.gift)
 
 /** 팀워크: 이야기하기(동료별 하루 1번), 함께한 프로젝트 완료(완료 수에 반영된 1회마다) */
 export const TALK_POINTS = 3
 export const PROJECT_POINTS = 3
 
-/** 좋아하는 간식은 팀워크 2배, 싫어하는 간식은 절반 */
-export const LIKE_RATE = 2
+/** 팀워크는 가격의 1/10. 좋아하는 것은 고정 보너스(간식 +10, 선물 +20), 싫어하는 간식은 절반 */
+export const LIKE_BONUS = { snack: 10, gift: 20 } as const
 export const DISLIKE_RATE = 0.5
 
-/** 팀워크 단계(예전 호감도 구간 0·50·150·300을 그대로 대응) */
+/** 팀워크 단계. 2026-12 선물 추가 때 50·150·300 → 100·300·500으로 올림(에피소드 need·RELATION_PROP_NEED와 같아야 함) */
 export const BONDS = [
   { min: 0, name: '첫 인사' },
-  { min: 50, name: '익숙한 동료' },
-  { min: 150, name: '믿음직한 동료' },
-  { min: 300, name: '최고의 파트너' },
+  { min: 100, name: '익숙한 동료' },
+  { min: 300, name: '믿음직한 동료' },
+  { min: 500, name: '최고의 파트너' },
 ]
 
 type EpisodeItem = TalkItem | { whenTeamedWith: string; lines: TalkItem[] }
@@ -156,17 +166,17 @@ export const FRIENDS: Friend[] = [
     react: {
       like: ['…이거 어떻게 알았어요? 진짜 좋아하는 거예요. 고마워요.', '취향을 정확히 짚었네요. 고객 요구사항만 잘 파악하는 게 아니었군요.'],
       normal: ['고마워요. 잘 먹을게요.', '신경 써 줘서 고마워요. 덕분에 오후도 힘내겠네요.'],
-      dislike: ['고마워요. 그런데 카페인은 커피로 충분해서요… 팀원들이랑 나눌게요.', '마음은 고마워요. 그런데 이건 니콜라스가 더 좋아하겠는데요.'],
+      dislike: ['고마워요. 그런데 카페인은 커피로 충분해서요… 팀원들이랑 나눌게요.'],
     },
     special: {
       americano: '딱 한 잔 생각나던 참이었어요. 제 커피 취향까지 챙기다니, 고마워요.',
-      beans: '향 좋다… 내일 아침에 이걸로 팀 전체 커피 내릴게요. 첫 잔은 당신 거예요.',
+      beans: '향 좋다… 내일 아침에 이걸로 커피 내려서 팀원 다 같이 마실까요?',
       dessert: '디저트까지요? 커피랑 먹으면 딱이겠네요. 오후 회의 전에 같이 먹어요. 커피는 제가 내릴게요.',
     },
     episodes: [
       {
         id: 'lead-1',
-        need: 50,
+        need: 100,
         title: '마감 전날의 커피',
         topic: '회사 일상',
         scene: 'office',
@@ -222,7 +232,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'lead-2',
-        need: 150,
+        need: 300,
         title: '새벽 3시의 장애',
         topic: '신입 시절 실수담',
         scene: 'office',
@@ -275,7 +285,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'lead-3',
-        need: 300,
+        need: 500,
         title: '팀장의 설계 노트',
         topic: '팀의 성장',
         scene: 'meeting',
@@ -388,7 +398,7 @@ export const FRIENDS: Friend[] = [
     episodes: [
       {
         id: 'senior-1',
-        need: 50,
+        need: 100,
         title: '라우팅 전문가의 점심 산책',
         topic: '동료의 취미',
         scene: 'lounge',
@@ -444,7 +454,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'senior-2',
-        need: 150,
+        need: 300,
         title: '선배의 오답 노트',
         topic: '신입 시절',
         scene: 'office',
@@ -496,7 +506,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'senior-3',
-        need: 300,
+        need: 500,
         title: '화이트보드 앞에서',
         topic: '프로젝트 경험',
         scene: 'meeting',
@@ -552,7 +562,7 @@ export const FRIENDS: Friend[] = [
   },
   {
     id: 'peer',
-    quirk: '뭐든 자동화하지만 자기 알람은 못 맞춰요. 고기라면 부위별로 줄줄 꿰는 고기 마니아인데, 직접 한 요리는 종종 장애 상황이에요.',
+    quirk: '뭐든 자동화하지만 자기 알람은 못 맞춰요. 고기라면 부위는 몰라도 뭐든 좋아하는 고기 마니아인데, 직접 한 요리는 종종 장애 상황이에요.',
     specialty: '서버리스 · 자동화',
     hint: '고기라면 뭐든 좋아하고, 회식 장소는 늘 니콜라스가 골라요. 쓴 커피는 질색이지만 딸기라떼는 좋아한대요.',
     likes: ['snack', 'sports', 'chicken'],
@@ -608,7 +618,7 @@ export const FRIENDS: Friend[] = [
     episodes: [
       {
         id: 'peer-1',
-        need: 50,
+        need: 100,
         title: '점심 메뉴 봇',
         topic: '회사 일상',
         scene: 'office',
@@ -664,7 +674,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'peer-2',
-        need: 150,
+        need: 300,
         title: '자동화의 함정',
         topic: '실수담',
         scene: 'office',
@@ -716,7 +726,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'peer-3',
-        need: 300,
+        need: 500,
         title: '둘만의 해커톤',
         topic: '팀의 성장',
         scene: 'office',
@@ -790,7 +800,9 @@ export function bondOf(points: number) {
 }
 
 export function giftPoints(f: Friend, item: GiftItem) {
-  if (f.likes.includes(item.id)) return Math.round(item.points * LIKE_RATE)
+  // 선물은 싫어하는 품목이 없다
+  if (item.gift) return item.points + (presentLikes(f.id).includes(item.id) ? LIKE_BONUS.gift : 0)
+  if (f.likes.includes(item.id)) return item.points + LIKE_BONUS.snack
   if (f.dislikes.includes(item.id)) return Math.max(1, Math.round(item.points * DISLIKE_RATE))
   return item.points
 }
