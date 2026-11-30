@@ -1,6 +1,6 @@
 // 랭킹: 3개 분야(탭) · 상위 3명 시상대 · 4위부터 목록 · 아래 고정 "나" 바 · 프로필 보기/설정
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { callMessageRpc, demoMode, fetchRanking, useCloud, type RankRow } from '../cloud'
+import { demoMode, fetchRanking, useCloud, type RankRow } from '../cloud'
 import { CATEGORIES, PERIOD_LABEL, QUESTIONS, titleName, type CategoryId } from '../data/ranking'
 import { ownedTitles, type Progress } from '../store'
 import { AnimalAvatar } from './AnimalAvatar'
@@ -42,12 +42,11 @@ function Crown({ place }: { place: number }) {
   )
 }
 
-export function Ranking({ progress, onBack, onLogin, notificationId, onNotificationOpened, unreadByPeer }: {
+export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer }: {
   progress: Progress
   onBack: () => void
   onLogin: () => void
-  notificationId?: string
-  onNotificationOpened: () => void
+  openMessages?: boolean
   unreadByPeer?: Record<string, number>
 }) {
   const cloud = useCloud()
@@ -56,27 +55,11 @@ export function Ranking({ progress, onBack, onLogin, notificationId, onNotificat
   const [err, setErr] = useState<string | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
-  const [mailbox, setMailbox] = useState<{ account: string; peer?: string } | null>(null)
   const account = cloud.userId
   const canMessage = cloud.signedIn && !!account && !demoMode
-
-  useEffect(() => {
-    if (!canMessage || !notificationId) return
-    let active = true
-    const open = (peer?: string) => {
-      if (!active) return
-      setMailbox({ account, peer })
-      onNotificationOpened()
-    }
-    if (notificationId === 'inbox') open()
-    else {
-      callMessageRpc<string | null>('dm_push_peer', { p_message: notificationId }).then(
-        (peer) => open(peer ?? undefined),
-        () => open(),
-      )
-    }
-    return () => { active = false }
-  }, [account, canMessage, notificationId, onNotificationOpened])
+  const [mailbox, setMailbox] = useState<{ account: string; peer?: string } | null>(
+    () => canMessage && openMessages ? { account } : null,
+  )
 
   const load = useCallback(() => {
     setErr(null)

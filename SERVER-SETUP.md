@@ -95,15 +95,12 @@ update auth.users
 
 비밀글은 글쓴이·관리자만 조회합니다. 비밀 댓글은 댓글 작성자·게시글 작성자·관리자만 조회합니다. 관리자 등록은 SQL Editor에서만 가능하며 앱 PIN이나 닉네임으로 관리자 권한을 부여하지 않습니다. 기존 계정·기록·랭킹 테이블에는 게시판을 위한 변경이 없습니다.
 
-## 1:1 실시간 채팅과 푸시 알림
+## 1:1 실시간 채팅
 
-1. Supabase SQL Editor에서 `supabase/messages.sql`, `supabase/messages-realtime.sql`, `supabase/messages-unread.sql`을 순서대로 실행합니다. 앞의 두 파일을 이미 적용한 프로젝트는 `messages-unread.sql`만 추가로 실행합니다. 두 계정으로 실시간 송수신과 대화창 밖의 새 메시지 표시를 확인합니다. 푸시 알림도 사용하려면 `supabase/message-push.sql`을 실행하고 아래 설정을 이어서 적용합니다.
-2. `npx web-push generate-vapid-keys`로 키 쌍을 한 번 생성합니다. 공개 키는 GitHub Actions 저장소 변수 `MESSAGE_PUSH_PUBLIC_KEY`에 넣습니다. 로컬 또는 별도 테스트 사이트 빌드에서는 같은 값을 `VITE_MESSAGE_PUSH_PUBLIC_KEY` 환경 변수로 전달합니다.
-3. Supabase Edge Function Secrets에 `MESSAGE_PUSH_PUBLIC_KEY`, `MESSAGE_PUSH_PRIVATE_KEY`, `MESSAGE_PUSH_SUBJECT`(운영자 연락처를 포함한 `mailto:` 주소), `MESSAGE_PUSH_WEBHOOK_SECRET`(별도로 생성한 긴 임의 문자열)을 등록합니다. 비공개 키와 웹훅 비밀값은 프런트엔드 빌드 변수에 넣지 않습니다.
-4. `supabase functions deploy message-push --no-verify-jwt`로 함수를 배포합니다. 함수 자체에서 비밀 헤더를 확인합니다.
-5. Supabase Database Webhooks에서 `public.dm_push_events`의 INSERT에 대해 Edge Function URL로 POST하도록 설정합니다. `Content-Type: application/json`과 `x-message-push-secret` 헤더를 추가하고, 후자에는 3단계에서 만든 웹훅 비밀값을 넣습니다. 이벤트에는 쪽지 ID만 포함됩니다.
-6. HTTPS 배포에서 수신 계정으로 로그인해 **랭킹 → 상대 프로필 → 1:1 대화하기 → 대화 목록 → 이 기기 알림 켜기**를 선택합니다. 다른 계정으로 메시지를 보내고, 앱이 닫힌 상태에서 알림 수신과 탭 후 대화 열기를 확인합니다. 아이폰은 홈 화면에 추가한 앱에서 테스트합니다.
-
-잠금 화면에는 새 메시지가 도착했다는 안내만 표시됩니다. 만료된 기기 구독은 전송 시 제거됩니다. 일시적인 전송 실패는 웹훅 실행 기록에서 확인할 수 있습니다.
+Supabase SQL Editor에서 `supabase/messages.sql`, `supabase/messages-realtime.sql`, `supabase/messages-unread.sql`을 순서대로 실행합니다. 적용 후 두 계정으로 실시간 송수신과 홈 편지함의 읽지 않은 메시지 표시를 확인합니다.
 
 메시지 14일 보관을 적용하려면 Supabase SQL Editor에서 `supabase/messages-retention.sql`을 실행합니다. 적용 즉시 보낸 지 14일 지난 기존 메시지는 대화에서 숨겨지고, 매시간 실행되는 Cron 작업이 DB에서 삭제합니다.
+
+### 이전 푸시 설정 제거
+
+푸시를 설정한 프로젝트에서는 `supabase/remove-message-push.sql`을 실행해 푸시 전용 테이블, 구독 및 웹훅을 제거합니다. Supabase에서 `message-push` Edge Function과 `MESSAGE_PUSH_PUBLIC_KEY`, `MESSAGE_PUSH_PRIVATE_KEY`, `MESSAGE_PUSH_SUBJECT`, `MESSAGE_PUSH_WEBHOOK_SECRET` 네 비밀 설정을 삭제합니다. GitHub Actions 저장소에서 `MESSAGE_PUSH_PUBLIC_KEY` 변수도 삭제합니다. 이후 앱을 다시 배포하면, 새 버전을 연 기기에서 기존 메시지 푸시 구독과 서비스 워커 등록을 정리합니다.

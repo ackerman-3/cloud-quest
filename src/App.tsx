@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Home } from './components/Home'
 import { Play } from './components/Play'
 import { Sprite } from './components/Sprite'
@@ -13,9 +13,8 @@ import { PROJECTS, LEVELS } from './data/projects'
 import { titleName } from './data/ranking'
 import { CHARS } from './data/characters'
 import { STUDY_URL } from './data/links'
-import { applyUpdate, checkUpdate } from './update'
+import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
 import { callMessageRpc, demoMode, initCloud, MESSAGE_READ_EVENT, noteLocalChange, syncNow, useCloud, watchDirectMessages } from './cloud'
-import { messageNotificationId } from './messagePush'
 import {
   affinity,
   checkIn,
@@ -49,14 +48,13 @@ type View =
   | { v: 'practiceResult'; id: string; x: Practice }
   | { v: 'result'; id: string; c: Completion; levelUp: number | null; newTitles: string[] }
   | { v: 'episode'; friend: string; ep: Episode }
-  | { v: 'ranking' }
+  | { v: 'ranking'; openMessages?: boolean }
   | { v: 'board' }
 
 export default function App() {
   const [progress, setP] = useState<Progress>(loadProgress)
   const [session, setSession] = useState<Session | null>(loadSession)
-  const [notificationId, setNotificationId] = useState(() => messageNotificationId(window.location.href))
-  const [view, setView] = useState<View>(() => ({ v: notificationId ? 'ranking' : 'home' }))
+  const [view, setView] = useState<View>({ v: 'home' })
   const { signedIn, userId } = useCloud()
   const [unreadState, setUnreadState] = useState<{ account: string; counts: Record<string, number> }>()
   const unreadByPeer = signedIn && unreadState?.account === userId ? unreadState?.counts : undefined
@@ -83,15 +81,9 @@ export default function App() {
       window.removeEventListener(MESSAGE_READ_EVENT, refresh)
     }
   }, [signedIn, userId])
-  const onNotificationOpened = useCallback(() => {
-    const url = new URL(window.location.href)
-    url.searchParams.delete('dm')
-    window.history.replaceState(window.history.state, '', url)
-    setNotificationId(undefined)
-  }, [])
   useEffect(() => {
-    if (notificationId && signedIn) setView({ v: 'ranking' })
-  }, [notificationId, signedIn])
+    void retireMessageWorker()
+  }, [])
   const [notice, setNotice] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('home')
   const [officeFriend, setOfficeFriend] = useState<string | undefined>()
@@ -370,8 +362,7 @@ export default function App() {
           progress={progress}
           onBack={() => goTab('home')}
           onLogin={() => goTab('records')}
-          notificationId={notificationId}
-          onNotificationOpened={onNotificationOpened}
+          openMessages={view.openMessages}
           unreadByPeer={unreadByPeer}
         />
       ) : tab === 'office' ? (
@@ -393,7 +384,7 @@ export default function App() {
           onTab={goTab}
           onGift={() => goTab('office')}
           unreadMessages={unreadTotal}
-          onMessages={signedIn && !demoMode ? () => setNotificationId('inbox') : undefined}
+          onMessages={signedIn && !demoMode ? () => setView({ v: 'ranking', openMessages: true }) : undefined}
           onRanking={() => {
             setView({ v: 'ranking' })
             window.scrollTo(0, 0)

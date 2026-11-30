@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { callMessageRpc, MESSAGE_READ_EVENT, watchDirectMessages, type RankRow } from '../cloud'
-import { MessagePushSetting } from './MessagePushSetting'
 
 interface InboxRow {
   peer_id: string
@@ -74,7 +73,6 @@ export function DirectMessages({ account, users, initialPeer, unreadByPeer, onCl
           {peer ? <MessageThread key={peer} account={account} peer={peer} /> : (
             <>
               <div className="dm-controls">
-                <MessagePushSetting key={account} />
                 <button className="ghost small" onClick={() => setReload((count) => count + 1)}>새로고침</button>
               </div>
               {error && <p role="alert">{error}</p>}

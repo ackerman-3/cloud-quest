@@ -10,7 +10,6 @@ import { mergeProgress } from './merge'
 import { emptyProgress, isEmptyProgress, loadProgress, rankStats, saveProgress, teamOf, type Progress } from './store'
 
 import { DEMO_URL } from './demoServer'
-import { currentPushSubscription } from './messagePush'
 
 /** 미리보기 빌드(VITE_DEMO_SERVER=1)는 브라우저 안의 가짜 서버를 쓴다 */
 export const demoMode = import.meta.env?.VITE_DEMO_SERVER === '1'
@@ -377,13 +376,6 @@ export async function signUp(input: { username: string; password: string; nickna
 export async function signOut(forceLeave = false): Promise<boolean> {
   if (loadMeta().dirty) await syncNow()
   if (loadMeta().dirty && !forceLeave) return false
-  if (!demoMode && typeof window !== 'undefined') {
-    const subscription = await currentPushSubscription().catch(() => null)
-    if (subscription) await Promise.allSettled([
-      updateMessagePush(subscription.endpoint),
-      subscription.unsubscribe(),
-    ])
-  }
   await sb().auth.signOut({ scope: 'local' })
   cancelBoardRequests()
   signedIn = false
@@ -438,7 +430,7 @@ export async function changePassword(password: string) {
 
 export const MESSAGE_READ_EVENT = 'cloud-quest:message-read'
 
-export async function callMessageRpc<T>(name: 'dm_inbox' | 'dm_thread' | 'dm_send' | 'dm_push_peer' | 'dm_unread' | 'dm_mark_read', args: Record<string, unknown> = {}): Promise<T> {
+export async function callMessageRpc<T>(name: 'dm_inbox' | 'dm_thread' | 'dm_send' | 'dm_unread' | 'dm_mark_read', args: Record<string, unknown> = {}): Promise<T> {
   if (!enabled || !signedIn || !uid) throw new Error('로그인한 뒤 이용해 주세요.')
   if (demoMode) throw new Error('채팅은 실제 계정으로 로그인하면 이용할 수 있어요.')
   const account = uid
@@ -480,27 +472,6 @@ export function watchDirectMessages(account: string, peer: string | undefined, r
     clearTimeout(refreshTimer)
     void client.removeChannel(channel)
   }
-}
-
-export async function messagePushEnabled(endpoint: string) {
-  if (!enabled || !signedIn || !uid || demoMode) throw new Error('로그인한 뒤 이용해 주세요.')
-  const account = uid
-  const { data, error } = await sb().from('dm_push_subscriptions').select('endpoint').eq('endpoint', endpoint).maybeSingle()
-  if (error || uid !== account || !signedIn) throw new Error('쪽지 알림 설정을 확인하지 못했어요.')
-  return !!data
-}
-
-export async function updateMessagePush(endpoint: string, keys?: { p256dh: string; auth: string }) {
-  if (!enabled || !signedIn || !uid || demoMode) throw new Error('로그인한 뒤 이용해 주세요.')
-  const account = uid
-  const subscriptions = sb().from('dm_push_subscriptions')
-  const { error } = await (keys
-    ? subscriptions.insert({ endpoint, p256dh: keys.p256dh, auth_key: keys.auth })
-    : subscriptions.delete().eq('endpoint', endpoint))
-  if (uid !== account || !signedIn) throw new Error('계정이 변경됐어요.')
-  if (keys && error?.code === '23505' && await messagePushEnabled(endpoint)) return
-  if (keys && error?.code === '23514') throw new Error('이 브라우저의 알림 구독을 등록할 수 없어요.')
-  if (error) throw new Error('메시지 알림 설정을 저장하지 못했어요.')
 }
 
 /** 게시판 전용 RPC. 기존 로그인 세션을 재사용하며 비밀글은 기기에 따로 저장하지 않는다. */

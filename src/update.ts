@@ -7,6 +7,27 @@ export const BUILD = __BUILD__
 
 const TRIED_KEY = KEY_PREFIX + 'cloud-quest-update-tried'
 
+/** 이전 버전이 이 앱에 설치한 메시지 알림 서비스 워커만 정리한다. */
+export async function retireMessageWorker() {
+  if (!('serviceWorker' in navigator)) return
+  try {
+    const scope = new URL('./', document.baseURI)
+    const registration = await navigator.serviceWorker.getRegistration(scope.href)
+    if (!registration || registration.scope !== scope.href) return
+    const workerUrl = new URL('message-push-worker.js', scope).href
+    const workers = [registration.active, registration.waiting, registration.installing].filter((worker) => worker !== null)
+    if (!workers.length || !workers.every((worker) => worker.scriptURL === workerUrl)) return
+    try {
+      const subscription = await registration.pushManager?.getSubscription()
+      await subscription?.unsubscribe()
+    } finally {
+      await registration.unregister()
+    }
+  } catch {
+    // 브라우저에서 이전 등록을 확인하지 못해도 앱은 계속 열린다.
+  }
+}
+
 /** 서버에 새 버전이 있으면 그 버전 값을, 없거나 확인할 수 없으면 null */
 export async function checkUpdate(): Promise<string | null> {
   if (import.meta.env.DEV || !/^https?:$/.test(location.protocol)) return null
