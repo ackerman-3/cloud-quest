@@ -101,6 +101,15 @@ Supabase SQL Editor에서 `supabase/messages.sql`, `supabase/messages-realtime.s
 
 메시지 14일 보관을 적용하려면 Supabase SQL Editor에서 `supabase/messages-retention.sql`을 실행합니다. 적용 즉시 보낸 지 14일 지난 기존 메시지는 대화에서 숨겨지고, 매시간 실행되는 Cron 작업이 DB에서 삭제합니다.
 
-### 이전 푸시 설정 제거
+### 메시지 푸시 알림 (2026-12-01 다시 만듦)
 
-푸시를 설정한 프로젝트에서는 `supabase/remove-message-push.sql`을 실행해 푸시 전용 테이블, 구독 및 웹훅을 제거합니다. Supabase에서 `message-push` Edge Function과 `MESSAGE_PUSH_PUBLIC_KEY`, `MESSAGE_PUSH_PRIVATE_KEY`, `MESSAGE_PUSH_SUBJECT`, `MESSAGE_PUSH_WEBHOOK_SECRET` 네 비밀 설정을 삭제합니다. GitHub Actions 저장소에서 `MESSAGE_PUSH_PUBLIC_KEY` 변수도 삭제합니다. 이후 앱을 다시 배포하면, 새 버전을 연 기기에서 기존 메시지 푸시 구독과 서비스 워커 등록을 정리합니다.
+메시지를 보낸 앱이 보낸 직후 `message-push` 함수를 부르고, 함수가 받는 사람 기기로 알림을 보냅니다. Database Webhook·GitHub 변수·CLI는 쓰지 않습니다. VAPID 공개 키는 `src/messagePush.ts`에 들어 있습니다.
+
+1. **SQL:** SQL Editor에서 `supabase/message-push.sql` 실행. 예전 방식(웹훅용 테이블·트리거)이 남아 있어도 같이 정리됩니다.
+2. **Secrets:** Edge Functions → Secrets에 `unused/push-keys.txt`의 세 값(`MESSAGE_PUSH_PUBLIC_KEY`, `MESSAGE_PUSH_PRIVATE_KEY`, `MESSAGE_PUSH_SUBJECT`)을 등록. 예전에 넣은 같은 이름 값은 새 값으로 바꾸고, `MESSAGE_PUSH_WEBHOOK_SECRET`은 지워도 됩니다.
+3. **함수:** Edge Functions → (예전 `message-push`가 있으면 그 함수의 Code 탭, 없으면 Deploy a new function → Via Editor, 이름 `message-push`) → `supabase/functions/message-push/index.ts` 내용을 **전부** 붙여 넣고 Deploy. 그다음 **Details(설정) 탭에서 Verify JWT를 끄고 저장**합니다(signup과 같음). 로그인 확인은 함수 코드가 직접 합니다.
+4. **예전 웹훅:** Database → Webhooks에 예전 `dm_push_events` 웹훅이 남아 있으면 삭제합니다.
+5. **확인:** 아이폰은 Safari → 공유 → 홈 화면에 추가한 앱으로 엽니다(iOS 16.4 이상). 로그인 → 홈 편지함(또는 랭킹 → 대화 목록) → **🔔 이 기기 알림 켜기** → 허용. 다른 계정으로 메시지를 보내고 앱을 닫은 상태에서 알림이 오는지 봅니다.
+6. **안 올 때:** Edge Functions → message-push → Logs/Invocations에서 응답을 봅니다. `secrets_not_set`(2단계), `login`(로그인 만료), 함수 로그 없이 401(Verify JWT가 켜져 있음 → 3단계), `no_device`(받는 사람이 알림을 안 켬), `failed: [403]`(공개·비공개 키 쌍이 안 맞음), `failed: [410]`(기기 구독 만료 → 받는 사람이 알림을 다시 켜기).
+
+잠금 화면에는 "OOO님이 메시지를 보냈어요."만 표시되고 메시지 내용은 담지 않습니다. 같은 메시지로는 한 번만 보냅니다.

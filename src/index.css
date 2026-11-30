@@ -3092,3 +3092,5 @@ body::before { content: ''; position: fixed; z-index: 1000; top: 0; left: 0; rig
 .o-preview-lines button { width: 100%; text-align: left; display: grid; gap: 3px; padding: 8px 10px; border-radius: 10px; background: #fff; border: 1px solid #e6dcf7; min-height: 0; }
 .o-preview-lines b { font-size: 13px; }
 .o-preview-lines span { font-size: 12.5px; color: var(--sub); line-height: 1.45; }
+.dm-controls { flex-wrap: wrap; align-items: center; }
+.dm-push-note { flex-basis: 100%; margin: 0; font-size: 12px; color: var(--sub); text-align: right; }

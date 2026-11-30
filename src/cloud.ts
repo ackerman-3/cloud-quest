@@ -10,6 +10,7 @@ import { mergeProgress } from './merge'
 import { emptyProgress, isEmptyProgress, loadProgress, rankStats, saveProgress, teamOf, type Progress } from './store'
 
 import { DEMO_URL } from './demoServer'
+import { currentPushSubscription } from './messagePush'
 
 /** 미리보기 빌드(VITE_DEMO_SERVER=1)는 브라우저 안의 가짜 서버를 쓴다 */
 export const demoMode = import.meta.env?.VITE_DEMO_SERVER === '1'
@@ -376,6 +377,11 @@ export async function signUp(input: { username: string; password: string; nickna
 export async function signOut(forceLeave = false): Promise<boolean> {
   if (loadMeta().dirty) await syncNow()
   if (loadMeta().dirty && !forceLeave) return false
+  // 로그아웃한 기기로는 이 계정 메시지 알림이 가지 않게 한다
+  if (!demoMode && typeof window !== 'undefined') {
+    const sub = await currentPushSubscription().catch(() => null)
+    if (sub) await Promise.allSettled([removePushSubscription(sub.endpoint), sub.unsubscribe()])
+  }
   await sb().auth.signOut({ scope: 'local' })
   cancelBoardRequests()
   signedIn = false
@@ -472,6 +478,44 @@ export function watchDirectMessages(account: string, peer: string | undefined, r
     clearTimeout(refreshTimer)
     void client.removeChannel(channel)
   }
+}
+
+// ── 메시지 푸시 알림 ──
+
+/** 이 기기 구독이 지금 계정에 등록돼 있는지 */
+export async function pushRegistered(endpoint: string) {
+  if (!enabled || !signedIn || !uid || demoMode) return false
+  const { data, error } = await sb().from('dm_push_subscriptions').select('endpoint').eq('endpoint', endpoint).maybeSingle()
+  if (error) throw new Error('알림 설정을 확인하지 못했어요.')
+  return !!data
+}
+
+/** 이 기기 구독을 지금 계정에 등록한다(다른 계정에 등록돼 있던 같은 기기는 그 계정에서 지워야 하므로 먼저 지워 본다) */
+export async function savePushSubscription(sub: PushSubscription) {
+  if (!enabled || !signedIn || !uid || demoMode) throw new Error('로그인한 뒤 이용해 주세요.')
+  const keys = sub.toJSON().keys
+  if (!keys?.p256dh || !keys.auth) throw new Error('기기 알림 키를 확인하지 못했어요.')
+  await sb().from('dm_push_subscriptions').delete().eq('endpoint', sub.endpoint)
+  const { error } = await sb().from('dm_push_subscriptions').insert({ endpoint: sub.endpoint, p256dh: keys.p256dh, auth_key: keys.auth })
+  if (error?.code === '23505') throw new Error('이 기기는 다른 계정의 알림에 등록돼 있어요. 그 계정에서 알림을 끄거나 로그아웃한 뒤 다시 켜 주세요.')
+  if (error?.code === '42P01' || error?.code === 'PGRST205') throw new Error('서버에 알림 설정(message-push.sql)이 아직 없어요.')
+  if (error) throw new Error('알림 설정을 저장하지 못했어요.')
+}
+
+export async function removePushSubscription(endpoint: string) {
+  if (!enabled || !signedIn || !uid || demoMode) return
+  await sb().from('dm_push_subscriptions').delete().eq('endpoint', endpoint)
+}
+
+/** 메시지를 보낸 뒤 받는 사람 기기로 알림을 보내 달라고 한다. 실패해도 메시지 전송에는 영향 없음 */
+export function notifyMessagePush(messageId: string) {
+  if (!enabled || !signedIn || demoMode) return
+  sb()
+    .functions.invoke('message-push', { body: { messageId } })
+    .then(({ data, error }) => {
+      if (error || (data && (data as { failed?: number[] }).failed?.length)) console.warn('[message-push]', error ?? data)
+    })
+    .catch((e) => console.warn('[message-push]', e))
 }
 
 /** 게시판 전용 RPC. 기존 로그인 세션을 재사용하며 비밀글은 기기에 따로 저장하지 않는다. */

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { callMessageRpc, MESSAGE_READ_EVENT, watchDirectMessages, type RankRow } from '../cloud'
+import { callMessageRpc, MESSAGE_READ_EVENT, notifyMessagePush, watchDirectMessages, type RankRow } from '../cloud'
+import { MessagePushSetting } from './MessagePushSetting'
 
 interface InboxRow {
   peer_id: string
@@ -73,6 +74,7 @@ export function DirectMessages({ account, users, initialPeer, unreadByPeer, onCl
           {peer ? <MessageThread key={peer} account={account} peer={peer} /> : (
             <>
               <div className="dm-controls">
+                <MessagePushSetting key={account} />
                 <button className="ghost small" onClick={() => setReload((count) => count + 1)}>새로고침</button>
               </div>
               {error && <p role="alert">{error}</p>}
@@ -196,7 +198,9 @@ function MessageThread({ account, peer }: { account: string; peer: string }) {
     setBusy(true)
     try {
       requestId.current ??= crypto.randomUUID()
-      await callMessageRpc('dm_send', { p_id: requestId.current, p_peer: peer, p_body: body })
+      const sentId = requestId.current
+      await callMessageRpc('dm_send', { p_id: sentId, p_peer: peer, p_body: body })
+      notifyMessagePush(sentId)
       requestId.current = null
       setDraft('')
       setError('')

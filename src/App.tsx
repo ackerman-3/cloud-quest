@@ -14,6 +14,7 @@ import { titleName } from './data/ranking'
 import { CHARS } from './data/characters'
 import { STUDY_URL } from './data/links'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
+import { clearPushParam, openedFromPush } from './messagePush'
 import { callMessageRpc, demoMode, initCloud, MESSAGE_READ_EVENT, noteLocalChange, syncNow, useCloud, watchDirectMessages } from './cloud'
 import {
   affinity,
@@ -48,7 +49,7 @@ type View =
   | { v: 'practiceResult'; id: string; x: Practice }
   | { v: 'result'; id: string; c: Completion; levelUp: number | null; newTitles: string[] }
   | { v: 'episode'; friend: string; ep: Episode }
-  | { v: 'ranking'; openMessages?: boolean }
+  | { v: 'ranking'; openMessages?: boolean; key?: number }
   | { v: 'board' }
 
 export default function App() {
@@ -83,6 +84,22 @@ export default function App() {
   }, [signedIn, userId])
   useEffect(() => {
     void retireMessageWorker()
+  }, [])
+  // 메시지 알림을 눌러 열었으면 대화 목록을 연다(앱이 닫혀 있을 땐 주소의 ?dm, 열려 있을 땐 서비스 워커 메시지)
+  const [pushOpen, setPushOpen] = useState(openedFromPush)
+  useEffect(() => {
+    if (!pushOpen || !signedIn || demoMode) return
+    clearPushParam()
+    setPushOpen(false)
+    setView({ v: 'ranking', openMessages: true, key: Date.now() })
+  }, [pushOpen, signedIn])
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return
+    const onMsg = (e: MessageEvent) => {
+      if ((e.data as { type?: string } | null)?.type === 'open-dm') setPushOpen(true)
+    }
+    navigator.serviceWorker.addEventListener('message', onMsg)
+    return () => navigator.serviceWorker.removeEventListener('message', onMsg)
   }, [])
   const [notice, setNotice] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('home')
@@ -359,6 +376,7 @@ export default function App() {
         <InquiryBoard onBack={() => goTab('home')} onLogin={() => goTab('records')} />
       ) : view.v === 'ranking' ? (
         <Ranking
+          key={view.key}
           progress={progress}
           onBack={() => goTab('home')}
           onLogin={() => goTab('records')}
@@ -384,7 +402,7 @@ export default function App() {
           onTab={goTab}
           onGift={() => goTab('office')}
           unreadMessages={unreadTotal}
-          onMessages={signedIn && !demoMode ? () => setView({ v: 'ranking', openMessages: true }) : undefined}
+          onMessages={signedIn && !demoMode ? () => setView({ v: 'ranking', openMessages: true, key: Date.now() }) : undefined}
           onRanking={() => {
             setView({ v: 'ranking' })
             window.scrollTo(0, 0)
