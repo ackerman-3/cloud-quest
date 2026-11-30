@@ -8,7 +8,7 @@ import { Study } from './components/Study'
 import { Ranking } from './components/Ranking'
 import { InquiryBoard } from './components/InquiryBoard'
 import { castProject } from './data/cast'
-import { ATTEND_GOLD, FRIENDS, GOLD, PRACTICE_RATE, type Episode } from './data/rewards'
+import { ATTEND_GOLD, episodeLines, FRIENDS, GOLD, PRACTICE_RATE, type Episode } from './data/rewards'
 import { PROJECTS, LEVELS } from './data/projects'
 import { titleName } from './data/ranking'
 import { CHARS } from './data/characters'
@@ -204,7 +204,14 @@ export default function App() {
     return (
       <div className="play episode">
         <EpisodeHeader title={view.ep.title} name={CHARS[view.friend].name} onBack={back} />
-        <Talk key={view.ep.id} scene={view.ep.scene} lines={view.ep.lines} onDone={done} noSkip />
+        <Talk
+          key={view.ep.id}
+          scene={view.ep.scene}
+          lines={episodeLines(view.ep, teamOf(progress))}
+          onDone={done}
+          noSkip
+          playerListener={view.friend}
+        />
       </div>
     )
   }

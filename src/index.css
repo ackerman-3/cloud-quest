@@ -612,6 +612,21 @@ h3 {
   max-width: 30vw;
   filter: drop-shadow(0 6px 0 rgba(10, 20, 40, 0.18));
 }
+@media (prefers-reduced-motion: no-preference) {
+  .actor-entrance .actor-sprite {
+    animation: actor-slide-in 0.42s ease-out;
+  }
+  @keyframes actor-slide-in {
+    from {
+      opacity: 0;
+      transform: translateX(42px);
+    }
+    to {
+      opacity: 1;
+      transform: translateX(0);
+    }
+  }
+}
 .quiz-wrap .actor-sprite {
   height: min(24vh, 200px);
 }
@@ -2523,6 +2538,36 @@ details summary {
 .o-snack { position: relative; width: 100%; display: grid; justify-items: center; gap: 2px; padding: 8px 2px 7px; background: #f6f8fb; border: 2px solid #e6ebf2; border-radius: 12px; min-height: 0; }
 .o-snack.on { border-color: #2f6bff; background: #eef3ff; }
 .o-snack-emoji { font-size: 26px; line-height: 1.1; }
+.o-strawberry-latte {
+  position: relative;
+  display: inline-block;
+  width: 28px;
+  height: 29px;
+}
+.o-strawberry-latte::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 16px;
+  width: 3px;
+  height: 12px;
+  border-radius: 1px;
+  background: #a63f62;
+  transform: rotate(16deg);
+}
+.o-strawberry-latte::after {
+  content: '';
+  position: absolute;
+  inset: 6px 3px 0;
+  border-radius: 2px 2px 6px 6px;
+  clip-path: polygon(0 0, 100% 0, 83% 100%, 17% 100%);
+  background:
+    radial-gradient(circle at 30% 78%, #b72e54 1px, transparent 2px),
+    radial-gradient(circle at 58% 85%, #b72e54 1px, transparent 2px),
+    radial-gradient(circle at 73% 70%, #b72e54 1px, transparent 2px),
+    linear-gradient(90deg, #a63f6240, transparent 20% 78%, #a63f6240),
+    linear-gradient(#bd6d89 0 9%, #fff1df 9% 49%, #f5abc3 49% 66%, #e26991 66%);
+}
 .o-snack b { font-size: 11px; line-height: 1.2; text-align: center; word-break: keep-all; font-weight: 700; }
 .o-snack small { font-size: 11.5px; font-weight: 800; color: #9a6b12; }
 .o-snack small.poor { color: #b5bcc8; }

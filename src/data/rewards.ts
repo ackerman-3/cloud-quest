@@ -33,7 +33,7 @@ export interface GiftItem {
 
 export const GIFTS: GiftItem[] = [
   { id: 'americano', emoji: '☕', name: '아이스 아메리카노', price: 50, points: 5 },
-  { id: 'sports', emoji: '🥤', name: '스포츠음료', price: 70, points: 7 },
+  { id: 'sports', emoji: '🥤', name: '딸기라떼', price: 70, points: 7 },
   { id: 'snack', emoji: '🍪', name: '편의점 간식 꾸러미', price: 80, points: 8 },
   { id: 'energy', emoji: '⚡', name: '에너지 드링크', price: 120, points: 12 },
   { id: 'tea', emoji: '🍵', name: '따뜻한 허브티', price: 100, points: 10 },
@@ -66,6 +66,8 @@ export const BONDS = [
   { min: 300, name: '최고의 파트너' },
 ]
 
+type EpisodeItem = TalkItem | { whenTeamedWith: string; lines: TalkItem[] }
+
 export interface Episode {
   id: string
   need: number // 열리는 팀워크(BONDS 단계 구간과 같음)
@@ -74,9 +76,17 @@ export interface Episode {
   topic: string
   scene: SceneName
   /** 대사와 선택지. 어느 선택지를 골라도 끝까지 볼 수 있다 */
-  lines: TalkItem[]
+  lines: EpisodeItem[]
   /** 끝까지 보면 받는 사무실 소품·사진·액자(선반에 전시) */
   reward: { id: string; name: string; art: string; kind: '사진' | '소품' | '액자' }
+}
+
+/** 대사에 지정된 동료가 현재 팀에 있을 때만 대화 묶음을 재생한다. */
+export function episodeLines(episode: Episode, team: readonly string[]): TalkItem[] {
+  return episode.lines.flatMap((item) => {
+    if ('whenTeamedWith' in item) return team.includes(item.whenTeamedWith) ? item.lines : []
+    return [item]
+  })
 }
 
 export interface Friend {
@@ -186,7 +196,7 @@ export const FRIENDS: Friend[] = [
           { who: 'lead', text: '자, 마셔 봐요. 마감 전날이라 조금 진하게 내렸어요.' },
           { who: 'me', text: '…맛있어요. 쓴데 끝이 달아요.' },
           { who: 'lead', text: '좋은 원두는 그래요. 좋은 설계도 처음엔 비싸 보여도 나중에 덜 아프고요.' },
-          { who: 'narr', text: '그때 니콜라스가 탕비실 문을 열었다.' },
+          { who: 'narr', text: '그때 니콜라스가 탕비실 문을 열었다.', enters: 'peer' },
           { who: 'peer', text: '팀장님, 저도 한 잔이요! 시럽 세 번이요!' },
           { who: 'lead', text: '…니콜라스는 내일 아침 회의 때 원두 산지 설명 20분 듣는 걸로 해요.' },
           { who: 'peer', text: '그건 벌칙이잖아요!' },
@@ -480,8 +490,8 @@ export const FRIENDS: Friend[] = [
               },
             ],
           },
-          { who: 'senior', text: '고객 요구사항을 읽을 때도 똑같아요. 이 노트 빌려줄게요. 대신 합격하면 축하 간식은 당신이 사요.' },
-          { who: 'senior', text: '…안 매운 걸로요.' },
+          { who: 'senior', text: '고객 요구사항을 읽을 때도 똑같아요. 이 노트 빌려줄게요.' },
+          { who: 'senior', text: '합격하면 알려 줘요. 축하 간식은 제가 살게요.' },
         ],
       },
       {
@@ -544,7 +554,7 @@ export const FRIENDS: Friend[] = [
     id: 'peer',
     quirk: '뭐든 자동화하지만 자기 알람은 못 맞춰요. 고기라면 부위별로 줄줄 꿰는 고기 마니아인데, 직접 한 요리는 종종 장애 상황이에요.',
     specialty: '서버리스 · 자동화',
-    hint: '고기라면 뭐든 좋아하고, 회식 장소는 늘 니콜라스가 골라요. 쓴 커피는 질색이래요.',
+    hint: '고기라면 뭐든 좋아하고, 회식 장소는 늘 니콜라스가 골라요. 쓴 커피는 질색이지만 딸기라떼는 좋아한대요.',
     likes: ['snack', 'sports', 'chicken'],
     dislikes: ['americano'],
     greet: [
@@ -557,7 +567,7 @@ export const FRIENDS: Friend[] = [
       [
         { who: 'peer', text: '동기야, Lambda 콜드 스타트 줄이는 법 알아?' },
         { who: 'me', text: '프로비저닝된 동시성 쓰면 되잖아.' },
-        { who: 'peer', text: '오, 바로 나오네. 오늘 음료는 내가 산다. 스포츠음료로.' },
+        { who: 'peer', text: '오, 바로 나오네. 오늘은 내가 딸기라떼 산다!' },
       ],
       [
         { who: 'peer', text: '배포 스크립트 하나 만들었는데 봐 줄래? 버튼 하나면 다 올라가.' },
@@ -592,7 +602,7 @@ export const FRIENDS: Friend[] = [
     },
     special: {
       snack: '간식 꾸러미다! 오후 3시 당 충전 완료. 너 먼저 하나 골라.',
-      sports: '운동 끝나고 이거 하나면 완벽하지. 내일 아침 러닝 같이 갈래? 내가 페이스 맞춰 줄게!',
+      sports: '딸기라떼다! 나 이거 진짜 좋아해. 다음엔 내가 살게, 동기야.',
       chicken: '치킨?! 오늘 저녁은 이거다. 혼자는 못 먹어, 같이 가자. 운동은… 내일 두 배로!',
     },
     episodes: [
@@ -716,13 +726,13 @@ export const FRIENDS: Friend[] = [
           { who: 'peer', text: '왔다! 오늘 우리끼리 해커톤 하자. 주제는… 신입들이 클라우드를 게임처럼 배우는 앱!' },
           { who: 'peer', text: '고객 프로젝트를 받아서 구성도를 그리고, 장애 시뮬레이션을 돌리는 거야. 통과하면 골드도 주고!' },
           { who: 'me', text: '…어디서 많이 본 것 같은데.' },
-          { who: 'peer', text: '모은 골드로 동료들이랑 간식도 나누는 거지. 에너지 드링크라든가.' },
+          { who: 'peer', text: '모은 골드로 동료들이랑 간식도 나누는 거지. 일단 딸기라떼부터 넣자.' },
           {
             choice: [
               {
-                label: '에너지 드링크는 너만 좋아하잖아',
+                label: '딸기라떼는 네가 먹고 싶은 거잖아',
                 lines: [
-                  { who: 'peer', text: '그러니까 넣어야지! 개발자 특권이야.' },
+                  { who: 'peer', text: '들켰네. 그럼 네가 먹고 싶은 것도 하나 넣자.' },
                 ],
               },
               {

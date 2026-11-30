@@ -632,7 +632,11 @@ export function Office({
                     return (
                       <li key={g.id}>
                         <button className={`o-snack ${snack?.id === g.id ? 'on' : ''}`} onClick={() => setSnack(g)}>
-                          <span className="o-snack-emoji">{g.emoji}</span>
+                          {g.id === 'sports' ? (
+                            <span className="o-strawberry-latte" aria-hidden="true" />
+                          ) : (
+                            <span className="o-snack-emoji">{g.emoji}</span>
+                          )}
                           <b>{g.name}</b>
                           <small className={balance < g.price ? 'poor' : ''}>
                             {fmt(g.price)}
