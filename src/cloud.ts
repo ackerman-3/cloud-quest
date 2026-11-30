@@ -495,9 +495,12 @@ export async function updateMessagePush(endpoint: string, keys?: { p256dh: strin
   const account = uid
   const subscriptions = sb().from('dm_push_subscriptions')
   const { error } = await (keys
-    ? subscriptions.upsert({ endpoint, p256dh: keys.p256dh, auth_key: keys.auth })
+    ? subscriptions.insert({ endpoint, p256dh: keys.p256dh, auth_key: keys.auth })
     : subscriptions.delete().eq('endpoint', endpoint))
-  if (error || uid !== account || !signedIn) throw new Error('쪽지 알림 설정을 저장하지 못했어요.')
+  if (uid !== account || !signedIn) throw new Error('계정이 변경됐어요.')
+  if (keys && error?.code === '23505' && await messagePushEnabled(endpoint)) return
+  if (keys && error?.code === '23514') throw new Error('이 브라우저의 알림 구독을 등록할 수 없어요.')
+  if (error) throw new Error('메시지 알림 설정을 저장하지 못했어요.')
 }
 
 /** 게시판 전용 RPC. 기존 로그인 세션을 재사용하며 비밀글은 기기에 따로 저장하지 않는다. */
