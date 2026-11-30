@@ -2798,13 +2798,15 @@ button.linkish { border: 0; background: none; padding: 0; min-height: 0; color: 
 .lobby-scene::after { content: ''; position: absolute; inset: auto 0 0 0; height: 38%; background: linear-gradient(transparent, rgba(238, 241, 246, 0.85)); pointer-events: none; }
 .lobby-shortcuts { position: absolute; z-index: 20; top: 12px; left: 12px; display: grid; justify-items: start; gap: 10px; pointer-events: none; }
 .lobby-goal { display: flex; align-items: center; gap: 8px; padding: 7px 12px; border-radius: 99px; background: rgba(19, 33, 60, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; font-size: 12.5px; }
-.lobby-messages { position: relative; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 2px solid #16233f; border-radius: 50%; background: #ffd84d; color: #16233f; box-shadow: 0 3px 0 #16233f; pointer-events: auto; }
-.lobby-message-icon { position: relative; display: grid; place-items: center; width: 28px; height: 21px; margin-bottom: 3px; border: 2px solid currentColor; border-radius: 10px; background: #fffaf0; }
-.lobby-message-icon::before { content: ''; width: 3px; height: 3px; border-radius: 50%; background: currentColor; box-shadow: -6px 0 currentColor, 6px 0 currentColor; }
-.lobby-message-icon::after { content: ''; position: absolute; width: 6px; height: 6px; left: 4px; bottom: -4px; background: #fffaf0; border-left: 2px solid currentColor; border-bottom: 2px solid currentColor; border-radius: 0 0 0 2px; transform: skewY(-35deg); }
-.lobby-message-bubble { position: absolute; top: 50%; left: calc(100% + 9px); transform: translateY(-50%); padding: 5px 9px; border: 2px solid #16233f; border-radius: 12px; background: #fffaf0; box-shadow: 0 2px 0 #16233f; font-size: 11px; font-weight: 700; white-space: nowrap; }
-.lobby-message-bubble::before { content: ''; position: absolute; top: 50%; left: -5px; width: 6px; height: 6px; background: #fffaf0; border-left: 2px solid #16233f; border-bottom: 2px solid #16233f; transform: translateY(-50%) rotate(45deg); }
-.lobby-message-bubble b { color: #a52449; }
+.lobby-messages { position: relative; isolation: isolate; width: 48px; height: 48px; padding: 0; border: 0; background: transparent; pointer-events: auto; }
+.lobby-message-envelope { position: absolute; top: 8px; left: 13px; width: 22px; height: 15px; overflow: hidden; transform: rotate(-9deg); border-radius: 4px; background: #fffdf4; box-shadow: 0 1px 4px #a9773038; }
+.lobby-message-envelope::after { content: ''; position: absolute; top: -7px; left: 5px; width: 12px; height: 12px; border-radius: 2px; background: #f3e5bd; transform: rotate(45deg); }
+.lobby-message-mailbox { position: absolute; top: 20px; left: 9px; width: 30px; height: 18px; border-radius: 5px 5px 8px 8px; background: linear-gradient(155deg, #ffdb68, #f5b932); box-shadow: 0 2px 4px #bc832532; }
+.lobby-message-mailbox::before { content: ''; position: absolute; top: 4px; left: 5px; right: 5px; height: 2px; border-radius: 5px; background: #b67824; opacity: 0.65; }
+.lobby-message-mailbox::after { content: ''; position: absolute; top: 10px; left: 12px; width: 6px; height: 3px; border-radius: 3px; background: #fff1bc; }
+.lobby-message-bubble { position: absolute; top: 50%; left: calc(100% + 9px); transform: translateY(-50%); padding: 7px 10px; border-radius: 11px; background: #fffdf6; color: #50442f; box-shadow: 0 3px 10px #63512624; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.lobby-message-bubble::before { content: ''; position: absolute; top: 50%; left: -3px; width: 7px; height: 7px; background: #fffdf6; border-radius: 1px; transform: translateY(-50%) rotate(45deg); }
+.lobby-message-bubble b { color: #915516; }
 .lobby-goal span { opacity: 0.85; font-weight: 600; }
 .lobby-goal b { font-weight: 800; }
 .lobby-goal i { width: 56px; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); overflow: hidden; }
