@@ -385,7 +385,7 @@ export function Home({
                 )}
               </button>
             )}
-            {onMessages && dmNotice && unreadMessages === 0 && (
+            {onMessages && dmNotice && (
               <div className="lobby-notice" role="status">
                 <button
                   type="button"
