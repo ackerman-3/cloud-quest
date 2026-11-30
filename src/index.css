@@ -2861,11 +2861,12 @@ html.home-dark body { background: var(--bg); }
 .rk-seats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; align-items: end; max-width: 480px; margin: 0 auto; }
 .rk-seat { position: relative; display: grid; justify-items: center; align-content: start; gap: 4px; min-height: 0; padding: 22px 6px 12px; border: 0; border-radius: 14px; background: #fff; box-shadow: 0 6px 16px rgba(19, 33, 60, 0.14); color: var(--ink); }
 .rk-seat.p1 { padding-top: 26px; padding-bottom: 18px; }
-.rk-seat:has(.rk-seat-bubble) { padding-top: 12px; }
-.rk-seat.p2, .rk-seat.p3 { margin-top: 26px; }
+/* 시상대 높이 고정: 1위 가운데가 가장 높고 2·3위는 같은 높이로 낮다. 상태 메시지·칭호 유무와 관계없이 바뀌지 않는다 */
+.rk-seat { height: 212px; align-content: center; }
+.rk-seat.p1 { height: 244px; }
 .rk-seat.me { box-shadow: 0 0 0 3px var(--rk-highlight), 0 6px 16px rgba(19, 33, 60, 0.14); }
-.rk-seat.skel { height: 150px; background: rgba(255, 255, 255, 0.55); box-shadow: none; }
-.rk-seat.p1.skel { height: 180px; }
+.rk-seat.skel { height: 212px; background: rgba(255, 255, 255, 0.55); box-shadow: none; }
+.rk-seat.p1.skel { height: 244px; }
 .rk-seat.empty { background: rgba(255, 255, 255, 0.55); box-shadow: none; color: rgba(19, 33, 60, 0.55); }
 .rk-seat-q { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 50%; background: rgba(255, 255, 255, 0.7); font-weight: 900; font-size: 22px; }
 .rk-seat-pet { width: 56px; height: 56px; padding: 4px; border-radius: 50%; background: #f3f5f9; image-rendering: pixelated; }
