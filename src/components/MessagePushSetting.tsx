@@ -30,7 +30,6 @@ export function MessagePushSetting() {
         const sub = await currentPushSubscription()
         if (sub) await Promise.allSettled([removePushSubscription(sub.endpoint), sub.unsubscribe()])
         setOn(false)
-        setMsg('이 기기 알림을 껐어요.')
         return
       }
       const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission()
@@ -38,7 +37,6 @@ export function MessagePushSetting() {
       const sub = await subscribePush()
       await savePushSubscription(sub)
       setOn(true)
-      setMsg('이제 새 메시지가 오면 이 기기로 알려 드려요.')
     } catch (e) {
       setMsg(e instanceof Error ? e.message : '알림 설정을 바꾸지 못했어요.')
     } finally {

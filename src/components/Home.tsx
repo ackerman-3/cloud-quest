@@ -1,4 +1,4 @@
-import { IS_TEST } from '../env'
+import { IS_TEST, KEY_PREFIX } from '../env'
 import { AccountCard } from './Account'
 import { fetchRanking, useCloud } from '../cloud'
 import { CATEGORIES } from '../data/ranking'
@@ -172,6 +172,8 @@ function RankRewards({ progress, onOpen }: { progress: Progress; onOpen: () => v
   )
 }
 
+const DM_NOTICE_KEY = KEY_PREFIX + 'cloud-quest-notice-dm'
+
 export function Home({
   progress,
   setProgress,
@@ -299,6 +301,23 @@ export function Home({
     return !!f?.episodes.some((e) => affinity(progress, id) >= e.need && !(progress.seenEpisodes ?? []).includes(e.id))
   }
 
+  // 새 기능 공지(1:1 대화). 닫으면 이 기기에서는 다시 보이지 않는다
+  const [dmNotice, setDmNotice] = useState(() => {
+    try {
+      return localStorage.getItem(DM_NOTICE_KEY) !== '1'
+    } catch {
+      return true
+    }
+  })
+  const closeDmNotice = () => {
+    setDmNotice(false)
+    try {
+      localStorage.setItem(DM_NOTICE_KEY, '1')
+    } catch {
+      /* noop */
+    }
+  }
+
   const daysSinceBackup = progress.lastBackup ? Math.floor((Date.now() - progress.lastBackup) / 86400000) : null
 
   return (
@@ -365,6 +384,25 @@ export function Home({
                   <span className="lobby-message-bubble" aria-hidden="true">새 메시지 <b>{unreadMessages > 99 ? '99+' : `${unreadMessages}개`}</b></span>
                 )}
               </button>
+            )}
+            {onMessages && dmNotice && unreadMessages === 0 && (
+              <div className="lobby-notice" role="status">
+                <button
+                  type="button"
+                  className="lobby-notice-body"
+                  onClick={() => {
+                    closeDmNotice()
+                    onMessages()
+                  }}
+                >
+                  <em>NEW</em>
+                  <b>1:1 대화하기가 추가됐어요!</b>
+                  <small>우편함을 눌러 확인해 보세요</small>
+                </button>
+                <button type="button" className="lobby-notice-close" onClick={closeDmNotice} aria-label="공지 닫기">
+                  ✕
+                </button>
+              </div>
             )}
           </div>
           {STUDY_URL && (
