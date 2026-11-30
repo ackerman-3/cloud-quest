@@ -1,11 +1,12 @@
 // 랭킹: 3개 분야(탭) · 상위 3명 시상대 · 4위부터 목록 · 아래 고정 "나" 바 · 프로필 보기/설정
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { demoMode, fetchRanking, useCloud, type RankRow } from '../cloud'
+import { callMessageRpc, demoMode, fetchRanking, useCloud, type RankRow } from '../cloud'
 import { CATEGORIES, PERIOD_LABEL, QUESTIONS, titleName, type CategoryId } from '../data/ranking'
 import { ownedTitles, type Progress } from '../store'
 import { AnimalAvatar } from './AnimalAvatar'
 import { ProfileEditor } from './ProfileEditor'
 import { PixelArt } from './Office'
+import { DirectMessages } from './DirectMessages'
 
 type Ranked = RankRow & { rank: number | null; tie: boolean }
 
@@ -41,13 +42,37 @@ function Crown({ place }: { place: number }) {
   )
 }
 
-export function Ranking({ progress, onBack, onLogin }: { progress: Progress; onBack: () => void; onLogin: () => void }) {
+export function Ranking({ progress, onBack, onLogin, notificationId, onNotificationOpened }: {
+  progress: Progress
+  onBack: () => void
+  onLogin: () => void
+  notificationId?: string
+  onNotificationOpened: () => void
+}) {
   const cloud = useCloud()
   const [cat, setCat] = useState<CategoryId>('projects')
   const [rows, setRows] = useState<RankRow[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
+  const [mailbox, setMailbox] = useState<{ account: string; peer?: string } | null>(null)
+  const account = cloud.userId
+  const canMessage = cloud.signedIn && !!account && !demoMode
+
+  useEffect(() => {
+    if (!canMessage || !notificationId) return
+    let active = true
+    const open = (peer?: string) => {
+      if (!active) return
+      setMailbox({ account, peer })
+      onNotificationOpened()
+    }
+    callMessageRpc<string | null>('dm_push_peer', { p_message: notificationId }).then(
+      (peer) => open(peer ?? undefined),
+      () => open(),
+    )
+    return () => { active = false }
+  }, [account, canMessage, notificationId, onNotificationOpened])
 
   const load = useCallback(() => {
     setErr(null)
@@ -78,6 +103,7 @@ export function Ranking({ progress, onBack, onLogin }: { progress: Progress; onB
         </svg>
       </button>
       <b>랭킹</b>
+      {canMessage && <button className="ghost small" onClick={() => setMailbox({ account })}>채팅</button>}
     </header>
   )
 
@@ -264,9 +290,18 @@ export function Ranking({ progress, onBack, onLogin }: { progress: Progress; onB
                   프로필 설정
                 </button>
               )}
+              {!shown.is_me && canMessage && (
+                <button className="play-btn" onClick={() => {
+                  setSel(null)
+                  setMailbox({ account, peer: shown.user_id })
+                }}>채팅하기</button>
+              )}
             </div>
           </div>
         </div>
+      )}
+      {canMessage && mailbox?.account === account && (
+        <DirectMessages key={account} account={account} users={rows ?? []} initialPeer={mailbox.peer} onClose={() => setMailbox(null)} />
       )}
 
       {editing && shown?.is_me && (

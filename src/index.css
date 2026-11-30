@@ -2846,6 +2846,17 @@ html.home-dark body { background: var(--bg); }
 .ranking { padding: 0 0 calc(96px + env(safe-area-inset-bottom, 0px)); }
 .rk-head { position: sticky; top: 0; z-index: 30; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; height: 52px; padding: 0 6px; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid #edf0f5; }
 .rk-head b { text-align: center; font-size: 16px; }
+.dm-controls { display: flex; justify-content: flex-end; gap: 8px; }
+.dm-list { display: grid; gap: 8px; padding: 0; list-style: none; }
+.dm-feed { max-height: 44vh; overflow-y: auto; overscroll-behavior: contain; }
+.dm-inbox-row { display: grid; gap: 4px; width: 100%; padding: 12px; text-align: left; background: #f3f6fc; border: 0; border-radius: 10px; }
+.dm-inbox-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-note { display: grid; gap: 4px; justify-self: start; max-width: 85%; padding: 10px 12px; background: #f0f2f6; border-radius: 12px; }
+.dm-note.mine { justify-self: end; background: #e4edff; }
+.dm-note span { overflow-wrap: anywhere; white-space: pre-wrap; }
+.dm-note small, .dm-inbox-row small { color: #53627b; }
+.dm-compose { display: grid; gap: 8px; }
+.dm-compose textarea { width: 100%; min-height: 80px; padding: 10px; resize: vertical; font: inherit; border: 1px solid #becbe0; border-radius: 8px; }
 .rk-back { width: 44px; height: 44px; min-height: 0; padding: 0; border: 0; background: transparent; display: grid; place-items: center; }
 .rk-back svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .rk-intro { padding: 16px 18px 14px; background: #fff; }

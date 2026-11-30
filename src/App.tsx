@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Home } from './components/Home'
 import { Play } from './components/Play'
 import { Sprite } from './components/Sprite'
@@ -14,7 +14,8 @@ import { titleName } from './data/ranking'
 import { CHARS } from './data/characters'
 import { STUDY_URL } from './data/links'
 import { applyUpdate, checkUpdate } from './update'
-import { initCloud, noteLocalChange, syncNow } from './cloud'
+import { initCloud, noteLocalChange, syncNow, useCloud } from './cloud'
+import { messageNotificationId } from './messagePush'
 import {
   affinity,
   checkIn,
@@ -54,7 +55,18 @@ type View =
 export default function App() {
   const [progress, setP] = useState<Progress>(loadProgress)
   const [session, setSession] = useState<Session | null>(loadSession)
-  const [view, setView] = useState<View>({ v: 'home' })
+  const [notificationId, setNotificationId] = useState(() => messageNotificationId(window.location.href))
+  const [view, setView] = useState<View>(() => ({ v: notificationId ? 'ranking' : 'home' }))
+  const { signedIn } = useCloud()
+  const onNotificationOpened = useCallback(() => {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('dm')
+    window.history.replaceState(window.history.state, '', url)
+    setNotificationId(undefined)
+  }, [])
+  useEffect(() => {
+    if (notificationId && signedIn) setView({ v: 'ranking' })
+  }, [notificationId, signedIn])
   const [notice, setNotice] = useState<string | null>(null)
   const [tab, setTab] = useState<Tab>('home')
   const [officeFriend, setOfficeFriend] = useState<string | undefined>()
@@ -333,6 +345,8 @@ export default function App() {
           progress={progress}
           onBack={() => goTab('home')}
           onLogin={() => goTab('records')}
+          notificationId={notificationId}
+          onNotificationOpened={onNotificationOpened}
         />
       ) : tab === 'office' ? (
         <Office

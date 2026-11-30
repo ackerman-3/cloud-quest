@@ -30,6 +30,8 @@ jobs:
       - run: npx tsx scripts/test-board.ts
       - run: npx tsx scripts/check-answers.ts
       - run: npm run build
+        env:
+          VITE_MESSAGE_PUSH_PUBLIC_KEY: ${{ vars.MESSAGE_PUSH_PUBLIC_KEY }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
