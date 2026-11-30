@@ -320,7 +320,7 @@ export function checkIn(p: Progress): Progress | null {
 
 // ── 사무실: 팀워크 ──
 // 팀워크 = 간식 나누기 점수 + 이야기하기(동료별 하루 1번) + 함께한 프로젝트 완료(완료 수에 반영된 1회마다)
-// 예전 호감도(간식 점수)는 그대로 이어지고, 단계 구간은 rewards.ts의 BONDS(0·100·300·500)를 따른다.
+// 예전 호감도(간식 점수)는 그대로 이어지고, 단계 구간은 rewards.ts의 BONDS(0·50·150·300)를 따른다.
 
 const projectCast = new Map<string, Set<string>>()
 /** 프로젝트 대화·퀴즈에 등장하는 동료 */

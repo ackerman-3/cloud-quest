@@ -133,4 +133,4 @@ for (const f of FRIENDS)
 export const memento = (id: string) => MEMENTOS.find((m) => m.id === id)
 
 /** 관계 보상에 쓰는 팀워크 단계(믿음직한 동료) */
-export const RELATION_PROP_NEED = 300
+export const RELATION_PROP_NEED = 150

@@ -68,12 +68,12 @@ export const PROJECT_POINTS = 3
 export const LIKE_BONUS = { snack: 10, gift: 20 } as const
 export const DISLIKE_RATE = 0.5
 
-/** 팀워크 단계. 2026-12 선물 추가 때 50·150·300 → 100·300·500으로 올림(에피소드 need·RELATION_PROP_NEED와 같아야 함) */
+/** 팀워크 단계(에피소드 need·office.ts의 RELATION_PROP_NEED와 같아야 함) */
 export const BONDS = [
   { min: 0, name: '첫 인사' },
-  { min: 100, name: '익숙한 동료' },
-  { min: 300, name: '믿음직한 동료' },
-  { min: 500, name: '최고의 파트너' },
+  { min: 50, name: '익숙한 동료' },
+  { min: 150, name: '믿음직한 동료' },
+  { min: 300, name: '최고의 파트너' },
 ]
 
 type EpisodeItem = TalkItem | { whenTeamedWith: string; lines: TalkItem[] }
@@ -176,7 +176,7 @@ export const FRIENDS: Friend[] = [
     episodes: [
       {
         id: 'lead-1',
-        need: 100,
+        need: 50,
         title: '마감 전날의 커피',
         topic: '회사 일상',
         scene: 'office',
@@ -232,7 +232,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'lead-2',
-        need: 300,
+        need: 150,
         title: '새벽 3시의 장애',
         topic: '신입 시절 실수담',
         scene: 'office',
@@ -285,7 +285,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'lead-3',
-        need: 500,
+        need: 300,
         title: '팀장의 설계 노트',
         topic: '팀의 성장',
         scene: 'meeting',
@@ -398,7 +398,7 @@ export const FRIENDS: Friend[] = [
     episodes: [
       {
         id: 'senior-1',
-        need: 100,
+        need: 50,
         title: '라우팅 전문가의 점심 산책',
         topic: '동료의 취미',
         scene: 'lounge',
@@ -454,7 +454,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'senior-2',
-        need: 300,
+        need: 150,
         title: '선배의 오답 노트',
         topic: '신입 시절',
         scene: 'office',
@@ -506,7 +506,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'senior-3',
-        need: 500,
+        need: 300,
         title: '화이트보드 앞에서',
         topic: '프로젝트 경험',
         scene: 'meeting',
@@ -618,7 +618,7 @@ export const FRIENDS: Friend[] = [
     episodes: [
       {
         id: 'peer-1',
-        need: 100,
+        need: 50,
         title: '점심 메뉴 봇',
         topic: '회사 일상',
         scene: 'office',
@@ -674,7 +674,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'peer-2',
-        need: 300,
+        need: 150,
         title: '자동화의 함정',
         topic: '실수담',
         scene: 'office',
@@ -726,7 +726,7 @@ export const FRIENDS: Friend[] = [
       },
       {
         id: 'peer-3',
-        need: 500,
+        need: 300,
         title: '둘만의 해커톤',
         topic: '팀의 성장',
         scene: 'office',
