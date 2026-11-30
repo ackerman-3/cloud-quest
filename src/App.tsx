@@ -363,13 +363,6 @@ export default function App() {
   return (
     <div className="with-nav">
       {toast}
-      {unreadTotal > 0 && (
-        <div className="dm-alert" aria-live="polite">
-          <button type="button" onClick={() => setNotificationId('inbox')}>
-            <span aria-hidden="true">💬</span> 새 메시지 {unreadTotal}개 <small>확인하기</small>
-          </button>
-        </div>
-      )}
       {view.v === 'board' ? (
         <InquiryBoard onBack={() => goTab('home')} onLogin={() => goTab('records')} />
       ) : view.v === 'ranking' ? (
@@ -399,6 +392,8 @@ export default function App() {
           section={tab}
           onTab={goTab}
           onGift={() => goTab('office')}
+          unreadMessages={unreadTotal}
+          onMessages={signedIn && !demoMode ? () => setNotificationId('inbox') : undefined}
           onRanking={() => {
             setView({ v: 'ranking' })
             window.scrollTo(0, 0)

@@ -181,6 +181,8 @@ export function Home({
   onResume,
   onReset,
   onGift,
+  unreadMessages,
+  onMessages,
   onRanking,
   onBoard,
   section,
@@ -194,6 +196,8 @@ export function Home({
   onResume: () => void
   onReset: () => void
   onGift: () => void
+  unreadMessages: number
+  onMessages?: () => void
   onRanking: () => void
   onBoard: () => void
   section: 'home' | 'projects' | 'records'
@@ -338,14 +342,27 @@ export function Home({
       <section className="lobby">
         <div className="lobby-scene">
           <img src={loungeImg} alt="" className="lobby-bg" />
-          <div className="lobby-goal" aria-label={`오늘의 목표 프로젝트 ${Math.min(tCount, goal)}/${goal}건`}>
-            <span>오늘의 목표</span>
-            <b>
-              {Math.min(tCount, goal)}/{goal}
-            </b>
-            <i>
-              <em style={{ width: `${Math.min(100, (tCount / goal) * 100)}%` }} />
-            </i>
+          <div className="lobby-shortcuts">
+            <div className="lobby-goal" aria-label={`오늘의 목표 프로젝트 ${Math.min(tCount, goal)}/${goal}건`}>
+              <span>오늘의 목표</span>
+              <b>
+                {Math.min(tCount, goal)}/{goal}
+              </b>
+              <i>
+                <em style={{ width: `${Math.min(100, (tCount / goal) * 100)}%` }} />
+              </i>
+            </div>
+            {onMessages && (
+              <button
+                type="button"
+                className="lobby-messages"
+                onClick={onMessages}
+                aria-label={unreadMessages > 0 ? `대화 목록, 읽지 않은 메시지 ${unreadMessages}개` : '대화 목록'}
+              >
+                <span className="lobby-message-icon" aria-hidden="true" />
+                {unreadMessages > 0 && <span className="lobby-message-count" aria-hidden="true">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
+              </button>
+            )}
           </div>
           {STUDY_URL && (
             <a className="lobby-study" href={STUDY_URL} target="_blank" rel="noopener noreferrer">
