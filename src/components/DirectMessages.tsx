@@ -22,6 +22,7 @@ interface MessageHistory {
 
 const dateTime = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'short', timeStyle: 'short' })
 const PAGE_SIZE = 30
+const MESSAGE_RETENTION_MS = 14 * 24 * 60 * 60 * 1000
 
 function mergeLatest(history: MessageHistory | null, rows: Message[]): MessageHistory {
   const latestIds = new Set(rows.map((message) => message.id))
@@ -29,7 +30,7 @@ function mergeLatest(history: MessageHistory | null, rows: Message[]): MessageHi
     return { rows, hasEarlier: rows.length === PAGE_SIZE }
   }
   return {
-    rows: [...rows, ...history.rows.filter((message) => !latestIds.has(message.id))],
+    rows: [...rows, ...history.rows.filter((message) => !latestIds.has(message.id) && Date.parse(message.created_at) + MESSAGE_RETENTION_MS > Date.now())],
     hasEarlier: history.hasEarlier,
   }
 }
@@ -114,6 +115,20 @@ function MessageThread({ account, peer }: { account: string; peer: string }) {
   const followLatest = useRef(true)
   const latestId = history?.rows[0]?.id
   const lastReceivedId = history?.rows.find((message) => message.sender_id === peer)?.id
+  const oldestSentAt = history?.rows.at(-1)?.created_at
+
+  useEffect(() => {
+    if (!oldestSentAt) return
+    const expiresAt = Date.parse(oldestSentAt) + MESSAGE_RETENTION_MS
+    const timeout = window.setTimeout(() => {
+      const now = Date.now()
+      setHistory((current) => current && {
+        rows: current.rows.filter((message) => Date.parse(message.created_at) + MESSAGE_RETENTION_MS > now),
+        hasEarlier: false,
+      })
+    }, Math.max(0, expiresAt - Date.now()))
+    return () => window.clearTimeout(timeout)
+  }, [oldestSentAt])
 
   useEffect(() => watchDirectMessages(account, peer, () => setReload((count) => count + 1)), [account, peer])
 
@@ -200,6 +215,7 @@ function MessageThread({ account, peer }: { account: string; peer: string }) {
 
   return (
     <>
+      <p className="dm-retention">메시지는 보낸 시점부터 14일 후 자동 삭제돼요.</p>
       <div className="dm-controls">
         {history?.hasEarlier && <button className="ghost small" onClick={readEarlier} disabled={busy || refreshing}>이전 메시지</button>}
         <button className="ghost small" onClick={refresh} disabled={busy || refreshing}>새로고침</button>

@@ -360,7 +360,9 @@ export function Home({
                 aria-label={unreadMessages > 0 ? `대화 목록, 읽지 않은 메시지 ${unreadMessages}개` : '대화 목록'}
               >
                 <span className="lobby-message-icon" aria-hidden="true" />
-                {unreadMessages > 0 && <span className="lobby-message-count" aria-hidden="true">{unreadMessages > 99 ? '99+' : unreadMessages}</span>}
+                {unreadMessages > 0 && (
+                  <span className="lobby-message-bubble" aria-hidden="true">새 메시지 <b>{unreadMessages > 99 ? '99+' : `${unreadMessages}개`}</b></span>
+                )}
               </button>
             )}
           </div>
