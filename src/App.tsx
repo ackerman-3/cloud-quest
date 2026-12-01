@@ -402,7 +402,7 @@ export default function App() {
           onTab={goTab}
           onGift={() => goTab('office')}
           unreadMessages={unreadTotal}
-          onMessages={signedIn && !demoMode ? () => setView({ v: 'ranking', openMessages: true, key: Date.now() }) : undefined}
+          onMessages={!demoMode ? () => setView({ v: 'ranking', openMessages: true, key: Date.now() }) : undefined}
           onRanking={() => {
             setView({ v: 'ranking' })
             window.scrollTo(0, 0)

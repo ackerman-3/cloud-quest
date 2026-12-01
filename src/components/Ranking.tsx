@@ -89,7 +89,7 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
           <path d="M15 5 L8 12 L15 19" />
         </svg>
       </button>
-      <b>랭킹</b>
+      <b>{openMessages && !cloud.signedIn ? '1:1 대화' : '랭킹'}</b>
     </header>
   )
 
@@ -103,8 +103,17 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
               <AnimalAvatar key={a} name={a} className="rk-empty-pet" />
             ))}
           </div>
-          <h2>로그인하면 랭킹에 참여할 수 있어요</h2>
-          <p>초대 코드로 가입한 참여자끼리 세 분야의 순위를 비교해요.</p>
+          {openMessages ? (
+            <>
+              <h2>로그인하면 1:1 대화를 할 수 있어요</h2>
+              <p>랭킹에서 다른 참여자의 프로필을 눌러 대화를 시작해요.</p>
+            </>
+          ) : (
+            <>
+              <h2>로그인하면 랭킹에 참여할 수 있어요</h2>
+              <p>초대 코드로 가입한 참여자끼리 세 분야의 순위를 비교해요.</p>
+            </>
+          )}
           {cloud.enabled && (
             <button className="play-btn" onClick={onLogin}>
               로그인하러 가기
