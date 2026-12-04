@@ -29,7 +29,9 @@ function rankBy(rows: RankRow[], cat: CategoryId): Ranked[] {
     }
     return { ...r, rank, tie: (count.get(r[cat]) ?? 0) > 1 }
   })
-  const none = rows.filter((r) => r[cat] <= 0).sort((a, b) => a.nickname.localeCompare(b.nickname, 'ko'))
+  // 순위 밖: 설계왕은 ★1~2 완료가 많은 사람부터, 미집계(0건)는 맨 아래. 같으면 닉네임순
+  const under = (r: RankRow) => (cat === 'projects' ? (r.projects2 ?? 0) + (r.projects1 ?? 0) : 0)
+  const none = rows.filter((r) => r[cat] <= 0).sort((a, b) => under(b) - under(a) || a.nickname.localeCompare(b.nickname, 'ko'))
   return [...out, ...none.map((r) => ({ ...r, rank: null, tie: false }))]
 }
 
