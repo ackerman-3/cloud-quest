@@ -55,6 +55,8 @@ type View =
 export default function App() {
   const [progress, setP] = useState<Progress>(loadProgress)
   const [session, setSession] = useState<Session | null>(loadSession)
+  // 그만두기 → 처음부터 다시 할 때 Play를 새로 띄우기 위한 번호
+  const [playRun, setPlayRun] = useState(0)
   const [view, setView] = useState<View>({ v: 'home' })
   const { signedIn, userId } = useCloud()
   const [unreadState, setUnreadState] = useState<{ account: string; counts: Record<string, number> }>()
@@ -266,12 +268,22 @@ export default function App() {
     const project = PROJECTS.find((p) => p.id === view.id)!
     return (
       <Play
+        key={playRun}
         project={castProject(project, castOf(progress))}
         resume={view.resume}
         only={view.only}
         onExit={() => {
           setSession(loadSession())
           goTab(view.only ? 'projects' : 'home')
+        }}
+        onQuit={(again) => {
+          saveSession(null)
+          setSession(null)
+          if (again) {
+            setPlayRun((n) => n + 1)
+            setView({ v: 'play', id: project.id, resume: null })
+            window.scrollTo(0, 0)
+          } else goTab('home')
         }}
         onFinish={({ stars, peeked }) => {
           if (view.only) {

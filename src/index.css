@@ -3107,3 +3107,8 @@ body::before { content: ''; position: fixed; z-index: 1000; top: 0; left: 0; rig
 @keyframes lobby-notice-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @keyframes lobby-notice-bob { 0%, 100% { transform: none; } 50% { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { .lobby-notice { animation: none; } }
+
+/* 프로젝트 그만두기 */
+.play-head .quit-btn { white-space: nowrap; flex-shrink: 0; }
+.quit-actions { display: grid; gap: 8px; margin-top: 14px; }
+.quit-actions button { width: 100%; }

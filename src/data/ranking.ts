@@ -13,7 +13,7 @@ export interface Category {
 }
 
 export const CATEGORIES: Category[] = [
-  { id: 'projects', name: '설계왕', rule: '완료한 프로젝트 수 기준', unit: '건', icon: 'i_clip' },
+  { id: 'projects', name: '설계왕', rule: '별 3개로 완료한 프로젝트 수 기준', unit: '건', icon: 'i_clip' },
   { id: 'office', name: '사무실 금손', rule: '보유한 가구·기념품 수 기준', unit: '개', icon: 'icon_desk' },
   { id: 'teamwork', name: '탕비실 인싸', rule: '세 동료 팀워크 합계 기준', unit: '점', icon: 'r_lead' },
 ]

@@ -121,8 +121,8 @@ async function handle(url: URL, init: RequestInit, headers: Headers): Promise<Re
   }
   if (path === '/rest/v1/rpc/save_progress') {
     const row = s.progress[uid]
-    const comps = (body.p_data?.completions ?? []) as { counted?: boolean }[]
-    const stats = { projects: comps.filter((c) => c.counted).length, office: Number(body.p_stats?.office ?? 0), teamwork: Number(body.p_stats?.teamwork ?? 0) }
+    const comps = (body.p_data?.completions ?? []) as { counted?: boolean; stars?: number; projectId?: string; date?: string }[]
+    const stats = { projects: new Set(comps.filter((c) => c.stars === 3).map((c) => `${c.projectId}|${c.date}`)).size, office: Number(body.p_stats?.office ?? 0), teamwork: Number(body.p_stats?.teamwork ?? 0) }
     if (!row) {
       s.progress[uid] = { data: body.p_data, rev: 1, stats }
       save(s)

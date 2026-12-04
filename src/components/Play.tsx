@@ -20,6 +20,7 @@ export function Play({
   resume,
   only,
   onExit,
+  onQuit,
   onFinish,
 }: {
   project: Project
@@ -27,6 +28,8 @@ export function Play({
   /** 클리어한 프로젝트의 퀴즈만/구성도만 다시 하기 */
   only?: PracticeKind
   onExit: () => void
+  /** 진행 내용을 버리고 그만두기(again: 바로 처음부터 다시) */
+  onQuit: (again: boolean) => void
   onFinish: (r: { stars: number; peeked: boolean }) => void
 }) {
   const [step, setStep] = useState(resume?.step ?? 0)
@@ -34,6 +37,7 @@ export function Play({
   const [peeked, setPeeked] = useState(resume?.peeked ?? false)
   const [simRuns, setSimRuns] = useState(resume?.simRuns ?? 0)
   const [noteOpen, setNoteOpen] = useState(false)
+  const [quitOpen, setQuitOpen] = useState(false)
   const note = noteForProject(project.id)
 
   // 다시 하기는 해당 단계만 보여 주고, 진행 중인 프로젝트(이어하기)는 건드리지 않는다
@@ -62,6 +66,25 @@ export function Play({
   return (
     <div className="play">
       {noteOpen && note && <NoteSheet note={note} onClose={() => setNoteOpen(false)} />}
+      {quitOpen && (
+        <div className="modal" onClick={() => setQuitOpen(false)}>
+          <div className="modal-body" onClick={(e) => e.stopPropagation()}>
+            <h3>프로젝트를 그만둘까요?</h3>
+            <p>지금까지 진행한 내용은 저장되지 않아요. 완료 기록과 별점에도 들어가지 않아요.</p>
+            <div className="quit-actions">
+              <button className="primary" onClick={() => onQuit(true)}>
+                처음부터 다시 하기
+              </button>
+              <button className="ghost" onClick={() => onQuit(false)}>
+                그만두고 나가기
+              </button>
+              <button className="ghost" onClick={() => setQuitOpen(false)}>
+                계속 진행하기
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <header className="play-head">
         <button className="ghost small" onClick={onExit}>
           ← {only ? '목록으로' : '메인으로'}
@@ -75,6 +98,11 @@ export function Play({
         {note && (
           <button className="ghost small note-btn" onClick={() => setNoteOpen(true)} title={note.title}>
             📘 개념
+          </button>
+        )}
+        {!only && (
+          <button className="ghost small quit-btn" onClick={() => setQuitOpen(true)}>
+            그만두기
           </button>
         )}
       </header>
