@@ -459,7 +459,8 @@ export function markEpisodeSeen(p: Progress, id: string): Progress {
 // ── 랭킹 ──
 /** 랭킹 분야별 내 기록(서버가 저장할 때 다시 확인한다) */
 export function rankStats(p: Progress) {
-  const projects = p.completions.filter((c) => c.counted).length
+  // 설계왕: 별 3개 완료만(같은 날 같은 프로젝트는 1번) — 서버 rank_stats와 같은 기준
+  const projects = new Set(p.completions.filter((c) => c.stars === 3).map((c) => `${c.projectId}|${c.date}`)).size
   const bought = new Set((p.purchases ?? []).map((x) => x.item)).size
   const office = bought + earnedMementos(p).size
   const teamworkSum = FRIENDS.reduce((s, f) => s + teamwork(p, f.id), 0)
