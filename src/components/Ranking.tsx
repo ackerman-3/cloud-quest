@@ -11,8 +11,13 @@ import { DirectMessages } from './DirectMessages'
 type Ranked = RankRow & { rank: number | null; tie: boolean }
 
 /** 분야별 순위. 기록이 0이면 순위 미집계(null), 같은 기록은 공동 순위(1, 1, 3…) */
+// 동점이면 그 점수에 먼저 도달한 사람이 위. 도달 시각을 모르면 뒤로, 그래도 같으면 닉네임순
+const reachedAt = (r: RankRow, cat: CategoryId) => r[`${cat}_at`] ?? Number.MAX_SAFE_INTEGER
+
 function rankBy(rows: RankRow[], cat: CategoryId): Ranked[] {
-  const has = rows.filter((r) => r[cat] > 0).sort((a, b) => b[cat] - a[cat] || a.nickname.localeCompare(b.nickname, 'ko'))
+  const has = rows
+    .filter((r) => r[cat] > 0)
+    .sort((a, b) => b[cat] - a[cat] || reachedAt(a, cat) - reachedAt(b, cat) || a.nickname.localeCompare(b.nickname, 'ko'))
   const count = new Map<number, number>()
   has.forEach((r) => count.set(r[cat], (count.get(r[cat]) ?? 0) + 1))
   let rank = 0
@@ -131,6 +136,18 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
     </>
   )
 
+  // 순위 밖(점수 0): 설계왕은 ★1~2 완료 수(별 2개 + 1개)를 회색으로, 다른 분야는 미집계
+  const unranked = (r: RankRow) => {
+    const under = cat === 'projects' ? (r.projects2 ?? 0) + (r.projects1 ?? 0) : 0
+    return under > 0 ? (
+      <span className="rk-sub-stars">
+        <small>★1~2 {fmt(under)}건</small>
+      </span>
+    ) : (
+      <small>미집계</small>
+    )
+  }
+
   // 시상대 자리: 2위 · 1위 · 3위 순서로 놓는다
   const seats = [podium[1], podium[0], podium[2]]
 
@@ -223,7 +240,7 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
                   </span>
                   {r.status_msg && <span className="rk-status">{r.status_msg}</span>}
                 </span>
-                <span className="rk-score">{r.rank == null ? <small>미집계</small> : scoreOf(r)}</span>
+                <span className="rk-score">{r.rank == null ? unranked(r) : scoreOf(r)}</span>
               </button>
             </li>
           ))}
@@ -241,7 +258,7 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
             <b>나</b>
             <small>{meRow.nickname}</small>
           </span>
-          <span className="rk-score">{meRow.rank == null ? <small>미집계</small> : scoreOf(meRow)}</span>
+          <span className="rk-score">{meRow.rank == null ? unranked(meRow) : scoreOf(meRow)}</span>
         </button>
       )}
 

@@ -3112,3 +3112,8 @@ body::before { content: ''; position: fixed; z-index: 1000; top: 0; left: 0; rig
 .play-head .quit-btn { white-space: nowrap; flex-shrink: 0; }
 .quit-actions { display: grid; gap: 8px; margin-top: 14px; }
 .quit-actions button { width: 100%; }
+
+/* 설계왕 순위 밖: 별 2개·1개 완료 수 */
+.rk-sub-stars { display: grid; justify-items: end; gap: 1px; line-height: 1.25; }
+.rk-score .rk-sub-stars small { margin: 0; font-size: 11.5px; font-weight: 600; color: #9aa3ae; }
+.rk-mebar .rk-score .rk-sub-stars small { color: rgba(255, 255, 255, 0.7); }

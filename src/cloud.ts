@@ -417,6 +417,13 @@ export interface RankRow {
   office: number
   teamwork: number
   is_me: boolean
+  /** 분야별로 지금 점수에 도달한 시각(밀리초). 동점일 때 먼저 도달한 사람이 위. 모르면 null */
+  projects_at?: number | null
+  office_at?: number | null
+  teamwork_at?: number | null
+  /** 설계왕 순위 밖일 때 보여 줄 별 2개·1개 완료 수(같은 날 같은 프로젝트는 그날 최고 별점 1번) */
+  projects2?: number
+  projects1?: number
 }
 
 /** 랭킹 목록(로그인한 참여자만). 올리지 못한 내 기록이 있으면 먼저 올린다 */
@@ -425,7 +432,18 @@ export async function fetchRanking(): Promise<RankRow[]> {
   if (loadMeta().dirty) await syncNow()
   const { data, error } = await sb().rpc('get_ranking')
   if (error) throw new Error(errText(error))
-  return ((data ?? []) as RankRow[]).map((r) => ({ ...r, projects: Number(r.projects), office: Number(r.office), teamwork: Number(r.teamwork) }))
+  const at = (v: unknown) => (v == null ? null : Number(v))
+  return ((data ?? []) as RankRow[]).map((r) => ({
+    ...r,
+    projects: Number(r.projects),
+    office: Number(r.office),
+    teamwork: Number(r.teamwork),
+    projects_at: at(r.projects_at),
+    office_at: at(r.office_at),
+    teamwork_at: at(r.teamwork_at),
+    projects2: Number(r.projects2 ?? 0),
+    projects1: Number(r.projects1 ?? 0),
+  }))
 }
 
 export async function changePassword(password: string) {

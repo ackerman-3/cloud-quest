@@ -13,7 +13,7 @@ interface DemoProfile {
 interface DemoState {
   profiles: Record<string, DemoProfile>
   pw: Record<string, string>
-  progress: Record<string, { data: unknown; rev: number; stats?: Record<string, number> }>
+  progress: Record<string, { data: unknown; rev: number; stats?: Record<string, number | null> }>
 }
 const KEY = 'cloud-quest-demo-server-v3'
 
@@ -35,9 +35,9 @@ function load(): DemoState {
     pw: {},
     progress: {
       'demo-1': { data: {}, rev: 1, stats: { projects: 12, office: 6, teamwork: 120 } },
-      'demo-2': { data: {}, rev: 1, stats: { projects: 9, office: 9, teamwork: 150 } },
-      'demo-3': { data: {}, rev: 1, stats: { projects: 9, office: 14, teamwork: 60 } },
-      'demo-4': { data: {}, rev: 1, stats: { projects: 2, office: 1, teamwork: 15 } },
+      'demo-2': { data: {}, rev: 1, stats: { projects: 9, projects_at: 1795800000000, office: 9, teamwork: 150 } },
+      'demo-3': { data: {}, rev: 1, stats: { projects: 9, projects_at: 1795900000000, office: 14, teamwork: 60 } },
+      'demo-4': { data: {}, rev: 1, stats: { projects: 0, projects2: 2, projects1: 1, office: 1, teamwork: 15 } },
     },
   }
 }
@@ -116,13 +116,43 @@ async function handle(url: URL, init: RequestInit, headers: Headers): Promise<Re
         office: s.progress[id]?.stats?.office ?? 0,
         teamwork: s.progress[id]?.stats?.teamwork ?? 0,
         is_me: id === uid,
+        projects_at: s.progress[id]?.stats?.projects_at ?? null,
+        office_at: s.progress[id]?.stats?.office_at ?? null,
+        teamwork_at: s.progress[id]?.stats?.teamwork_at ?? null,
+        projects2: s.progress[id]?.stats?.projects2 ?? 0,
+        projects1: s.progress[id]?.stats?.projects1 ?? 0,
       })),
     )
   }
   if (path === '/rest/v1/rpc/save_progress') {
     const row = s.progress[uid]
-    const comps = (body.p_data?.completions ?? []) as { counted?: boolean; stars?: number; projectId?: string; date?: string }[]
-    const stats = { projects: new Set(comps.filter((c) => c.stars === 3).map((c) => `${c.projectId}|${c.date}`)).size, office: Number(body.p_stats?.office ?? 0), teamwork: Number(body.p_stats?.teamwork ?? 0) }
+    const comps = (body.p_data?.completions ?? []) as { counted?: boolean; stars?: number; projectId?: string; date?: string; ts?: number }[]
+    // 서버 rank_stats·rank_times와 같은 계산: 설계왕은 별 3개만, 도달 시각도 함께
+    const first = new Map<string, number>()
+    for (const c of comps.filter((c) => c.stars === 3)) {
+      const k = `${c.projectId}|${c.date}`
+      first.set(k, Math.min(first.get(k) ?? Infinity, c.ts ?? 0))
+    }
+    // 그날 가장 좋은 별점으로 별 2개·1개 완료 수
+    const best = new Map<string, number>()
+    for (const c of comps) {
+      const k = `${c.projectId}|${c.date}`
+      best.set(k, Math.max(best.get(k) ?? 0, c.stars ?? 0))
+    }
+    const bestCount = (n: number) => [...best.values()].filter((v) => v === n).length
+    const old = row?.stats ?? {}
+    const office = Number(body.p_stats?.office ?? 0)
+    const teamwork = Number(body.p_stats?.teamwork ?? 0)
+    const stats = {
+      projects: first.size,
+      projects_at: first.size ? Math.max(...first.values()) : null,
+      projects2: bestCount(2),
+      projects1: bestCount(1),
+      office,
+      office_at: old.office === office && old.office_at != null ? old.office_at : Date.now(),
+      teamwork,
+      teamwork_at: old.teamwork === teamwork && old.teamwork_at != null ? old.teamwork_at : Date.now(),
+    }
     if (!row) {
       s.progress[uid] = { data: body.p_data, rev: 1, stats }
       save(s)
