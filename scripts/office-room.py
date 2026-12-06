@@ -220,13 +220,21 @@ def sofa():
     s.box(-1, 4, 7, 3, 4, 3, '#f5c84c')                             # 노란 쿠션
     s.save('sofa', 9)
 def cafe_table():
-    s = Spr(140)
-    for yy in (-10, 6):
-        s.box(-2, yy, 0, 4, 4, 1, '#3a4660'); s.box(-1, yy + 1, 1, 2, 2, 5, '#3a4660'); s.box(-2, yy, 6, 4, 4, 1, '#3fc8a9')
-    s.box(-1, -1, 0, 2, 2, 10, '#3a4660')
-    cx, cy = s.p(0, 0, 10); s.ell(cx, cy, 10, 5, WOOD); s.ell(cx, cy - 1, 9, 4, '#e8bb82', out=False)
-    s.box(-1, -3, 10, 2, 2, 2, WHITE); s.box(1, 2, 10, 2, 2, 2, '#e25b52')   # 컵
-    s.save('cafe_table', 6)
+    # 2026-12-06 키움: 상판 지름 약 2배, 의자도 크게. 뒤 의자 → 기둥 → 상판 → 앞 의자 순서로 그린다
+    s = Spr(200)
+    def stool(yy):
+        s.box(-3, yy, 0, 6, 6, 1, '#3a4660'); s.box(-1, yy + 2, 1, 2, 2, 8, '#3a4660'); s.box(-3, yy, 9, 6, 6, 2, '#3fc8a9', top='#5fd8bb')
+    stool(-19)
+    s.box(-1.5, -1.5, 0, 3, 3, 15, '#3a4660'); s.box(-4, -4, 0, 8, 8, 1, '#3a4660')
+    cx, cy = s.p(0, 0, 15)
+    s.ell(cx, cy + 1, 22, 11, '#b9834b'); s.ell(cx, cy, 22, 11, WOOD); s.ell(cx, cy - 1, 20, 9.5, '#e8bb82', out=False)
+    for (dx, dy, c) in ((-8, -4, '#ffffff'), (7, -1, '#e25b52'), (-2, 4, '#3b6fd8')):
+        x, y = cx + dx, cy + dy
+        s.d.rectangle([x - 1, y - 3, x + 1, y], fill=hexc(c), outline=OUTLINE)
+    s.ell(cx + 1, cy - 4, 4, 2, '#f1e1c4')
+    for (dx, dy) in ((0, -5), (2, -4), (-1, -3)): s.d.point((cx + 1 + dx, cy + dy), fill=hexc('#86592f'))
+    stool(13)
+    s.save('cafe_table', 10)
 def floor_lamp():
     s = Spr(100)
     s.box(-2, -2, 0, 4, 4, 1, '#2b3550'); s.box(-0.5, -0.5, 1, 1, 1, 26, '#8f99aa')

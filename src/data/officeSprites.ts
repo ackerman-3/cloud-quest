@@ -199,11 +199,11 @@ export const SPRITES: Record<string, { w: number; h: number; ax: number; ay: num
   "front": 9
  },
  "cafe_table": {
-  "w": 49,
-  "h": 32,
-  "ax": 24,
-  "ay": 19,
-  "front": 6
+  "w": 89,
+  "h": 56,
+  "ax": 44,
+  "ay": 33,
+  "front": 10
  },
  "floor_lamp": {
   "w": 25,
