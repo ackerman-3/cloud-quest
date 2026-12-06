@@ -39,6 +39,8 @@ export interface Progress {
   placed?: Record<string, string | null>
   /** 사무실 자유 배치(2026-12~): 물건 id → 위치. 없으면 예전 placed 기록에서 만든다. 여기 없는 보유 물건은 보관함에 있다 */
   layout?: Layout
+  /** 배치 형식 판. 2부터는 업무 책상도 배치에 저장된다(없으면 보관함에 넣은 것) */
+  layoutVer?: number
   /** 끝까지 본 동료 에피소드 id(예전 '특별 에피소드' 기록을 그대로 이어서 씀) */
   seenEpisodes?: string[]
   /** 클리어한 프로젝트의 퀴즈·구성도만 다시 한 기록(완료 수·별·승급에는 반영 안 함) */
@@ -411,8 +413,8 @@ export function layoutOf(p: Progress): Layout {
   const raw = p.layout ?? layoutFromLegacy(placedMap(p))
   const out: Layout = {}
   for (const [id, pl] of Object.entries(raw)) if (id.startsWith('mate:') || ownsItem(p, id)) out[id] = pl.host === 'desk' ? { ...pl, host: DESK_ID } : pl
-  // 책상이 고정 가구였던 때 저장한 배치에는 책상이 없다 → 예전 자리에 둔다
-  if (!out[DESK_ID]) out[DESK_ID] = { x: DESK.x, y: DESK.y }
+  // 책상이 고정 가구였던 때(판 1) 저장한 배치에는 책상이 없다 → 예전 자리에 둔다. 판 2부터 없으면 사용자가 보관한 것
+  if ((p.layoutVer ?? 1) < 2 && !out[DESK_ID]) out[DESK_ID] = { x: DESK.x, y: DESK.y }
   for (const [id, pl] of Object.entries(out)) if (pl.host && !out[pl.host]) delete out[id]
   return out
 }
@@ -425,7 +427,7 @@ export function setPlacement(p: Progress, id: string, place: Place | null): Prog
     delete next[id]
     if (isHost(id)) for (const [k, v] of Object.entries(next)) if (v.host === id) delete next[k]
   }
-  return { ...p, layout: next }
+  return { ...p, layout: next, layoutVer: 2 }
 }
 
 function longestStreak(p: Progress) {

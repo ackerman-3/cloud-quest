@@ -172,7 +172,8 @@ function RankRewards({ progress, onOpen }: { progress: Progress; onOpen: () => v
   )
 }
 
-const DM_NOTICE_KEY = KEY_PREFIX + 'cloud-quest-notice-dm'
+// 새 기능 공지 키. 공지 내용을 바꾸면 키도 바꿔서, 예전 공지를 닫은 사람에게도 새 공지가 보이게 한다
+const NOTICE_KEY = KEY_PREFIX + 'cloud-quest-notice-office-2026-12'
 
 export function Home({
   progress,
@@ -301,10 +302,10 @@ export function Home({
     return !!f?.episodes.some((e) => affinity(progress, id) >= e.need && !(progress.seenEpisodes ?? []).includes(e.id))
   }
 
-  // 새 기능 공지(1:1 대화). 닫으면 이 기기에서는 다시 보이지 않는다
+  // 새 기능 공지(사무실 꾸미기 개편). 닫으면 이 기기에서는 다시 보이지 않는다
   const [dmNotice, setDmNotice] = useState(() => {
     try {
-      return localStorage.getItem(DM_NOTICE_KEY) !== '1'
+      return localStorage.getItem(NOTICE_KEY) !== '1'
     } catch {
       return true
     }
@@ -312,7 +313,7 @@ export function Home({
   const closeDmNotice = () => {
     setDmNotice(false)
     try {
-      localStorage.setItem(DM_NOTICE_KEY, '1')
+      localStorage.setItem(NOTICE_KEY, '1')
     } catch {
       /* noop */
     }
@@ -385,19 +386,19 @@ export function Home({
                 )}
               </button>
             )}
-            {onMessages && dmNotice && (
+            {dmNotice && (
               <div className="lobby-notice" role="status">
                 <button
                   type="button"
                   className="lobby-notice-body"
                   onClick={() => {
                     closeDmNotice()
-                    onMessages()
+                    onGift()
                   }}
                 >
                   <em>NEW</em>
-                  <b>1:1 대화하기가 추가됐어요!</b>
-                  <small>우편함을 눌러 확인해 보세요</small>
+                  <b>사무실 꾸미기가 새로워졌어요!</b>
+                  <small>가구와 동료를 꾹 눌러 옮겨 보세요</small>
                 </button>
                 <button type="button" className="lobby-notice-close" onClick={closeDmNotice} aria-label="공지 닫기">
                   ✕

@@ -65,11 +65,11 @@ const MATE: Rect = [-3, 3, -3, 3]
 const footId = (id: string): Rect => (isMate(id) ? MATE : footOf(artOf(id)))
 
 /** 고정 책상 */
-/** 업무 책상(2026-12-06부터 옮길 수 있음, 치울 수는 없음). 예전 고정 위치가 기본 자리 */
+/** 업무 책상(2026-12-06부터 옮기기·삭제 가능). 예전 고정 위치가 기본 자리 */
 export const DESK_ID = 'desk_main'
 export const DESK = { id: DESK_ID, ...FIXTURES[0] }
-/** 사무실에서 뺄 수 없는 것(책상, 동료) */
-export const isFixed = (id: string) => id === DESK_ID || isMate(id)
+/** 사무실에서 뺄 수 없는 것(동료) */
+export const isFixed = (id: string) => isMate(id)
 
 /** 작은 물건을 올릴 수 있는 가구: 윗면 높이와 자리(기준점에서의 바닥 좌표 차이) */
 const HOSTS: Record<string, { z: number; spots: [number, number][] }> = {
