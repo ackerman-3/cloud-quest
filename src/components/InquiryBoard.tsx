@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useCloud, type CloudState } from '../cloud'
-import { addBoardComment, boardMeta, createBoardPost, deleteBoardComment, deleteBoardPost, getBoardPost, listBoard, setBoardStatus } from '../board'
+import { addBoardComment, addBoardReply, boardMeta, createBoardPost, deleteBoardComment, deleteBoardPost, getBoardPost, listBoard, setBoardStatus } from '../board'
 import { BOARD_CATEGORIES, NOTE_COLORS, boardLength, categoryName, type BoardCategory, type BoardDetail, type BoardList, type PostDraft } from '../data/board'
 import '../board.css'
 
@@ -32,6 +32,11 @@ function BoardSession({ onBack, onLogin, cloud }: Props & { cloud: CloudState })
   const [draft, setDraft] = useState<PostDraft>(newDraft)
   const [comment, setComment] = useState('')
   const [secretComment, setSecretComment] = useState(false)
+  // 답글: 원 댓글 id(답글에 답하면 그 답글의 원 댓글), 입력 내용, 비밀 여부
+  const [replyTo, setReplyTo] = useState<string | null>(null)
+  const [reply, setReply] = useState('')
+  const [secretReply, setSecretReply] = useState(false)
+  const replyRequest = useRef('')
   const postRequest = useRef('')
   const commentRequest = useRef('')
   const listRequest = useRef(0)
@@ -81,7 +86,7 @@ function BoardSession({ onBack, onLogin, cloud }: Props & { cloud: CloudState })
   }
   const openPost = (id: string) => {
     listRequest.current++
-    setView('detail'); setComment(''); setSecretComment(false); setNotice(null)
+    setView('detail'); setComment(''); setSecretComment(false); setNotice(null); setReplyTo(null); setReply('')
     commentRequest.current = crypto.randomUUID()
     void loadDetail(id)
     window.scrollTo(0, 0)
@@ -116,6 +121,24 @@ function BoardSession({ onBack, onLogin, cloud }: Props & { cloud: CloudState })
     void mutate(() => addBoardComment(post.id, comment, secretComment || post.is_secret, commentRequest.current), async () => {
       setComment(''); setSecretComment(false); commentRequest.current = crypto.randomUUID()
       await loadDetail(post.id, offset); setNotice('댓글을 남겼어요.')
+    })
+  }
+  const startReply = (rootId: string, mention?: string) => {
+    if (working) return
+    if (replyTo !== rootId) { setReply(mention ? `@${mention} ` : ''); setSecretReply(false); replyRequest.current = crypto.randomUUID() }
+    else if (mention && !reply.trim()) setReply(`@${mention} `)
+    setReplyTo(rootId)
+  }
+  const cancelReply = () => { if (!working) { setReplyTo(null); setReply('') } }
+  const submitReply = (e: FormEvent) => {
+    e.preventDefault()
+    if (!detail || !replyTo) return
+    const post = detail.post
+    const root = detail.comments.find((c) => c.id === replyTo)
+    const forced = post.is_secret || !!root?.is_secret
+    void mutate(() => addBoardReply(replyTo, reply, secretReply || forced, replyRequest.current), async () => {
+      setReply(''); setSecretReply(false); setReplyTo(null); replyRequest.current = crypto.randomUUID()
+      await loadDetail(post.id, detail.comments_offset); setNotice('답글을 남겼어요.')
     })
   }
   const back = () => {
@@ -177,9 +200,28 @@ function BoardSession({ onBack, onLogin, cloud }: Props & { cloud: CloudState })
         </article>
         <section className="ib-comments"><h2>이 메모에 남긴 이야기 <span>{detail.post.comment_count}</span></h2>
           {!detail.comments.length && <p className="ib-privacy">아직 댓글이 없어요. 첫 이야기를 남겨 주세요.</p>}
-          {detail.comments.map((c) => <article key={c.id} className={`ib-comment ${c.is_admin ? 'from-admin' : ''}`}><div><b>{c.nickname}</b>{c.is_admin && <em>운영자</em>}{c.is_mine && <small>나</small>}{c.is_secret && <span>🔒 비밀 댓글</span>}<time dateTime={c.created_at}>{dateText(c.created_at)}</time></div><p className="ib-body">{c.body}</p>
-            {(c.is_mine || admin) && <button className="ib-delete" disabled={working} onClick={() => { if (window.confirm('이 댓글을 삭제할까요?')) void mutate(() => deleteBoardComment(c.id), () => loadDetail(detail.post.id, detail.comments_offset)) }}>삭제</button>}
-          </article>)}
+          {detail.comments.map((c, i) => {
+            const root = c.parent_id ?? c.id
+            const next = detail.comments[i + 1]
+            const lastOfThread = !next || (next.parent_id ?? next.id) !== root
+            const replies = c.parent_id ? 0 : detail.comments.filter((x) => x.parent_id === c.id).length
+            const rootComment = detail.comments.find((x) => x.id === root)
+            const forcedSecret = detail.post.is_secret || !!rootComment?.is_secret
+            return <div key={c.id} className="ib-thread-item">
+              <article className={`ib-comment ${c.parent_id ? 'ib-reply' : ''} ${c.is_admin ? 'from-admin' : ''}`}><div>{c.parent_id && <span className="ib-reply-mark" aria-hidden>↳</span>}<b>{c.nickname}</b>{c.is_admin && <em>운영자</em>}{c.is_mine && <small>나</small>}{c.is_secret && <span>🔒 {c.parent_id ? '비밀 답글' : '비밀 댓글'}</span>}<time dateTime={c.created_at}>{dateText(c.created_at)}</time></div><p className="ib-body">{c.body}</p>
+                <div className="ib-comment-actions">
+                  <button type="button" className="ib-reply-btn" disabled={working} onClick={() => startReply(root, c.parent_id ? c.nickname : undefined)}>답글</button>
+                  {(c.is_mine || admin) && <button className="ib-delete" disabled={working} onClick={() => { if (window.confirm(replies ? `이 댓글과 답글 ${replies}개를 모두 삭제할까요?` : c.parent_id ? '이 답글을 삭제할까요?' : '이 댓글을 삭제할까요?')) void mutate(() => deleteBoardComment(c.id), () => { if (replyTo === c.id) setReplyTo(null); return loadDetail(detail.post.id, detail.comments_offset) }) }}>삭제</button>}
+                </div>
+              </article>
+              {lastOfThread && replyTo === root && <form onSubmit={submitReply} className="ib-reply-form">
+                <label className="ib-field">답글 남기기<textarea aria-label="답글 내용" rows={3} required maxLength={1500} autoFocus value={reply} disabled={working} onChange={(e) => setReply(e.target.value)} placeholder={`${rootComment?.nickname ?? ''}님 댓글에 답글을 남겨 주세요`} /><small>{boardLength(reply)}/1,500</small></label>
+                <label className="ib-check"><input type="checkbox" checked={secretReply || forcedSecret} disabled={working || forcedSecret} onChange={(e) => setSecretReply(e.target.checked)} />🔒 비밀 답글</label>
+                <p className="ib-privacy">{forcedSecret ? '비밀글·비밀 댓글의 답글은 자동으로 비밀 답글이 돼요.' : secretReply ? '답글 작성자·댓글 작성자·글쓴이·운영자만 볼 수 있어요.' : '로그인한 동료들이 답글을 볼 수 있어요.'}</p>
+                <div className="ib-actions"><button type="button" className="ib-secondary" disabled={working} onClick={cancelReply}>취소</button><button className="ib-primary" disabled={working || !reply.trim()}>{working ? '등록 중…' : '답글 남기기'}</button></div>
+              </form>}
+            </div>
+          })}
           {(detail.comments_offset > 0 || detail.comments_more) && <nav className="ib-pages" aria-label="댓글 페이지"><button disabled={working || detail.comments_offset === 0} onClick={() => void loadDetail(detail.post.id, detail.comments_offset - 50)}>이전 댓글</button><span>{Math.floor(detail.comments_offset / 50) + 1} 페이지</span><button disabled={working || !detail.comments_more} onClick={() => void loadDetail(detail.post.id, detail.comments_offset + 50)}>다음 댓글</button></nav>}
           <form onSubmit={submitComment} className="ib-comment-form"><label className="ib-field">댓글 남기기<textarea aria-label="댓글 내용" rows={4} required maxLength={1500} value={comment} disabled={working} onChange={(e) => setComment(e.target.value)} placeholder={admin ? '문의에 대한 답변을 적어 주세요' : '이 메모에 대한 이야기를 남겨 주세요'} /><small>{boardLength(comment)}/1,500</small></label>
             <label className="ib-check"><input type="checkbox" checked={secretComment || detail.post.is_secret} disabled={working || detail.post.is_secret} onChange={(e) => setSecretComment(e.target.checked)} />🔒 비밀 댓글</label>

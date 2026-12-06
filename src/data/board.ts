@@ -27,6 +27,8 @@ export interface BoardPost {
 }
 export interface BoardComment {
   id: string
+  /** 답글이면 원 댓글 id(board-replies.sql 적용 전 서버는 보내지 않음) */
+  parent_id?: string | null
   body: string
   is_secret: boolean
   created_at: string

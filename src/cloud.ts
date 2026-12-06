@@ -538,7 +538,7 @@ export function notifyMessagePush(messageId: string) {
 
 /** 게시판 전용 RPC. 기존 로그인 세션을 재사용하며 비밀글은 기기에 따로 저장하지 않는다. */
 export async function callBoardRpc<T>(name: string, args: Record<string, unknown> = {}): Promise<T> {
-  if (!/^board_(meta|list|get|create|comment|delete_post|delete_comment|status)$/.test(name)) throw new Error('지원하지 않는 요청이에요.')
+  if (!/^board_(meta|list|get|create|comment|reply|delete_post|delete_comment|status)$/.test(name)) throw new Error('지원하지 않는 요청이에요.')
   if (!enabled || !signedIn || !uid) throw new Error('로그인한 뒤 이용해 주세요.')
   if (demoMode) throw new Error('체험 모드에서는 게시판을 이용할 수 없어요. 실제 앱에서 로그인해 주세요.')
   const account = uid

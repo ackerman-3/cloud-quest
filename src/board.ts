@@ -11,6 +11,9 @@ export function createBoardPost(draft: PostDraft, requestId: string) {
 }
 export const addBoardComment = (id: string, text: string, secret: boolean, requestId: string) =>
   callBoardRpc<string>('board_comment', { p_post_id: id, p_body: validateComment(text), p_secret: secret, p_request_id: requestId })
+/** 답글(대댓글). parentId는 답글이 아닌 댓글의 id */
+export const addBoardReply = (parentId: string, text: string, secret: boolean, requestId: string) =>
+  callBoardRpc<string>('board_reply', { p_parent_id: parentId, p_body: validateComment(text), p_secret: secret, p_request_id: requestId })
 export const deleteBoardPost = (id: string) => callBoardRpc<null>('board_delete_post', { p_post_id: id })
 export const deleteBoardComment = (id: string) => callBoardRpc<null>('board_delete_comment', { p_comment_id: id })
 export const setBoardStatus = (id: string, status: BoardStatus) => callBoardRpc<null>('board_status', { p_post_id: id, p_status: status })
