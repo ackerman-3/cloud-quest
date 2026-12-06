@@ -3,7 +3,7 @@ import roomBg from '../assets/office/room.png'
 import { CHARS } from '../data/characters'
 import { ART, ART_PAL } from '../data/officeArt'
 import { deskmates, DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, RELATION_PROP_NEED, furniture, memento, type Furniture } from '../data/office'
-import { anchorOf, artBox, artMeta, artOf, canPlace, depthOf, DESK, findFree, isMate, kindOf, MATE_PREFIX, placeFromScreen, proj, type Layout, type Place } from '../data/officeLayout'
+import { anchorOf, artBox, artOf, canPlace, depthOf, findFree, isFixed, isMate, kindOf, MATE_PREFIX, placeFromScreen, proj, type Layout, type Place } from '../data/officeLayout'
 import { ROOM, SPRITES } from '../data/officeSprites'
 import { SEATS, seatOf } from '../data/cast'
 import { DEFAULT_TEAM } from '../data/team'
@@ -117,16 +117,6 @@ function roomItems(
   } = {},
 ): Drawable[] {
   const out: Drawable[] = []
-  const desk = artMeta('desk_fixed')
-  out.push({
-    key: 'desk_fixed',
-    y: DESK.x + DESK.y + desk.front,
-    node: (
-      <div key="desk_fixed" className="o-item" style={footBox(DESK.x, DESK.y, desk)}>
-        <ItemArt name="desk_fixed" className="o-art" />
-      </div>
-    ),
-  })
   for (const [id, p] of Object.entries(layout)) {
     if (isMate(id)) continue
     const box = artBox(layout, id, p)
@@ -432,6 +422,7 @@ export function Office({
     setPick(null)
   }
   const storeItem = (id: string) => {
+    if (isFixed(id)) return
     if (trial?.id === id) return cancelTrial()
     const kids = Object.values(layout).some((p) => p.host === id)
     commit(id, null)
@@ -645,13 +636,13 @@ export function Office({
               </button>
             </div>
           ) : (
-            <div className={`o-btns ${pickKind === 'floor' || pickKind === 'rug' ? 'three' : ''}`}>
+            <div className={`o-btns ${(pickKind === 'floor' || pickKind === 'rug') && !isFixed(pick) ? 'three' : ''}`}>
               {(pickKind === 'floor' || pickKind === 'rug' || pickKind === 'mate') && (
                 <button className="ghost" onClick={() => flipItem(pick)}>
                   ↔ 돌리기
                 </button>
               )}
-              {pickKind !== 'mate' && (
+              {!isFixed(pick) && (
                 <button className="ghost" onClick={() => storeItem(pick)}>
                   🗑 삭제
                 </button>
@@ -750,7 +741,7 @@ export function Office({
                     ↔
                   </button>
                 )}
-                {k !== 'mate' && (
+                {!isFixed(pick) && (
                   <button className="del" onClick={() => (isTrial ? cancelTrial() : storeItem(pick))} aria-label={isTrial ? '그만두기' : '삭제'}>
                     🗑
                   </button>

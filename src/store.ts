@@ -2,7 +2,7 @@ import { PROJECTS, LEVELS } from './data/projects'
 import { KEY_PREFIX } from './env'
 import { ATTEND_GOLD, FRIENDS, ORIGINAL_TEAM, LEVEL_GOLD, PRACTICE_PEEK_RATE, PRACTICE_RATE, PROJECT_POINTS, REVIEW_RATE, STAR_BONUS, TALK_POINTS } from './data/rewards'
 import { DEFAULT_PLACED, FURNITURE, MEMENTOS, RELATION_PROP_NEED, SLOTS } from './data/office'
-import { isHost, layoutFromLegacy, type Layout, type Place } from './data/officeLayout'
+import { DESK, DESK_ID, isHost, layoutFromLegacy, type Layout, type Place } from './data/officeLayout'
 import type { Design } from './types'
 import { TITLES } from './data/ranking'
 import { seatOf, type Cast } from './data/cast'
@@ -410,8 +410,10 @@ export function placeItem(p: Progress, slot: string, item: string | null): Progr
 export function layoutOf(p: Progress): Layout {
   const raw = p.layout ?? layoutFromLegacy(placedMap(p))
   const out: Layout = {}
-  for (const [id, pl] of Object.entries(raw)) if (id.startsWith('mate:') || ownsItem(p, id)) out[id] = pl
-  for (const [id, pl] of Object.entries(out)) if (pl.host && pl.host !== 'desk' && !out[pl.host]) delete out[id]
+  for (const [id, pl] of Object.entries(raw)) if (id.startsWith('mate:') || ownsItem(p, id)) out[id] = pl.host === 'desk' ? { ...pl, host: DESK_ID } : pl
+  // 책상이 고정 가구였던 때 저장한 배치에는 책상이 없다 → 예전 자리에 둔다
+  if (!out[DESK_ID]) out[DESK_ID] = { x: DESK.x, y: DESK.y }
+  for (const [id, pl] of Object.entries(out)) if (pl.host && !out[pl.host]) delete out[id]
   return out
 }
 

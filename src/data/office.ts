@@ -70,9 +70,10 @@ export interface Furniture {
 }
 
 /** 상점·보관함에 보이는 순서 */
-export const GROUPS = ['식물', '커피 코너', '가전·조명', '수납·전시', '러그', '놀이·휴식', '벽 장식', '책상 소품']
+export const GROUPS = ['책상', '식물', '커피 코너', '가전·조명', '수납·전시', '러그', '놀이·휴식', '벽 장식', '책상 소품']
 
 export const FURNITURE: Furniture[] = [
+  { id: 'desk_main', group: '책상', kind: 'floor', name: '업무 책상', price: 0, art: 'desk_fixed', desc: '모니터와 의자가 있는 내 자리. 옮기거나 돌릴 수 있고 치울 수는 없어요' },
   { id: 'cactus', group: '식물', kind: 'floor', name: '선인장', price: 90, art: 'cactus', desc: '물을 자주 안 줘도 되는 작은 선인장' },
   { id: 'plant_basic', slot: 'plant', group: '식물', kind: 'floor', name: '기본 화분', price: 0, art: 'plant_basic', desc: '입사 때부터 있던 작은 화분' },
   { id: 'monstera', slot: 'plant', group: '식물', kind: 'floor', name: '몬스테라', price: 150, art: 'monstera', desc: '라탄 바구니에 담긴 큰 잎 식물' },

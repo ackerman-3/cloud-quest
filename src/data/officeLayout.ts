@@ -16,7 +16,7 @@ export interface Place {
   wall?: 'L' | 'R'
   u?: number
   z?: number
-  /** 작은 물건: 올려 둔 가구 id('desk' = 고정 책상)와 그 위 자리 번호 */
+  /** 작은 물건: 올려 둔 가구 id(책상·선반)와 그 위 자리 번호 */
   host?: string
   spot?: number
 }
@@ -65,11 +65,17 @@ const MATE: Rect = [-3, 3, -3, 3]
 const footId = (id: string): Rect => (isMate(id) ? MATE : footOf(artOf(id)))
 
 /** 고정 책상 */
-export const DESK = { id: 'desk', ...FIXTURES[0] }
+/** 업무 책상(2026-12-06부터 옮길 수 있음, 치울 수는 없음). 예전 고정 위치가 기본 자리 */
+export const DESK_ID = 'desk_main'
+export const DESK = { id: DESK_ID, ...FIXTURES[0] }
+/** 사무실에서 뺄 수 없는 것(책상, 동료) */
+export const isFixed = (id: string) => id === DESK_ID || isMate(id)
 
 /** 작은 물건을 올릴 수 있는 가구: 윗면 높이와 자리(기준점에서의 바닥 좌표 차이) */
 const HOSTS: Record<string, { z: number; spots: [number, number][] }> = {
-  desk: { z: 15, spots: [[-5, -11], [3, 2]] },
+  desk_main: { z: 15, spots: [[-5, -11], [3, 2]] },
+  bookcase: { z: 34, spots: [[0, -6], [0, 5]] },
+  fridge: { z: 18, spots: [[0, 0]] },
   shelf_basic: { z: 20, spots: [[-8, 0], [0, 0], [8, 0]] },
   shelf_wood: { z: 20, spots: [[-8, 0], [0, 0], [8, 0]] },
   shelf_glass: { z: 20, spots: [[-8, 0], [0, 0], [8, 0]] },
@@ -107,7 +113,6 @@ export function spotsOf(layout: Layout): Spot[] {
     if (!h) return
     h.spots.forEach(([dx, dy], i) => out.push({ host, spot: i, x: x + (flip ? dy : dx), y: y + (flip ? dx : dy), z: h.z }))
   }
-  add('desk', 'desk', DESK.x, DESK.y)
   for (const [id, p] of Object.entries(layout)) if (isHost(id) && p.x != null) add(id, id, p.x, p.y!, p.flip)
   return out
 }
@@ -126,7 +131,6 @@ export function canPlace(layout: Layout, id: string, p: Place): boolean {
       if (kind === 'rug' ? ok !== 'rug' : !solid(ok)) continue
       if (overlap(r, floorRect(oid, op))) return false
     }
-    if (kind !== 'rug' && overlap(r, absRect(footOf('desk_fixed'), DESK.x, DESK.y))) return false
     return true
   }
   if (kind === 'wall') {
@@ -230,7 +234,7 @@ export function depthOf(layout: Layout, id: string, p: Place): number {
   if (kind === 'rug') return -1e6 + (p.x ?? 0) + (p.y ?? 0)
   if (kind === 'mate') return (p.x ?? 0) + (p.y ?? 0)
   if (kind === 'small') {
-    const host = p.host === 'desk' ? { x: DESK.x, y: DESK.y, art: 'desk_fixed' } : { ...layout[p.host!], art: artOf(p.host!) }
+    const host = { ...layout[p.host!], art: artOf(p.host!) }
     return (host.x ?? 0) + (host.y ?? 0) + artMeta(host.art).front + 0.5 + (p.spot ?? 0) * 0.01
   }
   return (p.x ?? 0) + (p.y ?? 0) + artMeta(artOf(id)).front
@@ -261,7 +265,8 @@ export function layoutFromLegacy(placed: Record<string, string | null>): Layout 
     const id = all[slot]
     if (id) out[id] = { ...pos }
   }
-  if (all.desk) out[all.desk] = { host: 'desk', spot: 0 }
+  out[DESK_ID] = { x: DESK.x, y: DESK.y }
+  if (all.desk) out[all.desk] = { host: DESK_ID, spot: 0 }
   const shelf = all.shelf
   ;(['show1', 'show2', 'show3'] as const).forEach((s, i) => {
     const id = all[s]
