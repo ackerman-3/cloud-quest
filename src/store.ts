@@ -410,7 +410,7 @@ export function placeItem(p: Progress, slot: string, item: string | null): Progr
 export function layoutOf(p: Progress): Layout {
   const raw = p.layout ?? layoutFromLegacy(placedMap(p))
   const out: Layout = {}
-  for (const [id, pl] of Object.entries(raw)) if (ownsItem(p, id)) out[id] = pl
+  for (const [id, pl] of Object.entries(raw)) if (id.startsWith('mate:') || ownsItem(p, id)) out[id] = pl
   for (const [id, pl] of Object.entries(out)) if (pl.host && pl.host !== 'desk' && !out[pl.host]) delete out[id]
   return out
 }

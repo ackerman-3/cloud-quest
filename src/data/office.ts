@@ -70,14 +70,19 @@ export interface Furniture {
 }
 
 /** 상점·보관함에 보이는 순서 */
-export const GROUPS = ['식물', '커피 코너', '수납·전시', '러그', '놀이·휴식', '벽 장식', '책상 소품']
+export const GROUPS = ['식물', '커피 코너', '가전·조명', '수납·전시', '러그', '놀이·휴식', '벽 장식', '책상 소품']
 
 export const FURNITURE: Furniture[] = [
+  { id: 'cactus', group: '식물', kind: 'floor', name: '선인장', price: 90, art: 'cactus', desc: '물을 자주 안 줘도 되는 작은 선인장' },
   { id: 'plant_basic', slot: 'plant', group: '식물', kind: 'floor', name: '기본 화분', price: 0, art: 'plant_basic', desc: '입사 때부터 있던 작은 화분' },
   { id: 'monstera', slot: 'plant', group: '식물', kind: 'floor', name: '몬스테라', price: 150, art: 'monstera', desc: '라탄 바구니에 담긴 큰 잎 식물' },
   { id: 'olive', slot: 'plant', group: '식물', kind: 'floor', name: '올리브 나무', price: 250, art: 'olive', desc: '은빛 잎이 차분한 실내 나무' },
   { id: 'palm', slot: 'plant', group: '식물', kind: 'floor', name: '아레카야자', price: 320, art: 'palm', desc: '창가를 시원하게 채우는 야자' },
 
+  { id: 'mini_cactus', group: '책상 소품', kind: 'small', name: '미니 선인장', price: 60, art: 'mini_cactus', desc: '책상 위 초록 한 점' },
+  { id: 'book_stack', group: '책상 소품', kind: 'small', name: '책 더미', price: 70, art: 'book_stack', desc: '읽으려고 쌓아 둔 책' },
+  { id: 'rubber_duck', group: '책상 소품', kind: 'small', name: '러버덕', price: 80, art: 'rubber_duck', desc: '말로 설명하다 보면 버그가 보여요' },
+  { id: 'desk_fan', group: '책상 소품', kind: 'small', name: '탁상 선풍기', price: 110, art: 'desk_fan', desc: '머리를 식혀 주는 작은 바람' },
   { id: 'lamp_basic', slot: 'desk', group: '책상 소품', kind: 'small', name: '기본 스탠드', price: 0, art: 'lamp_basic', desc: '책상마다 있는 흰색 스탠드' },
   { id: 'lamp_brass', slot: 'desk', group: '책상 소품', kind: 'small', name: '황동 스탠드', price: 120, art: 'lamp_brass', desc: '야근할 때 눈이 편한 따뜻한 불빛' },
   { id: 'lamp_mint', slot: 'desk', group: '책상 소품', kind: 'small', name: '민트 무드등', price: 180, art: 'lamp_mint', desc: '은은하게 빛나는 둥근 무드등' },
@@ -89,16 +94,29 @@ export const FURNITURE: Furniture[] = [
 
   { id: 'rug_navy', slot: 'rug', group: '러그', kind: 'rug', name: '네이비 러그', price: 150, art: 'rug_navy', desc: '차분한 남색 러그' },
   { id: 'rug_mint', slot: 'rug', group: '러그', kind: 'rug', name: '민트 줄무늬 러그', price: 200, art: 'rug_mint', desc: '산뜻한 민트 줄무늬' },
+  { id: 'rug_lavender', group: '러그', kind: 'rug', name: '라벤더 러그', price: 280, art: 'rug_lavender', desc: '흰 마름모 무늬의 보라색 러그' },
+  { id: 'rug_round', group: '러그', kind: 'rug', name: '민트 원형 러그', price: 320, art: 'rug_round', desc: '동심원 무늬의 큰 원형 러그' },
   { id: 'rug_check', slot: 'rug', group: '러그', kind: 'rug', name: '블루 체크 러그', price: 250, art: 'rug_check', desc: '하늘색 체크무늬' },
 
   { id: 'shelf_basic', slot: 'shelf', group: '수납·전시', kind: 'floor', name: '기본 수납장', price: 0, art: 'shelf_basic', desc: '기념품을 올려 두는 흰 수납장' },
   { id: 'shelf_wood', slot: 'shelf', group: '수납·전시', kind: 'floor', name: '원목 책장', price: 300, art: 'shelf_wood', desc: '기술 서적이 꽂힌 낮은 책장' },
   { id: 'shelf_glass', slot: 'shelf', group: '수납·전시', kind: 'floor', name: '유리 진열장', price: 500, art: 'shelf_glass', desc: '남색 틀의 유리 진열장' },
 
+  { id: 'floor_lamp', group: '가전·조명', kind: 'floor', name: '스탠드 조명', price: 180, art: 'floor_lamp', desc: '키 큰 갓 조명' },
+  { id: 'fridge', group: '가전·조명', kind: 'floor', name: '미니 냉장고', price: 280, art: 'fridge', desc: '음료가 가득한 작은 냉장고' },
+  { id: 'vending', group: '가전·조명', kind: 'floor', name: '음료 자판기', price: 500, art: 'vending', desc: '탕비실의 인기 스타' },
+  { id: 'server_rack', group: '가전·조명', kind: 'floor', name: '서버 랙', price: 600, art: 'server_rack', desc: '불빛이 깜빡이는 온프레미스의 추억' },
+  { id: 'bookcase', group: '수납·전시', kind: 'floor', name: '키 큰 책장', price: 350, art: 'bookcase', desc: '4단 가득 꽂힌 기술 서적' },
+  { id: 'cafe_table', group: '놀이·휴식', kind: 'floor', name: '카페 테이블', price: 260, art: 'cafe_table', desc: '원형 테이블과 의자 두 개' },
+  { id: 'sofa', group: '놀이·휴식', kind: 'floor', name: '2인 소파', price: 450, art: 'sofa', desc: '노란 쿠션이 있는 남색 소파' },
+  { id: 'massage_chair', group: '놀이·휴식', kind: 'floor', name: '안마의자', price: 900, art: 'massage_chair', desc: '야근 후 10분의 행복' },
   { id: 'whiteboard', slot: 'corner', group: '놀이·휴식', kind: 'floor', name: '이동식 화이트보드', price: 200, art: 'whiteboard', desc: '구성도를 바로 그려 보는 보드' },
   { id: 'beanbag', slot: 'corner', group: '놀이·휴식', kind: 'floor', name: '빈백 소파', price: 300, art: 'beanbag', desc: '잠깐 쉬어 가는 민트 빈백' },
   { id: 'arcade', slot: 'corner', group: '놀이·휴식', kind: 'floor', name: '미니 아케이드', price: 800, art: 'arcade', desc: '점심시간 한 판의 즐거움' },
 
+  { id: 'calendar_wall', group: '벽 장식', kind: 'wall', name: '벽 달력', price: 90, art: 'calendar_wall', desc: '마감일에 빨간 동그라미' },
+  { id: 'world_map', group: '벽 장식', kind: 'wall', name: '세계 지도', price: 200, art: 'world_map', desc: '리전을 떠올리게 하는 지도' },
+  { id: 'wall_tv', group: '벽 장식', kind: 'wall', name: '모니터링 대시보드', price: 450, art: 'wall_tv', desc: '그래프가 오르는 벽걸이 화면' },
   { id: 'board_basic', group: '벽 장식', kind: 'wall', name: '메모 게시판', price: 0, art: 'board_basic', desc: '포스트잇이 붙은 작은 게시판' },
   { id: 'clock', group: '벽 장식', kind: 'wall', name: '벽시계', price: 120, art: 'clock', desc: '정시 퇴근을 응원하는 시계' },
   { id: 'poster', group: '벽 장식', kind: 'wall', name: '아키텍처 포스터', price: 150, art: 'poster', desc: '구성도가 그려진 세로 포스터' },

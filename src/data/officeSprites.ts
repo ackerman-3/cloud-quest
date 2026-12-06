@@ -51,6 +51,55 @@ export const SPRITES: Record<string, { w: number; h: number; ax: number; ay: num
   "ay": 17,
   "front": 0
  },
+ "wall_tv": {
+  "w": 34,
+  "h": 21,
+  "ax": 17.0,
+  "ay": 21,
+  "front": 0
+ },
+ "world_map": {
+  "w": 30,
+  "h": 17,
+  "ax": 15.0,
+  "ay": 17,
+  "front": 0
+ },
+ "calendar_wall": {
+  "w": 13,
+  "h": 16,
+  "ax": 6.5,
+  "ay": 16,
+  "front": 0
+ },
+ "rubber_duck": {
+  "w": 9,
+  "h": 8,
+  "ax": 4.5,
+  "ay": 8,
+  "front": 0
+ },
+ "desk_fan": {
+  "w": 10,
+  "h": 13,
+  "ax": 5.0,
+  "ay": 13,
+  "front": 0
+ },
+ "mini_cactus": {
+  "w": 7,
+  "h": 9,
+  "ax": 3.5,
+  "ay": 9,
+  "front": 0
+ },
+ "book_stack": {
+  "w": 12,
+  "h": 8,
+  "ax": 6.0,
+  "ay": 8,
+  "front": 0
+ },
  "desk_fixed": {
   "w": 89,
   "h": 58,
@@ -108,25 +157,102 @@ export const SPRITES: Record<string, { w: number; h: number; ax: number; ay: num
   "front": 9
  },
  "rug_navy": {
-  "w": 105,
-  "h": 53,
-  "ax": 52,
-  "ay": 26,
+  "w": 161,
+  "h": 81,
+  "ax": 80,
+  "ay": 40,
   "front": -999
  },
  "rug_mint": {
-  "w": 105,
-  "h": 53,
-  "ax": 52,
-  "ay": 26,
+  "w": 161,
+  "h": 81,
+  "ax": 80,
+  "ay": 40,
   "front": -999
  },
  "rug_check": {
-  "w": 105,
-  "h": 53,
-  "ax": 52,
-  "ay": 26,
+  "w": 161,
+  "h": 81,
+  "ax": 80,
+  "ay": 40,
   "front": -999
+ },
+ "rug_lavender": {
+  "w": 161,
+  "h": 81,
+  "ax": 80,
+  "ay": 40,
+  "front": -999
+ },
+ "rug_round": {
+  "w": 114,
+  "h": 58,
+  "ax": 57,
+  "ay": 29,
+  "front": -999
+ },
+ "sofa": {
+  "w": 73,
+  "h": 51,
+  "ax": 36,
+  "ay": 32,
+  "front": 9
+ },
+ "cafe_table": {
+  "w": 49,
+  "h": 32,
+  "ax": 24,
+  "ay": 19,
+  "front": 6
+ },
+ "floor_lamp": {
+  "w": 25,
+  "h": 43,
+  "ax": 12,
+  "ay": 38,
+  "front": 2
+ },
+ "server_rack": {
+  "w": 37,
+  "h": 51,
+  "ax": 18,
+  "ay": 41,
+  "front": 4
+ },
+ "vending": {
+  "w": 41,
+  "h": 51,
+  "ax": 20,
+  "ay": 40,
+  "front": 5
+ },
+ "bookcase": {
+  "w": 53,
+  "h": 61,
+  "ax": 26,
+  "ay": 47,
+  "front": 7
+ },
+ "fridge": {
+  "w": 33,
+  "h": 35,
+  "ax": 16,
+  "ay": 26,
+  "front": 4
+ },
+ "massage_chair": {
+  "w": 45,
+  "h": 43,
+  "ax": 22,
+  "ay": 31,
+  "front": 7
+ },
+ "cactus": {
+  "w": 17,
+  "h": 21,
+  "ax": 8,
+  "ay": 16,
+  "front": 2
  },
  "shelf_basic": {
   "w": 65,

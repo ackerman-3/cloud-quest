@@ -180,21 +180,112 @@ def coffee(name, kind):
     s.save(name, 9)
 
 # 러그(바닥)
+RUG_A, RUG_B = 36, 44   # 러그 크기(2026-12 키움: 24×28 → 36×44)
 def rug(name, fill, border, pat=None):
-    s = Spr(160); a, b = 24, 28
+    s = Spr(240); a, b = RUG_A, RUG_B
     s.d.polygon([s.p(-a / 2, -b / 2), s.p(a / 2, -b / 2), s.p(a / 2, b / 2), s.p(-a / 2, b / 2)], fill=hexc(border))
     s.d.polygon([s.p(-a / 2 + 2, -b / 2 + 2), s.p(a / 2 - 2, -b / 2 + 2), s.p(a / 2 - 2, b / 2 - 2), s.p(-a / 2 + 2, b / 2 - 2)], fill=hexc(fill))
     if pat == 'stripe':
         for i in range(-int(a / 2) + 4, int(a / 2) - 2, 4):
             s.d.polygon([s.p(i, -b / 2 + 2), s.p(i + 2, -b / 2 + 2), s.p(i + 2, b / 2 - 2), s.p(i, b / 2 - 2)], fill=hexc('#a8eedd'))
     elif pat == 'check':
-        for i in range(-10, 10, 4):
-            for j in range(-12, 12, 4):
-                if (i // 4 + j // 4) % 2 == 0:
+        for i in range(-int(a / 2) + 2, int(a / 2) - 2, 4):
+            for j in range(-int(b / 2) + 2, int(b / 2) - 2, 4):
+                if ((i + 18) // 4 + (j + 22) // 4) % 2 == 0:
                     s.d.polygon([s.p(i, j), s.p(i + 2, j), s.p(i + 2, j + 2), s.p(i, j + 2)], fill=hexc('#c9dcff'))
     elif pat == 'line':
-        s.d.polygon([s.p(-a / 2 + 4, -b / 2 + 4), s.p(a / 2 - 4, -b / 2 + 4), s.p(a / 2 - 4, b / 2 - 4), s.p(-a / 2 + 4, b / 2 - 4)], outline=hexc('#8fb4ff'))
+        for k in (4, 7):
+            s.d.polygon([s.p(-a / 2 + k, -b / 2 + k), s.p(a / 2 - k, -b / 2 + k), s.p(a / 2 - k, b / 2 - k), s.p(-a / 2 + k, b / 2 - k)], outline=hexc('#8fb4ff'))
+    elif pat == 'diamond':
+        for j in range(-int(b / 2) + 8, int(b / 2) - 6, 8):
+            for i in range(-int(a / 2) + 8, int(a / 2) - 6, 8):
+                s.d.polygon([s.p(i, j - 2), s.p(i + 2, j), s.p(i, j + 2), s.p(i - 2, j)], fill=hexc('#ffffff'))
     s.save(name, -999)
+
+def rug_round(name, rings):
+    s = Spr(200)
+    for r, c in rings:
+        pts = [s.p(r * math.cos(t / 48 * 2 * math.pi), r * math.sin(t / 48 * 2 * math.pi)) for t in range(48)]
+        s.d.polygon(pts, fill=hexc(c))
+    s.save(name, -999)
+
+# ── 2026-12 추가 가구 ──
+def sofa():
+    s = Spr(140)
+    s.box(-5, -13, 0, 10, 26, 2, '#1f3358')                       # 받침
+    s.box(-5, -13, 2, 10, 26, 4, NAVY)                              # 앉는 면
+    s.box(-2, -11, 6, 6, 10, 1, '#3b6fd8'); s.box(-2, 1, 6, 6, 10, 1, '#3b6fd8')   # 쿠션
+    s.box(-5, -13, 6, 3, 26, 8, NAVY, top='#3b6fd8')                # 등받이
+    s.box(-2, -13, 6, 7, 2, 4, NAVY); s.box(-2, 11, 6, 7, 2, 4, NAVY)   # 팔걸이
+    s.box(-1, 4, 7, 3, 4, 3, '#f5c84c')                             # 노란 쿠션
+    s.save('sofa', 9)
+def cafe_table():
+    s = Spr(140)
+    for yy in (-10, 6):
+        s.box(-2, yy, 0, 4, 4, 1, '#3a4660'); s.box(-1, yy + 1, 1, 2, 2, 5, '#3a4660'); s.box(-2, yy, 6, 4, 4, 1, '#3fc8a9')
+    s.box(-1, -1, 0, 2, 2, 10, '#3a4660')
+    cx, cy = s.p(0, 0, 10); s.ell(cx, cy, 10, 5, WOOD); s.ell(cx, cy - 1, 9, 4, '#e8bb82', out=False)
+    s.box(-1, -3, 10, 2, 2, 2, WHITE); s.box(1, 2, 10, 2, 2, 2, '#e25b52')   # 컵
+    s.save('cafe_table', 6)
+def floor_lamp():
+    s = Spr(100)
+    s.box(-2, -2, 0, 4, 4, 1, '#2b3550'); s.box(-0.5, -0.5, 1, 1, 1, 26, '#8f99aa')
+    s.box(-3, -3, 25, 6, 6, 7, '#fdf4dc', top='#fff8e6', right='#efe2c2')
+    cx, cy = s.p(0, 0, 25); s.d.ellipse([cx - 5, cy + 1, cx + 5, cy + 5], fill=(255, 243, 176, 90))
+    s.save('floor_lamp', 2)
+def server_rack():
+    s = Spr(140)
+    s.box(-5, -4, 0, 10, 8, 32, '#2b3550', top='#3a4660', left='#24304a')
+    for z in range(3, 30, 4):
+        s.rface(5, -3, z, 6, 3, '#3a4660')
+        s.d.point(s.p(5, -2, z + 1.5), fill=hexc('#3fc8a9')); s.d.point(s.p(5, -1, z + 1.5), fill=hexc('#8fb4ff' if z % 8 else '#f5c84c'))
+    s.save('server_rack', 4)
+def vending():
+    s = Spr(140)
+    s.box(-4, -6, 0, 8, 12, 30, '#e25b52', right='#c9473f')
+    s.rface(4, -5, 10, 7, 17, '#c9dcff')
+    cols = ['#3b6fd8', '#f5c84c', '#3fc8a9', '#ffffff', '#f4a3bd']
+    for i, z in enumerate((12, 17, 22)):
+        for j in range(3):
+            s.rface(4, -4.5 + j * 2.3, z, 1.5, 3, cols[(i + j) % 5])
+    s.rface(4, 3, 14, 2, 8, '#2b3550'); s.rface(4, -5, 3, 7, 4, '#2b3550')
+    s.save('vending', 5)
+def bookcase():
+    s = Spr(140)
+    s.box(-3, -10, 0, 6, 20, 34, WOOD, right=WOODD)
+    cols = ['#3b6fd8', '#2c4775', '#3fc8a9', '#e25b52', '#f5c84c', '#8f7fe0', '#86b3df', '#ffffff']
+    for row, z in enumerate((3, 11, 19, 27)):
+        s.lface(-2, 10, z, 4, 7, '#8a5d33')
+    for row, z in enumerate((3, 11, 19, 27)):
+        s.rface(3, -9, z, 18, 7, '#8a5d33')
+        y = -8.5; i = row * 3
+        while y < 8:
+            hgt = 5 + (i % 3 == 0)
+            s.rface(3, y, z, 1.4, hgt, cols[i % len(cols)]); y += 1.9 + (i % 5 == 4); i += 1
+    s.save('bookcase', 7)
+def fridge():
+    s = Spr(120)
+    s.box(-4, -4, 0, 8, 8, 18, '#e7ebf0', right='#c9d0db')
+    s.d.line([s.p(4, -4, 11), s.p(4, 4, 11)], fill=hexc('#8f99aa'))
+    s.rface(4, 2, 12, 1, 4, '#8f99aa'); s.rface(4, 2, 5, 1, 4, '#8f99aa')
+    s.rface(4, -3, 13, 3, 3, '#f5c84c'); s.rface(4, -2, 6, 2, 2, '#f4a3bd')   # 자석
+    s.save('fridge', 4)
+def massage_chair():
+    s = Spr(140)
+    s.box(-6, -5, 0, 12, 10, 4, '#2b3550')
+    s.box(-4, -4, 4, 9, 8, 3, '#5e50b0', top='#8f7fe0')
+    s.box(-6, -5, 4, 3, 10, 16, '#5e50b0', top='#8f7fe0')
+    s.box(-3, -5, 4, 8, 2, 6, '#3a4660'); s.box(-3, 3, 4, 8, 2, 6, '#3a4660')
+    s.box(5, -3, 0, 2, 6, 5, '#5e50b0')
+    s.save('massage_chair', 7)
+def cactus():
+    s = Spr(80)
+    s.box(-2, -2, 0, 4, 4, 4, '#d0774f', right='#94492d')
+    s.box(-1, -1, 4, 2, 2, 10, '#55a640', top='#8ad05c')
+    s.box(-1, 1, 7, 1, 2, 1, '#55a640'); s.box(-1, 2, 8, 1, 1, 3, '#55a640', top='#8ad05c')
+    s.box(0, -2, 9, 1, 1, 1, '#55a640'); s.box(0, -3, 9, 1, 1, 3, '#55a640', top='#8ad05c')
+    cx, cy = s.p(0, 0, 15); s.d.point((cx, cy), fill=hexc('#f4a3bd'))
+    s.save('cactus', 2)
 
 # 전시 선반: 오른쪽 벽을 따라(a=24, b=8, h=20). 윗면에 기념품을 올림
 SH_A, SH_B, SH_H = 24, 8, 20
@@ -315,6 +406,35 @@ def wall_art():
     f.d.line([(8, 12), (23, 12)], fill=hexc('#3fc8a9'))
     for (x, y) in ((15, 8), (18, 8)): f.px(x, y, '#f4a3bd')
     f.save('neon')
+    # 모니터링 대시보드 TV
+    f = Front(34, 21); f.r(0, 0, 33, 20, '#151a24', O); f.r(2, 2, 31, 18, '#1f2a44')
+    for (x, h, c) in ((4, 5, '#3fc8a9'), (7, 8, '#3fc8a9'), (10, 6, '#3fc8a9'), (13, 10, '#8fb4ff'), (16, 7, '#8fb4ff')):
+        f.r(x, 17 - h, x + 1, 17, c)
+    pts = [(20, 14), (22, 11), (24, 12), (26, 7), (28, 9), (30, 5)]
+    for i in range(len(pts) - 1): f.d.line([pts[i], pts[i + 1]], fill=hexc('#f5c84c'))
+    f.r(20, 3, 25, 4, '#e25b52'); f.r(27, 3, 30, 4, '#3fc8a9')
+    f.save('wall_tv')
+    # 세계 지도
+    f = Front(30, 17); f.r(0, 0, 29, 16, '#dcaa6e', O); f.r(2, 2, 27, 14, '#c9e6f5')
+    for (x0, y0, x1, y1) in ((4, 4, 9, 7), (6, 8, 8, 12), (12, 4, 15, 6), (13, 7, 16, 11), (17, 3, 24, 7), (21, 8, 23, 10), (23, 11, 25, 12)):
+        f.r(x0, y0, x1, y1, '#9fb98a')
+    f.save('world_map')
+    # 벽 달력
+    f = Front(13, 16); f.r(0, 0, 12, 15, '#ffffff', O); f.r(1, 1, 11, 4, '#3b6fd8')
+    for yy in range(6, 14, 2):
+        for xx in range(2, 11, 2): f.px(xx, yy, '#8f99aa')
+    f.r(6, 9, 7, 10, '#e25b52')
+    f.save('calendar_wall')
+    # 책상 소품(앞모습, 기준점 = 아래 가운데)
+    f = Front(9, 8); f.r(2, 1, 6, 4, '#f5c84c'); f.r(1, 3, 7, 7, '#f5c84c'); f.px(6, 2, '#2b3550'); f.r(7, 2, 8, 3, '#f5a03a'); f.r(1, 7, 7, 7, '#c9921f')
+    f.save('rubber_duck')
+    f = Front(10, 13); f.d.ellipse([0, 0, 9, 8], fill=hexc('#c9dcff'), outline=hexc(O)); f.d.line([(4, 1), (4, 7)], fill=hexc('#8fb4ff')); f.d.line([(1, 4), (8, 4)], fill=hexc('#8fb4ff'))
+    f.r(4, 8, 5, 11, '#8f99aa'); f.r(1, 11, 8, 12, '#2b3550')
+    f.save('desk_fan')
+    f = Front(7, 9); f.r(2, 0, 4, 5, '#55a640'); f.px(1, 2, '#55a640'); f.px(5, 1, '#55a640'); f.px(3, 0, '#f4a3bd'); f.r(1, 5, 5, 8, '#f6f8fb', O)
+    f.save('mini_cactus')
+    f = Front(12, 8); f.r(0, 5, 11, 7, '#3b6fd8', O); f.r(1, 2, 10, 4, '#3fc8a9', O); f.r(2, 0, 9, 1, '#e25b52')
+    f.save('book_stack')
 
 def build():
     wall_art()
@@ -322,6 +442,9 @@ def build():
     for n, k in (('lamp_basic', 'basic'), ('lamp_brass', 'brass'), ('lamp_mint', 'mint')): lamp(n, k)
     for n, k in (('coffee_basic', 'basic'), ('coffee_capsule', 'capsule'), ('coffee_espresso', 'espresso'), ('coffee_tea', 'tea')): coffee(n, k)
     rug('rug_navy', '#2c4775', '#8fb4ff', 'line'); rug('rug_mint', '#3fc8a9', '#21907c', 'stripe'); rug('rug_check', '#8fb4ff', '#3b6fd8', 'check')
+    rug('rug_lavender', '#b7aef0', '#8f7fe0', 'diamond')
+    rug_round('rug_round', [(20, '#21907c'), (18, '#a8eedd'), (13, '#3fc8a9'), (8, '#e6faf4')])
+    sofa(); cafe_table(); floor_lamp(); server_rack(); vending(); bookcase(); fridge(); massage_chair(); cactus()
     for n, k in (('shelf_basic', 'basic'), ('shelf_wood', 'wood'), ('shelf_glass', 'glass')): shelf(n, k)
     whiteboard(); beanbag(); arcade()
     # 화분 잎은 기존 앞모습 그림 재사용
@@ -345,7 +468,7 @@ print('room', W, H, len(SPR), 'sprites')
 pv = room.copy()
 def put(name, x, y, z=0):
     m = SPR[name]; im = Image.open(f'{OUT}/{name}.png'); sx, sy = P(x, y, z); pv.alpha_composite(im, (int(sx - m['ax']), int(sy - m['ay'])))
-put('rug_navy', 34, 46); put('coffee_espresso', 22, 6); put('shelf_wood', 48, 5); put('desk_fixed', 8, 38); put('lamp_brass', 6, 30, 15)
+put('rug_navy', 34, 46); put('sofa', 70, 60); put('server_rack', 80, 10); put('vending', 90, 30); put('cafe_table', 60, 85); put('bookcase', 30, 90); put('fridge', 70, 10); put('massage_chair', 85, 85); put('floor_lamp', 50, 70); put('cactus', 40, 70); put('rug_round', 60, 85); put('coffee_espresso', 22, 6); put('shelf_wood', 48, 5); put('desk_fixed', 8, 38); put('lamp_brass', 6, 30, 15)
 put('palm', 6, 70); put('arcade', 58, 24)
 for nm, (u, z) in (('board_basic', (15, 34)),):
     pass

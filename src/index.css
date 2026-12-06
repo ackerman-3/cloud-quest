@@ -3169,3 +3169,10 @@ body::before { content: ''; position: fixed; z-index: 1000; top: 0; left: 0; rig
 }
 .o-float button { width: 34px; height: 34px; min-height: 0; padding: 0; border: none; border-radius: 9px; background: #24365a; color: #fff; font-size: 16px; font-weight: 800; }
 .o-float button.del { background: #e25b52; }
+/* 동료 꾹 눌러 옮기기 */
+.o-scene.decor .o-mate { pointer-events: auto; opacity: 1; -webkit-touch-callout: none; }
+.o-mate { -webkit-touch-callout: none; }
+.o-mate.picked .o-sprite { filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 2px #3fc8a9); }
+.o-mate.lifted .o-sprite { translate: 0 -3px; filter: drop-shadow(0 4px 0 rgba(20, 30, 50, 0.25)) drop-shadow(0 0 2px #3fc8a9); }
+.o-mate.lifted.bad .o-sprite { filter: drop-shadow(0 4px 0 rgba(20, 30, 50, 0.25)) drop-shadow(0 0 2px #e25b52); }
+.o-pick-spr { height: 48px; width: auto; }

@@ -24,7 +24,10 @@ export type Layout = Record<string, Place>
 
 const furn = (id: string) => FURNITURE.find((f) => f.id === id)
 const memo = (id: string) => MEMENTOS.find((m) => m.id === id)
-export const kindOf = (id: string): ItemKind | null => furn(id)?.kind ?? (memo(id) ? 'small' : null)
+/** 동료 위치는 'mate:<동료 id>' 키로 같은 배치에 저장한다 */
+export const MATE_PREFIX = 'mate:'
+export const isMate = (id: string) => id.startsWith(MATE_PREFIX)
+export const kindOf = (id: string): ItemKind | 'mate' | null => (isMate(id) ? 'mate' : (furn(id)?.kind ?? (memo(id) ? 'small' : null)))
 export const artOf = (id: string) => furn(id)?.art ?? memo(id)?.art ?? ''
 
 /** 그림 크기·기준점(가구는 PNG 메타, 기념품은 픽셀 아트 크기에 바닥 가운데 기준) */
@@ -42,13 +45,24 @@ const FOOT: [RegExp, Rect][] = [
   [/^desk_fixed$/, [-7, 13, -15, 15]],
   [/^shelf_/, [-12, 12, -4, 4]],
   [/^coffee_/, [-5, 5, -9, 9]],
-  [/^rug_/, [-12, 12, -14, 14]],
+  [/^rug_round$/, [-20, 20, -20, 20]],
+  [/^rug_/, [-18, 18, -22, 22]],
+  [/^sofa$/, [-5, 5, -13, 13]],
+  [/^cafe_table$/, [-5, 5, -12, 10]],
+  [/^floor_lamp$/, [-3, 3, -3, 3]],
+  [/^server_rack$/, [-5, 5, -4, 4]],
+  [/^vending$/, [-4, 4, -6, 6]],
+  [/^bookcase$/, [-3, 3, -10, 10]],
+  [/^fridge$/, [-4, 4, -4, 4]],
+  [/^massage_chair$/, [-6, 7, -5, 5]],
+  [/^cactus$/, [-3, 3, -3, 3]],
   [/^whiteboard$/, [-2, 2, -11, 11]],
   [/^beanbag$/, [-6, 6, -6, 6]],
   [/^arcade$/, [-4, 4, -4, 4]],
 ]
 export const footOf = (art: string): Rect => FOOT.find(([r]) => r.test(art))?.[1] ?? [-4, 4, -4, 4]
 const MATE: Rect = [-3, 3, -3, 3]
+const footId = (id: string): Rect => (isMate(id) ? MATE : footOf(artOf(id)))
 
 /** 고정 책상 */
 export const DESK = { id: 'desk', ...FIXTURES[0] }
@@ -67,7 +81,7 @@ const absRect = (r: Rect, x: number, y: number, flip?: boolean): Rect =>
 const overlap = (a: Rect, b: Rect) => a[0] < b[1] && b[0] < a[1] && a[2] < b[3] && b[2] < a[3]
 
 /** 바닥 물건이 차지하는 칸 */
-export const floorRect = (id: string, p: Place): Rect => absRect(footOf(artOf(id)), p.x ?? 0, p.y ?? 0, p.flip)
+export const floorRect = (id: string, p: Place): Rect => absRect(footId(id), p.x ?? 0, p.y ?? 0, p.flip)
 
 /** 벽 물건이 차지하는 칸([u0, u1, z0, z1]) */
 export const wallRect = (id: string, p: Place): Rect => {
@@ -99,21 +113,20 @@ export function spotsOf(layout: Layout): Spot[] {
 }
 
 /** 놓을 수 있는 자리인지(ignore: 겹침 검사에서 뺄 물건, 보통 옮기는 물건 자신) */
-export function canPlace(layout: Layout, id: string, p: Place, mates: { x: number; y: number }[]): boolean {
+/** 동료도 배치(layout)에 'mate:' 키로 들어 있어야 겹침을 검사한다 */
+export function canPlace(layout: Layout, id: string, p: Place): boolean {
   const kind = kindOf(id)
-  if (kind === 'floor' || kind === 'rug') {
+  if (kind === 'floor' || kind === 'rug' || kind === 'mate') {
     const r = floorRect(id, p)
     if (r[0] < 0 || r[2] < 0 || r[1] > ROOM.RX || r[3] > ROOM.RY) return false
+    const solid = (k: string | null) => k === 'floor' || k === 'mate'
     for (const [oid, op] of Object.entries(layout)) {
       if (oid === id || op.x == null) continue
       const ok = kindOf(oid)
-      if (kind === 'rug' ? ok !== 'rug' : ok !== 'floor') continue
+      if (kind === 'rug' ? ok !== 'rug' : !solid(ok)) continue
       if (overlap(r, floorRect(oid, op))) return false
     }
-    if (kind === 'floor') {
-      if (overlap(r, absRect(footOf('desk_fixed'), DESK.x, DESK.y))) return false
-      for (const m of mates) if (overlap(r, absRect(MATE, m.x, m.y))) return false
-    }
+    if (kind !== 'rug' && overlap(r, absRect(footOf('desk_fixed'), DESK.x, DESK.y))) return false
     return true
   }
   if (kind === 'wall') {
@@ -152,10 +165,10 @@ const snap = (v: number, step: number) => Math.round(v / step) * step
 /** 끌고 있는 기준점(그림 위 px) → 새 위치. 방 밖으로는 나가지 않게 붙잡는다 */
 export function placeFromScreen(layout: Layout, id: string, cur: Place, sx: number, sy: number): Place {
   const kind = kindOf(id)
-  if (kind === 'floor' || kind === 'rug') {
+  if (kind === 'floor' || kind === 'rug' || kind === 'mate') {
     const a = (sx - ROOM.OX) / 2
     const b = sy - ROOM.OY
-    const r = absRect(footOf(artOf(id)), 0, 0, cur.flip)
+    const r = absRect(footId(id), 0, 0, cur.flip)
     const x = clamp(snap((a + b) / 2, 2), -r[0], ROOM.RX - r[1])
     const y = clamp(snap((b - a) / 2, 2), -r[2], ROOM.RY - r[3])
     return { x, y, flip: cur.flip }
@@ -183,38 +196,8 @@ export function placeFromScreen(layout: Layout, id: string, cur: Place, sx: numb
   return best ? { host: best.host, spot: best.spot } : cur
 }
 
-/** 화살표 버튼으로 조금 옮기기. dir: 화면에서 본 방향 */
-export function nudge(layout: Layout, id: string, p: Place, dir: 'ul' | 'ur' | 'dl' | 'dr' | 'l' | 'r' | 'u' | 'd'): Place {
-  const kind = kindOf(id)
-  if (kind === 'floor' || kind === 'rug') {
-    const d = { ul: [-2, 0], dr: [2, 0], ur: [0, -2], dl: [0, 2], u: [-2, -2], d: [2, 2], l: [-2, 2], r: [2, -2] }[dir]
-    const a = proj(p.x! + d[0], p.y! + d[1])
-    return placeFromScreen(layout, id, p, a.sx, a.sy)
-  }
-  if (kind === 'wall') {
-    const along = p.wall === 'L' ? { l: 1, r: -1 } : { l: -1, r: 1 }
-    const du = dir === 'l' || dir === 'ul' || dir === 'dl' ? along.l : dir === 'r' || dir === 'ur' || dir === 'dr' ? along.r : 0
-    const dz = dir === 'u' ? 2 : dir === 'd' ? -2 : 0
-    const m = artMeta(artOf(id))
-    return {
-      wall: p.wall,
-      u: clamp(p.u! + du * 2, Math.ceil(m.w / 4) + 1, Math.floor(wallLen(p.wall!) - m.w / 4) - 1),
-      z: clamp(p.z! + dz, 2, ROOM.RH - 1 - m.h),
-    }
-  }
-  // 작은 물건: 빈 자리 중 화면 왼쪽/오른쪽으로 다음 자리
-  const here = anchorOf(layout, p)
-  const free = spotsOf(layout).filter((s) => !Object.entries(layout).some(([oid, op]) => oid !== id && op.host === s.host && op.spot === s.spot))
-  const right = dir === 'r' || dir === 'ur' || dir === 'dr' || dir === 'd'
-  const cand = free
-    .map((s) => ({ s, q: proj(s.x, s.y, s.z) }))
-    .filter(({ q }) => (right ? q.sx > here.sx + 0.5 : q.sx < here.sx - 0.5))
-    .sort((a, b) => Math.abs(a.q.sx - here.sx) - Math.abs(b.q.sx - here.sx))[0]
-  return cand ? { host: cand.s.host, spot: cand.s.spot } : p
-}
-
 /** 새로 꺼낸 물건을 놓을 빈 자리 찾기(방 앞쪽 가운데부터) */
-export function findFree(layout: Layout, id: string, mates: { x: number; y: number }[]): Place | null {
+export function findFree(layout: Layout, id: string): Place | null {
   const kind = kindOf(id)
   if (kind === 'floor' || kind === 'rug') {
     const cx = ROOM.RX * 0.62
@@ -222,19 +205,19 @@ export function findFree(layout: Layout, id: string, mates: { x: number; y: numb
     const cands: Place[] = []
     for (let x = 0; x <= ROOM.RX; x += 2) for (let y = 0; y <= ROOM.RY; y += 2) cands.push({ x, y })
     cands.sort((a, b) => Math.hypot(a.x! - cx, a.y! - cy) - Math.hypot(b.x! - cx, b.y! - cy))
-    return cands.find((p) => canPlace(layout, id, p, mates)) ?? null
+    return cands.find((p) => canPlace(layout, id, p)) ?? null
   }
   if (kind === 'wall') {
     for (const z of [30, 26, 34, 22, 38, 18, 42, 14, 10, 6])
       for (const wall of ['R', 'L'] as const)
         for (let u = 6; u < wallLen(wall); u += 2) {
           const p = { wall, u, z }
-          if (canPlace(layout, id, p, mates)) return p
+          if (canPlace(layout, id, p)) return p
         }
     return null
   }
   if (kind === 'small') {
-    const s = spotsOf(layout).find((q) => canPlace(layout, id, { host: q.host, spot: q.spot }, mates))
+    const s = spotsOf(layout).find((q) => canPlace(layout, id, { host: q.host, spot: q.spot }))
     return s ? { host: s.host, spot: s.spot } : null
   }
   return null
@@ -245,6 +228,7 @@ export function depthOf(layout: Layout, id: string, p: Place): number {
   const kind = kindOf(id)
   if (kind === 'wall') return -1e7 + (p.wall === 'L' ? p.u! : p.u! + 1000)
   if (kind === 'rug') return -1e6 + (p.x ?? 0) + (p.y ?? 0)
+  if (kind === 'mate') return (p.x ?? 0) + (p.y ?? 0)
   if (kind === 'small') {
     const host = p.host === 'desk' ? { x: DESK.x, y: DESK.y, art: 'desk_fixed' } : { ...layout[p.host!], art: artOf(p.host!) }
     return (host.x ?? 0) + (host.y ?? 0) + artMeta(host.art).front + 0.5 + (p.spot ?? 0) * 0.01
