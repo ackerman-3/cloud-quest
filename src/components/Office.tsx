@@ -1060,20 +1060,25 @@ export function Office({
       {shop && (
         <div className="modal o-shop" onClick={() => (setShop(null), setAsk(null), setBought(null))}>
           <div className="modal-body wide" onClick={(e) => e.stopPropagation()}>
-            <div className="o-shop-head">
-              <h3>아이템 상점</h3>
-              <span className="o-gold dark">
-                {fmt(balance)}
-                {GOLD}
-              </span>
-            </div>
-            <div className="o-tabs">
-              <button className={shop === 'furniture' ? 'on' : ''} onClick={() => setShop('furniture')}>
-                가구·소품
-              </button>
-              <button className={shop === 'memento' ? 'on' : ''} onClick={() => setShop('memento')}>
-                기념품 {earned.size}/{MEMENTOS.length}
-              </button>
+            <div className="o-shop-top">
+              <div className="o-shop-head">
+                <h3>아이템 상점</h3>
+                <span className="o-gold dark">
+                  {fmt(balance)}
+                  {GOLD}
+                </span>
+                <button className="o-shop-close" onClick={() => (setShop(null), setAsk(null), setBought(null))} aria-label="상점 닫기">
+                  ✕
+                </button>
+              </div>
+              <div className="o-tabs">
+                <button className={shop === 'furniture' ? 'on' : ''} onClick={() => setShop('furniture')}>
+                  가구·소품
+                </button>
+                <button className={shop === 'memento' ? 'on' : ''} onClick={() => setShop('memento')}>
+                  기념품 {earned.size}/{MEMENTOS.length}
+                </button>
+              </div>
             </div>
             {shop === 'furniture' &&
               GROUPS.map((g) => (
@@ -1163,11 +1168,6 @@ export function Office({
                 </button>
               </div>
             )}
-            <div className="row-end">
-              <button className="ghost" onClick={() => (setShop(null), setAsk(null), setBought(null))}>
-                닫기
-              </button>
-            </div>
           </div>
         </div>
       )}
