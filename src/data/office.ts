@@ -17,6 +17,7 @@ export const deskmates = (team: string[]) => team.map((id, i) => ({ id, ...DESK_
 /** 항상 있는 가구(구매·교체 대상 아님) */
 export const FIXTURES: { art: string; x: number; y: number; z?: number }[] = [{ art: 'desk_fixed', x: 8, y: 38 }]
 
+// ── 예전 고정 자리(옛 배치 기록을 새 자유 배치로 옮길 때만 씀) ──
 export type SlotKind = 'furniture' | 'display'
 
 export interface Slot {
@@ -46,41 +47,65 @@ export const SLOTS: Slot[] = [
   { id: 'show3', name: '선반 오른쪽', kind: 'display', x: 56, y: 5, z: 20, optional: true },
 ]
 
+/**
+ * 물건 종류(2026-12 자유 배치)
+ * - floor: 바닥에 서는 가구. 끌어서 옮기고 방향(좌우 반전)을 바꿀 수 있다
+ * - rug: 바닥에 까는 물건. 다른 러그와만 겹치지 않으면 가구 밑에도 깔 수 있다
+ * - wall: 왼쪽·오른쪽 벽에 거는 장식
+ * - small: 책상·선반 위 자리에 올리는 작은 물건(스탠드, 기념품)
+ */
+export type ItemKind = 'floor' | 'rug' | 'wall' | 'small'
+
 export interface Furniture {
   id: string
-  slot: string
+  /** 예전 고정 자리(옛 배치 기록을 옮길 때만 씀) */
+  slot?: string
+  /** 상점·보관함 묶음 */
+  group: string
+  kind: ItemKind
   name: string
   price: number // 0 = 기본 제공
   art: string
   desc: string
 }
 
+/** 상점·보관함에 보이는 순서 */
+export const GROUPS = ['식물', '커피 코너', '수납·전시', '러그', '놀이·휴식', '벽 장식', '책상 소품']
+
 export const FURNITURE: Furniture[] = [
-  { id: 'plant_basic', slot: 'plant', name: '기본 화분', price: 0, art: 'plant_basic', desc: '입사 때부터 있던 작은 화분' },
-  { id: 'monstera', slot: 'plant', name: '몬스테라', price: 150, art: 'monstera', desc: '라탄 바구니에 담긴 큰 잎 식물' },
-  { id: 'olive', slot: 'plant', name: '올리브 나무', price: 250, art: 'olive', desc: '은빛 잎이 차분한 실내 나무' },
-  { id: 'palm', slot: 'plant', name: '아레카야자', price: 320, art: 'palm', desc: '창가를 시원하게 채우는 야자' },
+  { id: 'plant_basic', slot: 'plant', group: '식물', kind: 'floor', name: '기본 화분', price: 0, art: 'plant_basic', desc: '입사 때부터 있던 작은 화분' },
+  { id: 'monstera', slot: 'plant', group: '식물', kind: 'floor', name: '몬스테라', price: 150, art: 'monstera', desc: '라탄 바구니에 담긴 큰 잎 식물' },
+  { id: 'olive', slot: 'plant', group: '식물', kind: 'floor', name: '올리브 나무', price: 250, art: 'olive', desc: '은빛 잎이 차분한 실내 나무' },
+  { id: 'palm', slot: 'plant', group: '식물', kind: 'floor', name: '아레카야자', price: 320, art: 'palm', desc: '창가를 시원하게 채우는 야자' },
 
-  { id: 'lamp_basic', slot: 'desk', name: '기본 스탠드', price: 0, art: 'lamp_basic', desc: '책상마다 있는 흰색 스탠드' },
-  { id: 'lamp_brass', slot: 'desk', name: '황동 스탠드', price: 120, art: 'lamp_brass', desc: '야근할 때 눈이 편한 따뜻한 불빛' },
-  { id: 'lamp_mint', slot: 'desk', name: '민트 무드등', price: 180, art: 'lamp_mint', desc: '은은하게 빛나는 둥근 무드등' },
+  { id: 'lamp_basic', slot: 'desk', group: '책상 소품', kind: 'small', name: '기본 스탠드', price: 0, art: 'lamp_basic', desc: '책상마다 있는 흰색 스탠드' },
+  { id: 'lamp_brass', slot: 'desk', group: '책상 소품', kind: 'small', name: '황동 스탠드', price: 120, art: 'lamp_brass', desc: '야근할 때 눈이 편한 따뜻한 불빛' },
+  { id: 'lamp_mint', slot: 'desk', group: '책상 소품', kind: 'small', name: '민트 무드등', price: 180, art: 'lamp_mint', desc: '은은하게 빛나는 둥근 무드등' },
 
-  { id: 'coffee_basic', slot: 'coffee', name: '정수기', price: 0, art: 'coffee_basic', desc: '원목 수납장 위의 기본 정수기' },
-  { id: 'coffee_capsule', slot: 'coffee', name: '캡슐 커피 머신', price: 200, art: 'coffee_capsule', desc: '버튼 하나로 내리는 커피' },
-  { id: 'coffee_tea', slot: 'coffee', name: '티 바', price: 300, art: 'coffee_tea', desc: '찻주전자와 쿠키 접시' },
-  { id: 'coffee_espresso', slot: 'coffee', name: '에스프레소 머신', price: 400, art: 'coffee_espresso', desc: '그라인더까지 갖춘 커피 코너' },
+  { id: 'coffee_basic', slot: 'coffee', group: '커피 코너', kind: 'floor', name: '정수기', price: 0, art: 'coffee_basic', desc: '원목 수납장 위의 기본 정수기' },
+  { id: 'coffee_capsule', slot: 'coffee', group: '커피 코너', kind: 'floor', name: '캡슐 커피 머신', price: 200, art: 'coffee_capsule', desc: '버튼 하나로 내리는 커피' },
+  { id: 'coffee_tea', slot: 'coffee', group: '커피 코너', kind: 'floor', name: '티 바', price: 300, art: 'coffee_tea', desc: '찻주전자와 쿠키 접시' },
+  { id: 'coffee_espresso', slot: 'coffee', group: '커피 코너', kind: 'floor', name: '에스프레소 머신', price: 400, art: 'coffee_espresso', desc: '그라인더까지 갖춘 커피 코너' },
 
-  { id: 'rug_navy', slot: 'rug', name: '네이비 러그', price: 150, art: 'rug_navy', desc: '차분한 남색 원형 러그' },
-  { id: 'rug_mint', slot: 'rug', name: '민트 줄무늬 러그', price: 200, art: 'rug_mint', desc: '산뜻한 민트 줄무늬' },
-  { id: 'rug_check', slot: 'rug', name: '블루 체크 러그', price: 250, art: 'rug_check', desc: '하늘색 체크무늬' },
+  { id: 'rug_navy', slot: 'rug', group: '러그', kind: 'rug', name: '네이비 러그', price: 150, art: 'rug_navy', desc: '차분한 남색 러그' },
+  { id: 'rug_mint', slot: 'rug', group: '러그', kind: 'rug', name: '민트 줄무늬 러그', price: 200, art: 'rug_mint', desc: '산뜻한 민트 줄무늬' },
+  { id: 'rug_check', slot: 'rug', group: '러그', kind: 'rug', name: '블루 체크 러그', price: 250, art: 'rug_check', desc: '하늘색 체크무늬' },
 
-  { id: 'shelf_basic', slot: 'shelf', name: '기본 수납장', price: 0, art: 'shelf_basic', desc: '기념품을 올려 두는 흰 수납장' },
-  { id: 'shelf_wood', slot: 'shelf', name: '원목 책장', price: 300, art: 'shelf_wood', desc: '기술 서적이 꽂힌 낮은 책장' },
-  { id: 'shelf_glass', slot: 'shelf', name: '유리 진열장', price: 500, art: 'shelf_glass', desc: '남색 틀의 유리 진열장' },
+  { id: 'shelf_basic', slot: 'shelf', group: '수납·전시', kind: 'floor', name: '기본 수납장', price: 0, art: 'shelf_basic', desc: '기념품을 올려 두는 흰 수납장' },
+  { id: 'shelf_wood', slot: 'shelf', group: '수납·전시', kind: 'floor', name: '원목 책장', price: 300, art: 'shelf_wood', desc: '기술 서적이 꽂힌 낮은 책장' },
+  { id: 'shelf_glass', slot: 'shelf', group: '수납·전시', kind: 'floor', name: '유리 진열장', price: 500, art: 'shelf_glass', desc: '남색 틀의 유리 진열장' },
 
-  { id: 'whiteboard', slot: 'corner', name: '이동식 화이트보드', price: 200, art: 'whiteboard', desc: '구성도를 바로 그려 보는 보드' },
-  { id: 'beanbag', slot: 'corner', name: '빈백 소파', price: 300, art: 'beanbag', desc: '잠깐 쉬어 가는 민트 빈백' },
-  { id: 'arcade', slot: 'corner', name: '미니 아케이드', price: 800, art: 'arcade', desc: '점심시간 한 판의 즐거움' },
+  { id: 'whiteboard', slot: 'corner', group: '놀이·휴식', kind: 'floor', name: '이동식 화이트보드', price: 200, art: 'whiteboard', desc: '구성도를 바로 그려 보는 보드' },
+  { id: 'beanbag', slot: 'corner', group: '놀이·휴식', kind: 'floor', name: '빈백 소파', price: 300, art: 'beanbag', desc: '잠깐 쉬어 가는 민트 빈백' },
+  { id: 'arcade', slot: 'corner', group: '놀이·휴식', kind: 'floor', name: '미니 아케이드', price: 800, art: 'arcade', desc: '점심시간 한 판의 즐거움' },
+
+  { id: 'board_basic', group: '벽 장식', kind: 'wall', name: '메모 게시판', price: 0, art: 'board_basic', desc: '포스트잇이 붙은 작은 게시판' },
+  { id: 'clock', group: '벽 장식', kind: 'wall', name: '벽시계', price: 120, art: 'clock', desc: '정시 퇴근을 응원하는 시계' },
+  { id: 'poster', group: '벽 장식', kind: 'wall', name: '아키텍처 포스터', price: 150, art: 'poster', desc: '구성도가 그려진 세로 포스터' },
+  { id: 'frame_city', group: '벽 장식', kind: 'wall', name: '도시 풍경 액자', price: 180, art: 'frame_city', desc: '해 질 녘 빌딩 숲 그림' },
+  { id: 'wall_plant', group: '벽 장식', kind: 'wall', name: '행잉 플랜트', price: 220, art: 'wall_plant', desc: '벽 선반에서 늘어지는 덩굴' },
+  { id: 'cert', group: '벽 장식', kind: 'wall', name: '자격증 액자', price: 250, art: 'cert', desc: '합격의 기운을 담은 액자' },
+  { id: 'neon', group: '벽 장식', kind: 'wall', name: '구름 네온사인', price: 380, art: 'neon', desc: '은은하게 빛나는 구름 모양 네온' },
 ]
 
 export const furniture = (id: string) => FURNITURE.find((f) => f.id === id)

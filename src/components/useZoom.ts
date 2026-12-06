@@ -15,6 +15,8 @@ type View = { s: number; x: number; y: number }
  */
 export function useZoom(aspect: number, fill: boolean) {
   const box = useRef<HTMLDivElement>(null)
+  /** true인 동안 끌기·핀치로 화면을 움직이지 않음(사무실 물건 들어 올리기) */
+  const hold = useRef(false)
   const [view, setView] = useState<View>({ s: 1, x: 0, y: 0 })
   const [base, setBase] = useState({ w: 0, h: 0 })
   const v = useRef(view)
@@ -115,6 +117,12 @@ export function useZoom(aspect: number, fill: boolean) {
       else if (e.touches.length === 1 && canPan()) startPan(e.touches[0].clientX, e.touches[0].clientY)
     }
     const onTouchMove = (e: TouchEvent) => {
+      // 물건을 꾹 눌러 들어 올린 동안에는 화면을 움직이지 않는다(물건이 손가락을 따라감)
+      if (hold.current) {
+        pan = null
+        pinch = null
+        return
+      }
       if (pinch && e.touches.length === 2) {
         e.preventDefault()
         const p = rel(e.touches[0])
@@ -142,6 +150,7 @@ export function useZoom(aspect: number, fill: boolean) {
       startPan(e.clientX, e.clientY)
     }
     const onMove = (e: PointerEvent) => {
+      if (hold.current) pan = null
       if (e.pointerType === 'mouse' && pan && movePan(e.clientX, e.clientY)) suppress = true
     }
     const onUp = (e: PointerEvent) => {
@@ -207,6 +216,7 @@ export function useZoom(aspect: number, fill: boolean) {
   const zs = view.s
   return {
     box,
+    hold,
     view,
     base,
     minS: minOf(),

@@ -1,7 +1,56 @@
 // 자동 생성 파일: scripts/office-room.py 를 고친 뒤 python3 scripts/office-room.py 로 다시 만드세요.
 // 방 크기와 투영 원점, 가구 그림별 크기(w,h)와 기준점(ax,ay: 바닥 중심이 그림에서 놓이는 위치)
-export const ROOM = {"W": 296, "H": 210, "OX": 160, "OY": 62, "RX": 64, "RY": 76, "SHELF_H": 20}
+export const ROOM = {"W": 432, "H": 282, "OX": 224, "OY": 66, "RX": 100, "RY": 108, "RH": 60, "SHELF_H": 20, "WIN": [12, 64, 20, 49]}
 export const SPRITES: Record<string, { w: number; h: number; ax: number; ay: number; front: number }> = {
+ "board_basic": {
+  "w": 28,
+  "h": 13,
+  "ax": 14.0,
+  "ay": 13,
+  "front": 0
+ },
+ "clock": {
+  "w": 15,
+  "h": 15,
+  "ax": 7.5,
+  "ay": 15,
+  "front": 0
+ },
+ "frame_city": {
+  "w": 26,
+  "h": 18,
+  "ax": 13.0,
+  "ay": 18,
+  "front": 0
+ },
+ "cert": {
+  "w": 20,
+  "h": 15,
+  "ax": 10.0,
+  "ay": 15,
+  "front": 0
+ },
+ "poster": {
+  "w": 18,
+  "h": 25,
+  "ax": 9.0,
+  "ay": 25,
+  "front": 0
+ },
+ "wall_plant": {
+  "w": 18,
+  "h": 26,
+  "ax": 9.0,
+  "ay": 26,
+  "front": 0
+ },
+ "neon": {
+  "w": 32,
+  "h": 17,
+  "ax": 16.0,
+  "ay": 17,
+  "front": 0
+ },
  "desk_fixed": {
   "w": 89,
   "h": 58,

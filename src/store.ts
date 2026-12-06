@@ -2,6 +2,7 @@ import { PROJECTS, LEVELS } from './data/projects'
 import { KEY_PREFIX } from './env'
 import { ATTEND_GOLD, FRIENDS, ORIGINAL_TEAM, LEVEL_GOLD, PRACTICE_PEEK_RATE, PRACTICE_RATE, PROJECT_POINTS, REVIEW_RATE, STAR_BONUS, TALK_POINTS } from './data/rewards'
 import { DEFAULT_PLACED, FURNITURE, MEMENTOS, RELATION_PROP_NEED, SLOTS } from './data/office'
+import { isHost, layoutFromLegacy, type Layout, type Place } from './data/officeLayout'
 import type { Design } from './types'
 import { TITLES } from './data/ranking'
 import { seatOf, type Cast } from './data/cast'
@@ -36,6 +37,8 @@ export interface Progress {
   purchases?: PurchaseLog[]
   /** 사무실: 자리별 배치(자리 id → 가구·기념품 id, null은 비움). 없는 자리는 기본 배치 */
   placed?: Record<string, string | null>
+  /** 사무실 자유 배치(2026-12~): 물건 id → 위치. 없으면 예전 placed 기록에서 만든다. 여기 없는 보유 물건은 보관함에 있다 */
+  layout?: Layout
   /** 끝까지 본 동료 에피소드 id(예전 '특별 에피소드' 기록을 그대로 이어서 씀) */
   seenEpisodes?: string[]
   /** 클리어한 프로젝트의 퀴즈·구성도만 다시 한 기록(완료 수·별·승급에는 반영 안 함) */
@@ -401,6 +404,26 @@ export function placeItem(p: Progress, slot: string, item: string | null): Progr
   if (item)
     for (const s of SLOTS) if (s.id !== slot && s.kind === 'display' && next[s.id] === item) next[s.id] = null
   return { ...p, placed: next }
+}
+
+/** 지금 사무실 배치. 보유하지 않은 물건과 올려 둔 가구가 사라진 작은 물건은 뺀다 */
+export function layoutOf(p: Progress): Layout {
+  const raw = p.layout ?? layoutFromLegacy(placedMap(p))
+  const out: Layout = {}
+  for (const [id, pl] of Object.entries(raw)) if (ownsItem(p, id)) out[id] = pl
+  for (const [id, pl] of Object.entries(out)) if (pl.host && pl.host !== 'desk' && !out[pl.host]) delete out[id]
+  return out
+}
+
+/** 물건 하나 놓기·옮기기(null이면 보관함으로). 선반을 치우면 그 위 물건도 보관함으로 간다 */
+export function setPlacement(p: Progress, id: string, place: Place | null): Progress {
+  const next: Layout = { ...layoutOf(p) }
+  if (place) next[id] = place
+  else {
+    delete next[id]
+    if (isHost(id)) for (const [k, v] of Object.entries(next)) if (v.host === id) delete next[k]
+  }
+  return { ...p, layout: next }
 }
 
 function longestStreak(p: Progress) {

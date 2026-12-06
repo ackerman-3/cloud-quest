@@ -28,6 +28,7 @@ export function mergeProgress(mine: Progress, theirs: Progress): Progress {
     seenEpisodes: union(mine.seenEpisodes, theirs.seenEpisodes, (e) => e),
     practices,
     placed: { ...(theirs.placed ?? {}), ...(mine.placed ?? {}) },
+    layout: mine.layout ?? theirs.layout,
   }
   const lb = Math.max(mine.lastBackup ?? 0, theirs.lastBackup ?? 0)
   if (lb) out.lastBackup = lb

@@ -8,7 +8,7 @@ from PIL import Image, ImageDraw
 OUT = 'src/assets/office'
 os.makedirs(OUT, exist_ok=True)
 
-RX, RY, RH = 64, 76, 56      # 방 크기: 오른쪽 벽 길이, 왼쪽 벽 길이, 벽 높이
+RX, RY, RH = 100, 108, 60    # 방 크기: 오른쪽 벽 길이, 왼쪽 벽 길이, 벽 높이(2026-12 넓힘: 64·76·56 → 100·108·60)
 T = 3                         # 벽 두께
 SLAB = 5                      # 바닥 두께
 W = 2 * (RX + RY) + 2 * T * 2 + 4
@@ -79,11 +79,7 @@ for y in (WY0, 29, 47, WY1):
     d.line([Wp(y, WZ0), Wp(y, WZ1)], fill=FR, width=2)
 d.line([Wp(WY0, WZ0), Wp(WY1, WZ0)], fill=FR, width=1); d.line([Wp(WY0, WZ0 - 1), Wp(WY1, WZ0 - 1)], fill=FR, width=1)
 d.line([Wp(WY0, WZ1), Wp(WY1, WZ1)], fill=FR, width=1); d.line([Wp(WY0, WZ1 + 1), Wp(WY1, WZ1 + 1)], fill=FR, width=1)
-# 오른쪽 벽: 시계와 액자 대신 작은 게시판
-BOARD = hexc('#cfe3d9')
-d.polygon([P(8, 0, 44), P(22, 0, 44), P(22, 0, 34), P(8, 0, 34)], fill=BOARD, outline=FR)
-for (bx, bz, c) in ((10, 41, '#f5c84c'), (14, 40, '#8fb4ff'), (18, 41, '#f4a3bd'), (11, 37, '#ffffff'), (16, 37, '#a8eedd')):
-    d.polygon([P(bx, 0, bz), P(bx + 3, 0, bz), P(bx + 3, 0, bz - 2), P(bx, 0, bz - 2)], fill=hexc(c))
+# 오른쪽 벽 게시판은 이제 옮길 수 있는 벽 장식(board_basic)이라 방 그림에는 그리지 않는다
 # 벽 윗면(두께)과 끝면
 d.polygon([P(-T, -T, RH), P(-T, RY, RH), P(0, RY, RH), P(0, 0, RH)], fill=CAP)
 d.polygon([P(-T, -T, RH), P(RX, -T, RH), P(RX, 0, RH), P(0, 0, RH)], fill=shade(CAP, 1.12))
@@ -259,7 +255,69 @@ def plant_from_rows(name, rows, pal, pot):
                 s.d.point((px[0] - w // 2 + x, px[1] - (h - 7) + y + 1), fill=hexc(pal[ch]))
     s.save(name, 3)
 
+
+# ── 벽 장식(앞에서 본 그림). 화면에서 벽 기울기에 맞춰 비스듬히(skewY ±26.565°) 붙인다 ──
+# 기준점 = 아래 가운데. front는 쓰지 않음(벽 물건은 바닥 물건보다 항상 뒤)
+class Front:
+    def __init__(s, w, h):
+        s.im = Image.new('RGBA', (w, h), (0, 0, 0, 0)); s.d = ImageDraw.Draw(s.im); s.w = w; s.h = h
+    def r(s, x0, y0, x1, y1, c, out=None):
+        s.d.rectangle([x0, y0, x1, y1], fill=hexc(c) if isinstance(c, str) else c, outline=(hexc(out) if out else None))
+    def px(s, x, y, c): s.d.point((x, y), fill=hexc(c))
+    def save(s, name):
+        s.im.save(f'{OUT}/{name}.png')
+        SPR[name] = {'w': s.w, 'h': s.h, 'ax': s.w / 2, 'ay': s.h, 'front': 0}
+
+def wall_art():
+    O = '#2b3550'
+    # 코르크 게시판(기본)
+    f = Front(28, 13); f.r(0, 0, 27, 12, '#cfe3d9', O)
+    for (bx, by, c) in ((3, 2, '#f5c84c'), (9, 3, '#8fb4ff'), (16, 2, '#f4a3bd'), (21, 4, '#ffffff'), (4, 7, '#ffffff'), (11, 8, '#a8eedd'), (18, 8, '#f5c84c')):
+        f.r(bx, by, bx + 4, by + 2, c); f.px(bx + 2, by, '#e25b52')
+    f.save('board_basic')
+    # 벽시계
+    f = Front(15, 15); f.d.ellipse([0, 0, 14, 14], fill=hexc('#ffffff'), outline=hexc(O)); f.d.ellipse([1, 1, 13, 13], outline=hexc('#3b6fd8'))
+    for (x, y) in ((7, 2), (12, 7), (7, 12), (2, 7)): f.px(x, y, O)
+    f.d.line([(7, 7), (7, 4)], fill=hexc(O)); f.d.line([(7, 7), (10, 8)], fill=hexc('#e25b52')); f.px(7, 7, O)
+    f.save('clock')
+    # 도시 풍경 액자
+    f = Front(26, 18); f.r(0, 0, 25, 17, '#dcaa6e', O); f.r(2, 2, 23, 15, '#c9dcff')
+    f.r(2, 10, 23, 15, '#7fa9d6')
+    for (x, w, h, c) in ((3, 3, 7, '#5a8cc4'), (7, 4, 10, '#2c4775'), (12, 3, 6, '#6f9fd2'), (16, 3, 11, '#3b6fd8'), (20, 3, 5, '#5a8cc4')):
+        f.r(x, 15 - h, x + w - 1, 15, c)
+        for yy in range(16 - h, 15, 2): f.px(x + 1, yy, '#d7e8f8')
+    f.r(18, 3, 20, 5, '#fff3b0')
+    f.save('frame_city')
+    # 자격증 액자
+    f = Front(20, 15); f.r(0, 0, 19, 14, '#2c4775', O); f.r(2, 2, 17, 12, '#fdfaf2')
+    f.r(5, 3, 14, 3, '#2c4775'); f.r(4, 6, 15, 6, '#c5ccd8'); f.r(4, 8, 12, 8, '#c5ccd8')
+    f.d.ellipse([12, 8, 16, 12], fill=hexc('#f5c84c'), outline=hexc('#c9921f')); f.px(13, 13, '#e25b52'); f.px(15, 13, '#e25b52')
+    f.save('cert')
+    # 아키텍처 포스터
+    f = Front(18, 25); f.r(0, 0, 17, 24, '#f6f8fb', O); f.r(1, 1, 16, 3, '#2c4775')
+    f.r(3, 6, 14, 20, '#e7eefb', '#8fb4ff')
+    for (x, y, c) in ((5, 8, '#f5a03a'), (10, 8, '#3fc8a9'), (5, 14, '#3b6fd8'), (10, 14, '#e25b52')):
+        f.r(x, y, x + 2, y + 2, c)
+    f.d.line([(8, 9), (10, 9)], fill=hexc('#2b3550')); f.d.line([(6, 11), (6, 14)], fill=hexc('#2b3550')); f.d.line([(11, 11), (11, 14)], fill=hexc('#2b3550'))
+    f.r(3, 22, 10, 22, '#c5ccd8')
+    f.save('poster')
+    # 행잉 플랜트(벽 선반 + 늘어진 잎)
+    f = Front(18, 26); f.r(0, 9, 17, 10, '#b9834b', O); f.r(4, 4, 13, 9, '#f3ead9', O)
+    for (x, y0, y1) in ((3, 11, 20), (7, 11, 25), (11, 11, 18), (14, 11, 23)):
+        for y in range(y0, y1):
+            f.px(x + (y // 3) % 2, y, '#55a640' if y % 2 else '#8ad05c')
+    for (x, y) in ((5, 2), (8, 1), (11, 2), (7, 3), (10, 3)): f.r(x, y, x + 1, y + 1, '#8ad05c')
+    f.save('wall_plant')
+    # 구름 네온사인
+    f = Front(32, 17); f.r(0, 0, 31, 16, '#1f2a44', O)
+    pts = [(7, 12), (5, 10), (6, 7), (9, 6), (11, 4), (15, 3), (19, 4), (21, 6), (24, 6), (26, 8), (26, 11), (24, 12)]
+    for i in range(len(pts)): f.d.line([pts[i], pts[(i + 1) % len(pts)]], fill=hexc('#a8eedd'))
+    f.d.line([(8, 12), (23, 12)], fill=hexc('#3fc8a9'))
+    for (x, y) in ((15, 8), (18, 8)): f.px(x, y, '#f4a3bd')
+    f.save('neon')
+
 def build():
+    wall_art()
     desk_fixed()
     for n, k in (('lamp_basic', 'basic'), ('lamp_brass', 'brass'), ('lamp_mint', 'mint')): lamp(n, k)
     for n, k in (('coffee_basic', 'basic'), ('coffee_capsule', 'capsule'), ('coffee_espresso', 'espresso'), ('coffee_tea', 'tea')): coffee(n, k)
@@ -275,7 +333,7 @@ def build():
         plant_from_rows(n, arts[n], pal, pot)
 build()
 
-meta = {'W': W, 'H': H, 'OX': OX, 'OY': OY, 'RX': RX, 'RY': RY, 'SHELF_H': SH_H}
+meta = {'W': W, 'H': H, 'OX': OX, 'OY': OY, 'RX': RX, 'RY': RY, 'RH': RH, 'SHELF_H': SH_H, 'WIN': [WY0, WY1, WZ0 - 2, WZ1 + 2]}
 with open('src/data/officeSprites.ts', 'w') as f:
     f.write('// 자동 생성 파일: scripts/office-room.py 를 고친 뒤 python3 scripts/office-room.py 로 다시 만드세요.\n')
     f.write('// 방 크기와 투영 원점, 가구 그림별 크기(w,h)와 기준점(ax,ay: 바닥 중심이 그림에서 놓이는 위치)\n')
@@ -289,4 +347,6 @@ def put(name, x, y, z=0):
     m = SPR[name]; im = Image.open(f'{OUT}/{name}.png'); sx, sy = P(x, y, z); pv.alpha_composite(im, (int(sx - m['ax']), int(sy - m['ay'])))
 put('rug_navy', 34, 46); put('coffee_espresso', 22, 6); put('shelf_wood', 48, 5); put('desk_fixed', 8, 38); put('lamp_brass', 6, 30, 15)
 put('palm', 6, 70); put('arcade', 58, 24)
+for nm, (u, z) in (('board_basic', (15, 34)),):
+    pass
 pv.resize((W * 3, H * 3), Image.NEAREST).save('/tmp/room-preview.png')

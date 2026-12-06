@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import roomBg from '../assets/office/room.png'
 import { CHARS } from '../data/characters'
 import { ART, ART_PAL } from '../data/officeArt'
-import { deskmates, FIXTURES, FURNITURE, MEMENTOS, RELATION_PROP_NEED, SLOTS, furniture, memento, type Furniture, type Slot } from '../data/office'
+import { deskmates, DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, RELATION_PROP_NEED, furniture, memento, type Furniture } from '../data/office'
+import { anchorOf, artBox, artMeta, artOf, canPlace, depthOf, DESK, findFree, kindOf, placeFromScreen, proj, type Layout, type Place } from '../data/officeLayout'
 import { ROOM, SPRITES } from '../data/officeSprites'
 import { SEATS, seatOf } from '../data/cast'
 import { DEFAULT_TEAM } from '../data/team'
@@ -19,8 +20,8 @@ import {
   goldBalance,
   logTalk,
   ownsItem,
-  placeItem,
-  placedMap,
+  layoutOf,
+  setPlacement,
   talkCount,
   talkedToday,
   teamwork,
@@ -35,7 +36,7 @@ import { Sprite } from './Sprite'
 import { useZoom, ZOOM_MAX } from './useZoom'
 
 const fmt = (n: number) => n.toLocaleString('ko-KR')
-const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
+const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 
 /** officeArt.ts의 픽셀 아트를 SVG로 그린다(같은 색이 이어지는 칸은 한 사각형으로) */
 export function PixelArt({ name, className, title }: { name: string; className?: string; title?: string }) {
@@ -82,70 +83,91 @@ export function ItemArt({ name, className, title }: { name: string; className?: 
   return <PixelArt name={name} className={className} title={title} />
 }
 
-/** 바닥 좌표 → 방 그림 위 픽셀 */
-const proj = (x: number, y: number, z = 0) => ({ sx: ROOM.OX + 2 * x - 2 * y, sy: ROOM.OY + x + y - z })
-/** 그림 크기·기준점 */
-const artMeta = (name: string) => {
-  const m = SPRITES[name]
-  if (m) return m
-  const w = ART[name]?.[0].length ?? 16
-  const h = ART[name]?.length ?? 16
-  return { w, h, ax: w / 2, ay: h, front: 0 }
-}
-/** 기준점이 바닥 좌표에 오도록 장면 안 백분율 위치 */
-const boxAt = (x: number, y: number, z: number, m: { w: number; h: number; ax: number; ay: number }) => {
-  const { sx, sy } = proj(x, y, z)
-  return {
-    left: `${((sx - m.ax) / ROOM.W) * 100}%`,
-    top: `${((sy - m.ay) / ROOM.H) * 100}%`,
-    width: `${(m.w / ROOM.W) * 100}%`,
-    height: `${(m.h / ROOM.H) * 100}%`,
-  }
+/** 그림 px 상자 → 장면 안 백분율 위치 */
+const pctBox = (b: { left: number; top: number; w: number; h: number }) => ({
+  left: `${(b.left / ROOM.W) * 100}%`,
+  top: `${(b.top / ROOM.H) * 100}%`,
+  width: `${(b.w / ROOM.W) * 100}%`,
+  height: `${(b.h / ROOM.H) * 100}%`,
+})
+/** 기준점(바닥 가운데)이 바닥 좌표에 오도록 놓은 상자(동료·고정 책상) */
+const footBox = (x: number, y: number, m: { w: number; h: number; ax: number; ay: number }) => {
+  const { sx, sy } = proj(x, y)
+  return pctBox({ left: sx - m.ax, top: sy - m.ay, w: m.w, h: m.h })
 }
 const itemName = (id: string) => furniture(id)?.name ?? memento(id)?.name ?? id
-const itemArt = (id: string) => furniture(id)?.art ?? memento(id)?.art ?? ''
-/** 빈 자리를 꾸미기 모드에서 보여 줄 크기 */
-const slotSample = (s: Slot) => (s.kind === 'display' ? 'm_mug' : FURNITURE.find((f) => f.slot === s.id)!.art)
+const itemArt = artOf
+const MATE_BOX = { w: SPR_W, h: SPR_H, ax: SPR_W / 2, ay: SPR_H - 1 }
+/** 벽 기울기(가로 2칸에 세로 1칸) */
+const SKEW = (Math.atan(0.5) * 180) / Math.PI
 
+type Drawable = { key: string; y: number; node: React.ReactNode }
 type Bubble = { lines: Line[]; i: number } | null
 type Pop = { text: string; key: number } | null
 
+/** 배치된 물건 + 고정 책상을 그리기 순서 값과 함께 만든다 */
+function roomItems(
+  layout: Layout,
+  opt: {
+    movable?: boolean
+    pick?: string | null
+    bad?: boolean
+    trial?: string | null
+    lifted?: string | null
+  } = {},
+): Drawable[] {
+  const out: Drawable[] = []
+  const desk = artMeta('desk_fixed')
+  out.push({
+    key: 'desk_fixed',
+    y: DESK.x + DESK.y + desk.front,
+    node: (
+      <div key="desk_fixed" className="o-item" style={footBox(DESK.x, DESK.y, desk)}>
+        <ItemArt name="desk_fixed" className="o-art" />
+      </div>
+    ),
+  })
+  for (const [id, p] of Object.entries(layout)) {
+    const box = artBox(layout, id, p)
+    const kind = kindOf(id)
+    const on = opt.pick === id
+    const cls = [
+      'o-item',
+      kind === 'rug' ? 'floor' : '',
+      kind === 'small' ? 'small' : '',
+      opt.movable ? 'movable' : '',
+      on ? 'picked' : '',
+      on && opt.bad ? 'bad' : '',
+      opt.trial === id ? 'trial' : '',
+      opt.lifted === id ? 'lifted' : '',
+    ].join(' ')
+    const tf = p.wall ? `skewY(${p.wall === 'L' ? -SKEW : SKEW}deg)` : p.flip ? 'scaleX(-1)' : undefined
+    out.push({
+      key: id,
+      y: depthOf(layout, id, p),
+      node: (
+        <div
+          key={id}
+          className={cls}
+          style={pctBox(box)}
+          data-id={opt.movable ? id : undefined}
+          aria-label={opt.movable ? `${itemName(id)} 옮기기` : undefined}
+        >
+          <div className="o-art-wrap" style={tf ? { transform: tf } : undefined}>
+            <ItemArt name={box.art} className="o-art" title={itemName(id)} />
+          </div>
+          {opt.trial === id && <i className="o-trial-tag">미리보기</i>}
+        </div>
+      ),
+    })
+  }
+  return out
+}
+
 /** 홈 화면용 작은 사무실 장면(보기 전용). 배치한 가구·기념품과 동료가 그대로 보인다 */
 export function OfficeMini({ progress, onOpen }: { progress: Progress; onOpen: () => void }) {
-  const placed = placedMap(progress)
   const seen = new Set(progress.seenEpisodes ?? [])
-  const layers: { key: string; y: number; node: React.ReactNode }[] = []
-  const shelfKey = (() => {
-    const sh = SLOTS.find((x) => x.id === 'shelf')!
-    return sh.x + sh.y + artMeta(placed.shelf ?? 'shelf_basic').front
-  })()
-  for (const fx of FIXTURES) {
-    const m = artMeta(fx.art)
-    layers.push({
-      key: fx.art,
-      y: fx.x + fx.y + m.front,
-      node: (
-        <div key={fx.art} className="o-item" style={boxAt(fx.x, fx.y, fx.z ?? 0, m)}>
-          <ItemArt name={fx.art} className="o-art" />
-        </div>
-      ),
-    })
-  }
-  for (const s of SLOTS) {
-    const id = placed[s.id]
-    if (!id) continue
-    const art = itemArt(id)
-    const m = artMeta(art)
-    layers.push({
-      key: s.id,
-      y: s.floor ? -1e9 : s.kind === 'display' ? shelfKey + 0.5 : s.x + s.y + m.front,
-      node: (
-        <div key={s.id} className={`o-item ${s.floor ? 'floor' : ''}`} style={boxAt(s.x, s.y, s.z ?? 0, m)}>
-          <ItemArt name={art} className="o-art" />
-        </div>
-      ),
-    })
-  }
+  const layers = roomItems(layoutOf(progress))
   for (const m of deskmates(teamOf(progress))) {
     const fr = FRIENDS.find((x) => x.id === m.id)!
     const newEp = fr.episodes.some((e) => teamwork(progress, m.id) >= e.need && !seen.has(e.id))
@@ -153,7 +175,7 @@ export function OfficeMini({ progress, onOpen }: { progress: Progress; onOpen: (
       key: m.id,
       y: m.x + m.y,
       node: (
-        <div key={m.id} className="o-mate mini" style={boxAt(m.x, m.y, 0, { w: SPR_W, h: SPR_H, ax: SPR_W / 2, ay: SPR_H - 1 })}>
+        <div key={m.id} className="o-mate mini" style={footBox(m.x, m.y, MATE_BOX)}>
           {newEp && <i className="mini-new">!</i>}
           <Sprite cfg={CHARS[m.id]} flip={m.flip} className="o-sprite" />
         </div>
@@ -189,8 +211,14 @@ export function Office({
   const [pop, setPop] = useState<Pop>(null)
   const [opened, setOpened] = useState<Episode | null>(null)
   const [decor, setDecor] = useState(false)
-  const [dSlot, setDSlot] = useState<string | null>(null)
-  const [preview, setPreview] = useState<string | null | undefined>(undefined)
+  /** 꾸미기에서 고른 물건 */
+  const [pick, setPick] = useState<string | null>(null)
+  /** 사기 전에 미리 놓아 본 물건(저장하지 않음) */
+  const [trial, setTrial] = useState<{ id: string; place: Place } | null>(null)
+  /** 끄는 중인 물건의 임시 위치 */
+  const [dragging, setDragging] = useState<{ id: string; place: Place } | null>(null)
+  const worldRef = useRef<HTMLDivElement>(null)
+  const [inv, setInv] = useState<'floor' | 'wall' | 'small'>('floor')
   const [shop, setShop] = useState<null | 'furniture' | 'memento'>(null)
   const [ask, setAsk] = useState<Furniture | null>(null)
   const [bought, setBought] = useState<Furniture | null>(null)
@@ -230,7 +258,6 @@ export function Office({
   const toTop = () => sheetRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
 
   const balance = goldBalance(progress)
-  const placed = placedMap(progress)
   const earned = earnedMementos(progress)
   const seen = new Set(progress.seenEpisodes ?? [])
 
@@ -307,8 +334,8 @@ export function Office({
       ? taste.likes.includes(snack.id) ? 'like' : 'normal'
       : f.likes.includes(snack.id) ? 'like' : f.dislikes.includes(snack.id) ? 'dislike' : 'normal'
     const reply = snack.gift
-      ? (kind === 'like' && taste.special[snack.id]) || pick(taste.normal)
-      : (kind === 'like' && f.special?.[snack.id]) || pick(f.react[kind])
+      ? (kind === 'like' && taste.special[snack.id]) || pickOne(taste.normal)
+      : (kind === 'like' && f.special?.[snack.id]) || pickOne(f.react[kind])
     const before = pts
     const next = giveGift(progress, f.id, snack.id, snack.price, add)
     setProgress(next)
@@ -325,42 +352,206 @@ export function Office({
     if (bubble && bubble.i + 1 < bubble.lines.length) setBubble({ ...bubble, i: bubble.i + 1 })
   }
 
-  // ── 꾸미기 ──
-  const startDecor = (slot?: string, item?: string) => {
+  // ── 꾸미기(자유 배치) ──
+  const layout = layoutOf(progress)
+  /** 미리 놓아 본 물건까지 더한 배치 */
+  const base: Layout = trial ? { ...layout, [trial.id]: trial.place } : layout
+  /** 화면에 보일 배치(끄는 중인 위치 반영) */
+  const shownLayout: Layout = dragging ? { ...base, [dragging.id]: dragging.place } : base
+  const dragBad = !!dragging && !canPlace(base, dragging.id, dragging.place, DESK_SEATS)
+
+  const startDecor = () => {
     closePanel()
     setShop(null)
     setDecor(true)
-    setDSlot(slot ?? null)
-    setPreview(item)
+    setPick(null)
   }
   const endDecor = () => {
     setDecor(false)
-    setDSlot(null)
-    setPreview(undefined)
+    setPick(null)
+    setTrial(null)
+    setDragging(null)
   }
-  const pickSlot = (id: string) => {
-    setDSlot(id)
-    setPreview(undefined)
+  /** 위치 바꾸기(미리보기 물건이면 임시 위치만 바꿈). 놓을 수 없으면 false */
+  const commit = (id: string, place: Place | null) => {
+    if (place && !canPlace(base, id, place, DESK_SEATS)) return false
+    if (trial && trial.id === id) {
+      if (place) setTrial({ id, place })
+      else setTrial(null)
+      return true
+    }
+    setProgress(setPlacement(progress, id, place))
+    return true
   }
-  const confirmPlace = () => {
-    if (!dSlot || preview === undefined) return
-    setProgress(placeItem(progress, dSlot, preview))
-    say(preview ? `${itemName(preview)}을(를) 배치했어요.` : '자리를 비웠어요.')
-    setDSlot(null)
-    setPreview(undefined)
+  /** 보관함 물건을 빈자리에 꺼내 놓기 */
+  const takeOut = (id: string) => {
+    const place = findFree(base, id, DESK_SEATS)
+    if (!place) {
+      say(kindOf(id) === 'small' ? '책상·선반 위에 빈자리가 없어요. 선반을 더 놓거나 다른 소품을 보관해 보세요.' : kindOf(id) === 'wall' ? '벽에 빈자리가 없어요.' : '바닥에 빈자리가 없어요. 다른 물건을 옮기거나 보관해 보세요.')
+      return
+    }
+    setTrial(null)
+    setProgress(setPlacement(progress, id, place))
+    setPick(id)
   }
-  const slot = dSlot ? SLOTS.find((s) => s.id === dSlot)! : null
-  // 선반과 그 위 전시 자리는 한 번에 고른다(전시 자리는 장면에서 누르기엔 작아서)
-  const shelfGroup = slot && (slot.id === 'shelf' || slot.kind === 'display') ? ['shelf', ...SLOTS.filter((x) => x.kind === 'display').map((x) => x.id)] : null
-  const candidates = slot
-    ? slot.kind === 'display'
-      ? MEMENTOS.filter((m) => earned.has(m.id)).map((m) => m.id)
-      : FURNITURE.filter((x) => x.slot === slot.id && ownsItem(progress, x.id)).map((x) => x.id)
-    : []
-  const moreInShop = slot && slot.kind === 'furniture' && FURNITURE.some((x) => x.slot === slot.id && !ownsItem(progress, x.id))
+  /** 상점에서: 사기 전에 사무실에 놓아 보기 */
+  const tryOn = (x: Furniture) => {
+    const place = findFree(layout, x.id, DESK_SEATS)
+    setShop(null)
+    setAsk(null)
+    closePanel()
+    setDecor(true)
+    if (!place) {
+      setPick(null)
+      say('놓아 볼 빈자리가 없어요. 다른 물건을 보관한 뒤 다시 해 보세요.')
+      return
+    }
+    setTrial({ id: x.id, place })
+    setPick(x.id)
+  }
+  const buyTrial = () => {
+    if (!trial) return
+    const x = furniture(trial.id)
+    if (!x || balance < x.price) return
+    const next = setPlacement(buyItem(progress, x.id, x.price), x.id, trial.place)
+    setProgress(next)
+    setTrial(null)
+    say(`${x.name}을(를) ${fmt(x.price)}${GOLD}에 사서 배치했어요.`)
+  }
+  const cancelTrial = () => {
+    setTrial(null)
+    setPick(null)
+  }
+  const storeItem = (id: string) => {
+    if (trial?.id === id) return cancelTrial()
+    const kids = Object.values(layout).some((p) => p.host === id)
+    commit(id, null)
+    setPick(null)
+    say(kids ? `🗑 ${itemName(id)}과(와) 그 위 소품을 사무실에서 뺐어요. 보관함에서 다시 꺼낼 수 있어요.` : `🗑 ${itemName(id)}을(를) 사무실에서 뺐어요. 보관함에서 다시 꺼낼 수 있어요.`)
+  }
+  const flipItem = (id: string) => {
+    const p = base[id]
+    if (!p) return
+    if (!commit(id, { ...p, flip: !p.flip })) say('자리가 좁아서 돌릴 수 없어요. 조금 옮긴 뒤 다시 해 보세요.')
+  }
 
-  // 장면에 보일 배치(미리보기 반영)
-  const shownPlaced = { ...placed, ...(dSlot && preview !== undefined ? { [dSlot]: preview } : {}) }
+
+  // 꾹 눌러 옮기기: 물건을 0.4초 누르고 있으면 들어 올려지고(꾸미기 시작), 손을 떼지 않고 끌면 따라온다.
+  // 짧게 끌면 평소처럼 화면이 움직이고, 꾸미기 중 짧게 누르면 그 물건을 고른다. 겹치는 곳에 놓으면 원래 자리로
+  const LONG_MS = 420
+  const live = useRef({ base, decor, commit, say })
+  live.current = { base, decor, commit, say }
+  const [lifted, setLifted] = useState<string | null>(null)
+  useEffect(() => {
+    const el = worldRef.current
+    if (!el) return
+    type G = { id: string; x0: number; y0: number; ox: number; oy: number; lifted: boolean; moved: boolean; place: Place; timer: number; mouse: boolean }
+    let g: G | null = null
+    const toWorld = (cx: number, cy: number) => {
+      const r = el.getBoundingClientRect()
+      return { x: ((cx - r.left) / r.width) * ROOM.W, y: ((cy - r.top) / r.height) * ROOM.H }
+    }
+    const itemAt = (t: EventTarget | null) => (t as Element | null)?.closest?.('.o-item[data-id]')?.getAttribute('data-id') ?? null
+    const begin = (id: string, cx: number, cy: number, mouse: boolean) => {
+      const L = live.current
+      const place = L.base[id]
+      if (!place) return
+      const w = toWorld(cx, cy)
+      const a = anchorOf(L.base, place)
+      g = { id, x0: cx, y0: cy, ox: w.x - a.sx, oy: w.y - a.sy, lifted: false, moved: false, place, mouse, timer: 0 }
+      g.timer = window.setTimeout(() => {
+        if (!g) return
+        g.lifted = true
+        zoom.hold.current = true
+        if (!live.current.decor) {
+          setSel(null)
+          setShop(null)
+          setDecor(true)
+        }
+        setPick(g.id)
+        setLifted(g.id)
+        navigator.vibrate?.(15)
+      }, LONG_MS)
+    }
+    const move = (cx: number, cy: number) => {
+      if (!g) return false
+      if (!g.lifted) {
+        if (Math.hypot(cx - g.x0, cy - g.y0) > 8) {
+          clearTimeout(g.timer)
+          g = null
+        }
+        return false
+      }
+      g.moved = true
+      const w = toWorld(cx, cy)
+      g.place = placeFromScreen(live.current.base, g.id, g.place, w.x - g.ox, w.y - g.oy)
+      setDragging({ id: g.id, place: g.place })
+      return true
+    }
+    const end = () => {
+      if (!g) return
+      const d = g
+      g = null
+      clearTimeout(d.timer)
+      zoom.hold.current = false
+      setDragging(null)
+      setLifted(null)
+      if (!d.lifted) {
+        // 짧게 누르기: 꾸미기 중이면 그 물건을 고른다
+        if (live.current.decor) setPick(d.id)
+        return
+      }
+      if (d.moved && !live.current.commit(d.id, d.place)) live.current.say('다른 물건과 겹쳐서 원래 자리로 돌아갔어요.')
+    }
+    const ts = (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        if (g && !g.lifted) {
+          clearTimeout(g.timer)
+          g = null
+        }
+        return
+      }
+      const id = itemAt(e.target)
+      if (id) begin(id, e.touches[0].clientX, e.touches[0].clientY, false)
+    }
+    const tm = (e: TouchEvent) => {
+      if (g?.lifted) e.preventDefault()
+      if (move(e.touches[0].clientX, e.touches[0].clientY)) e.preventDefault()
+    }
+    const pd = (e: PointerEvent) => {
+      if (e.pointerType !== 'mouse') return
+      const id = itemAt(e.target)
+      if (id) begin(id, e.clientX, e.clientY, true)
+    }
+    const pm = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && g?.mouse) move(e.clientX, e.clientY)
+    }
+    const pu = (e: PointerEvent) => {
+      if (e.pointerType === 'mouse' && g?.mouse) end()
+    }
+    const menu = (e: Event) => {
+      if (itemAt(e.target)) e.preventDefault()
+    }
+    el.addEventListener('touchstart', ts, { passive: true })
+    el.addEventListener('touchmove', tm, { passive: false })
+    el.addEventListener('touchend', end)
+    el.addEventListener('touchcancel', end)
+    el.addEventListener('pointerdown', pd)
+    window.addEventListener('pointermove', pm)
+    window.addEventListener('pointerup', pu)
+    el.addEventListener('contextmenu', menu)
+    return () => {
+      el.removeEventListener('touchstart', ts)
+      el.removeEventListener('touchmove', tm)
+      el.removeEventListener('touchend', end)
+      el.removeEventListener('touchcancel', end)
+      el.removeEventListener('pointerdown', pd)
+      window.removeEventListener('pointermove', pm)
+      window.removeEventListener('pointerup', pu)
+      el.removeEventListener('contextmenu', menu)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   // ── 상점 ──
   const buy = () => {
@@ -373,50 +564,8 @@ export function Office({
     .sort((a, b) => a.price - b.price)
     .slice(0, 3)
 
-  // 그리기 순서: 바닥 물건 → (y가 작은 것부터) 가구·동료
-  type Drawable = { key: string; y: number; node: React.ReactNode }
-  const layers: Drawable[] = []
-  const shelfKey = (() => {
-    const sh = SLOTS.find((x) => x.id === 'shelf')!
-    return sh.x + sh.y + artMeta(shownPlaced.shelf ?? 'shelf_basic').front
-  })()
-  for (const fx of FIXTURES) {
-    const m = artMeta(fx.art)
-    layers.push({
-      key: fx.art,
-      y: fx.x + fx.y + m.front,
-      node: (
-        <div key={fx.art} className="o-item" style={boxAt(fx.x, fx.y, fx.z ?? 0, m)}>
-          <ItemArt name={fx.art} className="o-art" />
-        </div>
-      ),
-    })
-  }
-  for (const s of SLOTS) {
-    const id = shownPlaced[s.id]
-    const isPreview = dSlot === s.id && preview !== undefined
-    const target = decor && !dSlot && s.kind !== 'display'
-    if (!id && !target && !isPreview) continue
-    const art = id ? itemArt(id) : slotSample(s)
-    const m = artMeta(art)
-    const node = (
-      <div
-        key={s.id}
-        className={`o-item ${s.floor ? 'floor' : ''} ${isPreview ? 'preview' : ''} ${target ? 'target' : ''} ${!id ? 'empty' : ''}`}
-        style={boxAt(s.x, s.y, s.z ?? 0, m)}
-      >
-        {id && <ItemArt name={art} className="o-art" title={itemName(id)} />}
-        {target && (
-          <button className="o-slot" onClick={() => pickSlot(s.id)} aria-label={`${s.name} 바꾸기`}>
-            <span>{s.name}</span>
-          </button>
-        )}
-      </div>
-    )
-    // 바닥 러그는 맨 뒤, 선반 위 기념품은 선반 바로 앞에 그린다
-    const key = s.floor ? -1e9 : s.kind === 'display' ? shelfKey + 0.5 : s.x + s.y + m.front
-    layers.push({ key: s.id, y: key, node })
-  }
+  // 그리기 순서: 벽 장식 → 러그 → (앞으로 올수록 나중에) 가구·동료
+  const layers = roomItems(shownLayout, { movable: true, pick: decor ? pick : null, lifted, bad: dragBad, trial: trial?.id })
   for (const m of deskmates(teamOf(progress))) {
     const c = CHARS[m.id]
     const fr = FRIENDS.find((x) => x.id === m.id)!
@@ -426,7 +575,7 @@ export function Office({
       <button
         key={m.id}
         className={`o-mate ${sel === m.id ? 'on' : ''}`}
-        style={boxAt(m.x, m.y, 0, { w: SPR_W, h: SPR_H, ax: SPR_W / 2, ay: SPR_H - 1 })}
+        style={footBox(m.x, m.y, MATE_BOX)}
         onClick={() => openFriend(m.id)}
         disabled={decor}
         aria-label={`${c.name}와 이야기하기`}
@@ -441,6 +590,102 @@ export function Office({
     layers.push({ key: m.id, y: m.x + m.y, node })
   }
   layers.sort((a, b) => a.y - b.y)
+
+  // ── 꾸미기 아래 패널: 고른 물건 조작 또는 보관함 ──
+  const pickPlace = pick ? base[pick] : undefined
+  const pickKind = pick ? kindOf(pick) : null
+  const trialItem = trial && trial.id === pick ? furniture(trial.id) : null
+  const ownedIds = [...FURNITURE.filter((x) => ownsItem(progress, x.id)).map((x) => x.id), ...MEMENTOS.filter((m) => earned.has(m.id)).map((m) => m.id)]
+  const invIds = ownedIds.filter((id) => {
+    const k = kindOf(id)
+    return inv === 'floor' ? k === 'floor' || k === 'rug' : k === inv
+  })
+  const stored = (k: typeof inv) => ownedIds.filter((id) => !layout[id] && (k === 'floor' ? kindOf(id) === 'floor' || kindOf(id) === 'rug' : kindOf(id) === k)).length
+  const HINT: Record<string, string> = {
+    floor: '꾹 누른 채로 끌어서 옮겨요. 다른 가구나 동료와 겹치는 곳에는 놓을 수 없어요.',
+    rug: '꾹 누른 채로 끌어서 옮겨요. 러그는 가구 밑에도 깔 수 있어요.',
+    wall: '꾹 누른 채로 끌어서 왼쪽·오른쪽 벽 어디든 걸어요. 창문 위에는 걸 수 없어요.',
+    small: '꾹 누른 채로 끌어서 책상·선반 위 빈자리에 올려요.',
+  }
+  const decorPanel = (
+    <section className="o-actions o-decor">
+      {pick && pickPlace ? (
+        <div className="o-pickbar">
+          <div className="o-pick-head">
+            <span className="o-pick-art">
+              <ItemArt name={itemArt(pick)} className="o-tile-art" />
+            </span>
+            <div>
+              <b>
+                {itemName(pick)}
+                {trialItem && <em className="o-trial-chip">미리보기</em>}
+              </b>
+              <small>{HINT[pickKind ?? 'floor']}</small>
+            </div>
+          </div>
+          {trialItem ? (
+            <div className="o-btns">
+              <button className="ghost" onClick={cancelTrial}>
+                그만두기
+              </button>
+              <button className="primary" disabled={balance < trialItem.price} onClick={buyTrial}>
+                {balance < trialItem.price ? `${fmt(trialItem.price - balance)}${GOLD} 부족해요` : `${fmt(trialItem.price)}${GOLD}로 사서 배치`}
+              </button>
+            </div>
+          ) : (
+            <div className={`o-btns ${pickKind === 'floor' || pickKind === 'rug' ? 'three' : ''}`}>
+              {(pickKind === 'floor' || pickKind === 'rug') && (
+                <button className="ghost" onClick={() => flipItem(pick)}>
+                  ↔ 돌리기
+                </button>
+              )}
+              <button className="ghost" onClick={() => storeItem(pick)}>
+                🗑 삭제
+              </button>
+              <button className="primary" onClick={() => setPick(null)}>
+                다 옮겼어요
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          <p className="o-decor-help">
+            🛋️ <b>꾸미기 중</b> · 물건을 <b>꾹 누르면</b> 들어 올려져요. 그대로 끌어서 놓고, 짧게 누르면 돌리기·삭제를 할 수 있어요.
+          </p>
+          <div className="o-tabs three">
+            {(
+              [
+                ['floor', '바닥 가구'],
+                ['wall', '벽 장식'],
+                ['small', '소품·기념품'],
+              ] as const
+            ).map(([k, label]) => (
+              <button key={k} className={inv === k ? 'on' : ''} onClick={() => setInv(k)}>
+                {label}
+                {stored(k) > 0 && <i className="o-count">{stored(k)}</i>}
+              </button>
+            ))}
+          </div>
+          <ul className="o-pick">
+            {invIds.map((id) => (
+              <li key={id}>
+                <button className={`o-tile ${layout[id] ? '' : 'stored'}`} onClick={() => (layout[id] ? setPick(id) : takeOut(id))}>
+                  <ItemArt name={itemArt(id)} className="o-tile-art" />
+                  <b>{itemName(id)}</b>
+                  {layout[id] ? <i className="o-tag">배치 중</i> : <i className="o-tag gray">보관 중 · 꺼내기</i>}
+                </button>
+              </li>
+            ))}
+            {invIds.length === 0 && <li className="o-none">{inv === 'small' ? '아직 소품이 없어요.' : '아직 보유한 물건이 없어요. 상점에서 둘러보세요.'}</li>}
+          </ul>
+          <button className="ghost" onClick={() => setShop('furniture')}>
+            🛒 아이템 상점 열기
+          </button>
+        </>
+      )}
+    </section>
+  )
 
   return (
     <div className="office">
@@ -462,6 +707,7 @@ export function Office({
       >
         <div
           className="o-world"
+          ref={worldRef}
           style={
             {
               width: zoom.base.w || '100%',
@@ -473,6 +719,26 @@ export function Office({
           }
         >
           {layers.map((l) => l.node)}
+          {decor && pick && base[pick] && !dragging && !lifted && (() => {
+            const bx = artBox(base, pick, base[pick])
+            const k = kindOf(pick)
+            const isTrial = trial?.id === pick
+            return (
+              <div className="o-float" style={{ left: `${((bx.left + bx.w / 2) / ROOM.W) * 100}%`, top: `${(bx.top / ROOM.H) * 100}%` }}>
+                {(k === 'floor' || k === 'rug') && (
+                  <button onClick={() => flipItem(pick)} aria-label="돌리기">
+                    ↔
+                  </button>
+                )}
+                <button className="del" onClick={() => (isTrial ? cancelTrial() : storeItem(pick))} aria-label={isTrial ? '그만두기' : '삭제'}>
+                  🗑
+                </button>
+                <button onClick={() => setPick(null)} aria-label="선택 끝">
+                  ✓
+                </button>
+              </div>
+            )
+          })()}
         </div>
         <div className="o-zoom">
           <button onClick={zoom.zoomIn} disabled={zs >= ZOOM_MAX - 0.01} aria-label="확대">
@@ -487,16 +753,17 @@ export function Office({
             </button>
           )}
         </div>
-        {!decor && !sel && Math.abs(zs - 1) <= 0.001 && <div className="o-hint">👆 동료를 눌러 이야기해 보세요</div>}
-        {decor && (
-          <div className="o-decor-bar">
-            <span>{dSlot ? `${slot?.name}에 둘 아이템을 고르세요` : '바꿀 자리를 누르세요'}</span>
-            <button className="primary small" onClick={endDecor}>
-              꾸미기 끝
-            </button>
-          </div>
-        )}
+        {!decor && !sel && Math.abs(zs - 1) <= 0.001 && <div className="o-hint">👆 동료를 눌러 이야기해요 · 물건은 꾹 눌러 옮겨요</div>}
       </div>
+
+      {decor && (
+        <div className="o-decor-bar out">
+          <span>{trial ? '구매 전 미리보기 · 끌어서 자리를 정해 보세요' : pick ? `${itemName(pick)} · 꾹 눌러 끌어서 옮겨요` : '물건을 꾹 눌러 옮기거나 아래에서 꺼내요'}</span>
+          <button className="primary small" onClick={endDecor}>
+            꾸미기 끝
+          </button>
+        </div>
+      )}
 
       {!decor && full && (
         <button className="o-dock" onClick={() => setFull(false)} {...swipe}>
@@ -554,16 +821,7 @@ export function Office({
         </section>
       )}
 
-      {decor && !slot && (
-        <section className="o-actions">
-          <p className="o-decor-help">
-            🛋️ <b>꾸미기 중</b> · 장면에서 <b>민트 점선</b> 자리를 눌러 가구를 바꿔요. 선반을 누르면 선반 위 기념품 전시도 고를 수 있어요.
-          </p>
-          <button className="ghost" onClick={() => setShop('furniture')}>
-            🛒 아이템 상점 열기
-          </button>
-        </section>
-      )}
+      {decor && decorPanel}
 
       {teamOpen && (
         <TeamSheet
@@ -785,63 +1043,6 @@ export function Office({
         </>
       )}
 
-      {/* ── 꾸미기: 자리별 아이템 고르기 ── */}
-      {decor && slot && (
-        <div className="o-sheet compact" role="dialog" aria-label={`${slot.name} 아이템`}>
-          <div className="o-sheet-head">
-            <b>{shelfGroup ? '전시 선반' : slot.name}</b>
-            <small>{slot.kind === 'display' ? '받은 기념품을 선반 위에 전시해요' : '보유한 가구 중에서 골라요'}</small>
-          </div>
-          {shelfGroup && (
-            <div className="o-tabs four">
-              {shelfGroup.map((id) => (
-                <button key={id} className={dSlot === id ? 'on' : ''} onClick={() => pickSlot(id)}>
-                  {id === 'shelf' ? '선반' : `전시 ${id.slice(-1)}`}
-                </button>
-              ))}
-            </div>
-          )}
-          <ul className="o-pick">
-            {slot.optional && (
-              <li>
-                <button className={`o-tile ${preview === null ? 'on' : ''}`} onClick={() => setPreview(null)}>
-                  <span className="o-tile-empty">비우기</span>
-                  {placed[slot.id] === null && <i className="o-tag">배치 중</i>}
-                </button>
-              </li>
-            )}
-            {candidates.map((id) => {
-              const here = placed[slot.id] === id
-              const elsewhere = !here && SLOTS.some((s) => s.id !== slot.id && placed[s.id] === id)
-              return (
-                <li key={id}>
-                  <button className={`o-tile ${preview === id ? 'on' : ''}`} onClick={() => setPreview(id)}>
-                    <ItemArt name={itemArt(id)} className="o-tile-art" />
-                    <b>{itemName(id)}</b>
-                    {here && <i className="o-tag">배치 중</i>}
-                    {elsewhere && <i className="o-tag gray">다른 자리 전시 중</i>}
-                  </button>
-                </li>
-              )
-            })}
-            {candidates.length === 0 && <li className="o-none">{slot.kind === 'display' ? '아직 받은 기념품이 없어요. 프로젝트를 완료해 보세요.' : '보유한 가구가 없어요.'}</li>}
-          </ul>
-          {moreInShop && (
-            <button className="o-link" onClick={() => setShop('furniture')}>
-              🛒 상점에서 {slot.name} 더 보기
-            </button>
-          )}
-          <div className="o-btns">
-            <button className="ghost" onClick={() => setDSlot(null)}>
-              다른 자리 고르기
-            </button>
-            <button className="primary" disabled={preview === undefined || preview === placed[slot.id]} onClick={confirmPlace}>
-              배치 완료
-            </button>
-          </div>
-        </div>
-      )}
-
       {/* ── 상점 ── */}
       {shop && (
         <div className="modal o-shop" onClick={() => (setShop(null), setAsk(null), setBought(null))}>
@@ -862,22 +1063,22 @@ export function Office({
               </button>
             </div>
             {shop === 'furniture' &&
-              SLOTS.filter((s) => s.kind === 'furniture').map((s) => (
-                <div key={s.id} className="o-shop-group">
-                  <h4>{s.name}</h4>
+              GROUPS.map((g) => (
+                <div key={g} className="o-shop-group">
+                  <h4>{g}</h4>
                   <ul className="o-pick">
-                    {FURNITURE.filter((x) => x.slot === s.id).map((x) => {
+                    {FURNITURE.filter((x) => x.group === g).map((x) => {
                       const own = ownsItem(progress, x.id)
-                      const on = placed[s.id] === x.id
+                      const on = !!layout[x.id]
                       return (
                         <li key={x.id}>
-                          <button className={`o-tile ${ask?.id === x.id ? 'on' : ''}`} onClick={() => (own ? undefined : setAsk(x))}>
+                          <button className={`o-tile ${ask?.id === x.id ? 'on' : ''}`} onClick={() => (setBought(null), setAsk(x))}>
                             <ItemArt name={x.art} className="o-tile-art" />
                             <b>{x.name}</b>
                             {on ? (
                               <i className="o-tag">배치 중</i>
                             ) : own ? (
-                              <i className="o-tag gray">{x.price === 0 ? '기본' : '보유'}</i>
+                              <i className="o-tag gray">{x.price === 0 ? '기본 · 보관 중' : '보관 중'}</i>
                             ) : (
                               <small className={balance < x.price ? 'poor' : ''}>
                                 {fmt(x.price)}
@@ -903,7 +1104,7 @@ export function Office({
                           <PixelArt name={m.art} className="o-tile-art" />
                           <b>{got ? m.name : '???'}</b>
                           <small>{m.how}</small>
-                          {got && SLOTS.some((s) => placed[s.id] === m.id) && <i className="o-tag">전시 중</i>}
+                          {got && layout[m.id] && <i className="o-tag">전시 중</i>}
                         </div>
                       </li>
                     )
@@ -915,20 +1116,36 @@ export function Office({
               <div className="o-buy">
                 <div>
                   <b>{ask.name}</b>
-                  <small>{ask.desc}</small>
+                  <small>
+                    {ask.desc}
+                    {ask.kind === 'wall' ? ' · 벽에 거는 장식' : ask.kind === 'small' ? ' · 책상·선반 위에 올리는 소품' : ''}
+                  </small>
                 </div>
-                <button className="o-share" disabled={balance < ask.price} onClick={buy}>
-                  {balance < ask.price ? `골드가 ${fmt(ask.price - balance)}${GOLD} 부족해요` : `${fmt(ask.price)}${GOLD}로 구매하기`}
-                </button>
+                {ownsItem(progress, ask.id) ? (
+                  <div className="o-buy-btns one">
+                    <button className="primary" onClick={() => (setShop(null), setAsk(null), startDecor(), layout[ask.id] ? setPick(ask.id) : takeOut(ask.id))}>
+                      {layout[ask.id] ? '사무실에서 옮기기' : '보관함에서 꺼내 놓기'}
+                    </button>
+                  </div>
+                ) : (
+                  <div className="o-buy-btns">
+                    <button className="ghost" onClick={() => tryOn(ask)}>
+                      🪄 미리 놓아 보기
+                    </button>
+                    <button className="o-share" disabled={balance < ask.price} onClick={buy}>
+                      {balance < ask.price ? `${fmt(ask.price - balance)}${GOLD} 부족해요` : `${fmt(ask.price)}${GOLD}로 구매`}
+                    </button>
+                  </div>
+                )}
               </div>
             )}
             {bought && (
               <div className="o-buy done">
                 <div>
                   <b>{bought.name}을(를) 샀어요!</b>
-                  <small>꾸미기에서 언제든 바꿔 둘 수 있어요.</small>
+                  <small>보관함에 넣어 뒀어요. 꾸미기에서 언제든 꺼내 놓을 수 있어요.</small>
                 </div>
-                <button className="primary" onClick={() => (setBought(null), startDecor(bought.slot, bought.id))}>
+                <button className="primary" onClick={() => (setBought(null), setShop(null), startDecor(), takeOut(bought.id))}>
                   바로 배치하기
                 </button>
               </div>
