@@ -74,6 +74,7 @@ export const GROUPS = ['책상', '식물', '커피 코너', '가전·조명', '�
 
 export const FURNITURE: Furniture[] = [
   { id: 'desk_main', group: '책상', kind: 'floor', name: '업무 책상', price: 0, art: 'desk_fixed', desc: '모니터와 의자가 있는 내 자리' },
+  { id: 'xmas_tree', group: '식물', kind: 'floor', name: '크리스마스 트리', price: 350, art: 'xmas_tree', desc: '별과 오너먼트로 꾸민 큰 트리, 선물 상자 포함' },
   { id: 'cactus', group: '식물', kind: 'floor', name: '선인장', price: 90, art: 'cactus', desc: '물을 자주 안 줘도 되는 작은 선인장' },
   { id: 'plant_basic', slot: 'plant', group: '식물', kind: 'floor', name: '기본 화분', price: 0, art: 'plant_basic', desc: '입사 때부터 있던 작은 화분' },
   { id: 'monstera', slot: 'plant', group: '식물', kind: 'floor', name: '몬스테라', price: 150, art: 'monstera', desc: '라탄 바구니에 담긴 큰 잎 식물' },
@@ -82,7 +83,6 @@ export const FURNITURE: Furniture[] = [
 
   { id: 'mini_cactus', group: '책상 소품', kind: 'small', name: '미니 선인장', price: 60, art: 'mini_cactus', desc: '책상 위 초록 한 점' },
   { id: 'book_stack', group: '책상 소품', kind: 'small', name: '책 더미', price: 70, art: 'book_stack', desc: '읽으려고 쌓아 둔 책' },
-  { id: 'rubber_duck', group: '책상 소품', kind: 'small', name: '러버덕', price: 80, art: 'rubber_duck', desc: '말로 설명하다 보면 버그가 보여요' },
   { id: 'desk_fan', group: '책상 소품', kind: 'small', name: '탁상 선풍기', price: 110, art: 'desk_fan', desc: '머리를 식혀 주는 작은 바람' },
   { id: 'lamp_basic', slot: 'desk', group: '책상 소품', kind: 'small', name: '기본 스탠드', price: 0, art: 'lamp_basic', desc: '책상마다 있는 흰색 스탠드' },
   { id: 'lamp_brass', slot: 'desk', group: '책상 소품', kind: 'small', name: '황동 스탠드', price: 120, art: 'lamp_brass', desc: '야근할 때 눈이 편한 따뜻한 불빛' },

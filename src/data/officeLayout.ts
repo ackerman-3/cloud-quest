@@ -56,6 +56,7 @@ const FOOT: [RegExp, Rect][] = [
   [/^fridge$/, [-4, 4, -4, 4]],
   [/^massage_chair$/, [-6, 7, -5, 5]],
   [/^cactus$/, [-3, 3, -3, 3]],
+  [/^xmas_tree$/, [-6, 10, -6, 10]],
   [/^whiteboard$/, [-2, 2, -11, 11]],
   [/^beanbag$/, [-6, 6, -6, 6]],
   [/^arcade$/, [-4, 4, -4, 4]],

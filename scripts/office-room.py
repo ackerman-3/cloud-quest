@@ -210,6 +210,54 @@ def rug_round(name, rings):
     s.save(name, -999)
 
 # ── 2026-12 추가 가구 ──
+def xmas_tree():
+    # 사무실 크리스마스 트리(바닥 가구). 화분은 아이소 상자, 잎은 화면 기준 삼각형 4단
+    import random as _r
+    rnd = _r.Random(3)
+    s = Spr(170); d = s.d
+    s.box(-3, -3, 0, 6, 6, 6, '#c63d36', top='#8a5d33', right='#a32f2a')
+    s.lface(-3, 3, 4, 6, 1, '#f2d27a'); s.rface(3, -3, 4, 6, 1, '#f2d27a')
+    cx, cy = s.p(0, 0, 6)
+    d.rectangle([cx - 1, cy - 6, cx + 1, cy], fill=hexc('#6b4423'))
+    tiers = [(cy - 5, 25, 22), (cy - 20, 20, 19), (cy - 34, 14, 17), (cy - 46, 8, 13)]
+    pts = []
+    for bot, half, hgt in tiers:
+        d.polygon([(cx - half, bot), (cx + half, bot), (cx, bot - hgt)], fill=hexc('#2e8a4a'), outline=OUTLINE)
+        d.polygon([(cx - half + 3, bot - 1), (cx - 1, bot - 1), (cx - 1, bot - hgt + 4)], fill=hexc('#4fb06a'))
+        d.polygon([(cx + 2, bot - 1), (cx + half - 3, bot - 1), (cx + 2, bot - hgt + 5)], fill=hexc('#1f6b3a'))
+        for y in range(bot - hgt + 4, bot - 1):
+            w = int(half * (y - (bot - hgt)) / hgt) - 2
+            for x in range(-w, w + 1):
+                pts.append((cx + x, y))
+    # 가랜드
+    for bot, half, hgt in tiers[:3]:
+        for x in range(-half + 4, half - 3):
+            y = bot - int(hgt * 0.4) + int(x * 0.35)
+            d.point((cx + x, y), fill=hexc('#f5c84c' if x % 2 else '#ffe28a'))
+    # 오너먼트·꼬마전구
+    used = []
+    rnd.shuffle(pts)
+    cols = ['#e5484d', '#3b82f6', '#f5c84c', '#ffffff', '#c084fc']
+    for (x, y) in pts:
+        if len(used) >= 16: break
+        if any(abs(x - a) < 4 and abs(y - b) < 4 for a, b in used): continue
+        used.append((x, y)); c = cols[len(used) % 5]
+        d.rectangle([x, y, x + 1, y + 1], fill=hexc(c)); d.point((x, y), fill=hexc('#ffffff'))
+    for (x, y) in pts[200:230]:
+        if any(abs(x - a) < 2 and abs(y - b) < 2 for a, b in used): continue
+        d.point((x, y), fill=hexc(rnd.choice(['#fff3b0', '#ffd166', '#ff8fa3', '#9be7ff'])))
+    # 별
+    top = cy - 60
+    for (x, y) in ((0, 0), (0, 1), (-1, 2), (0, 2), (1, 2), (-3, 3), (-2, 3), (-1, 3), (0, 3), (1, 3), (2, 3), (3, 3), (-1, 4), (0, 4), (1, 4), (-2, 5), (2, 5)):
+        d.point((cx + x, top + y), fill=hexc('#ffe066'))
+    d.point((cx, top + 3), fill=hexc('#fff6c2'))
+    # 선물 상자(트리 앞)
+    s.box(4, 0, 0, 5, 5, 5, '#3b82f6', top='#8fb4ff', right='#2c5fbf'); s.lface(4, 5, 0, 5, 5, '#3b82f6')
+    s.lface(6, 5, 0, 1, 5, '#f5c84c'); s.rface(9, 2, 0, 1, 5, '#f5c84c'); s.box(6, 2, 5, 1, 1, 1, '#f5c84c')
+    s.box(-1, 5, 0, 4, 4, 4, '#e5484d', top='#ff8a8f', right='#a32f2a')
+    s.lface(0.5, 9, 0, 1, 4, '#ffffff'); s.rface(3, 6.5, 0, 1, 4, '#ffffff')
+    s.save('xmas_tree', 8)
+
 def sofa():
     s = Spr(140)
     s.box(-5, -13, 0, 10, 26, 2, '#1f3358')                       # 받침
@@ -436,6 +484,15 @@ def wall_art():
     # 책상 소품(앞모습, 기준점 = 아래 가운데)
     f = Front(9, 8); f.r(2, 1, 6, 4, '#f5c84c'); f.r(1, 3, 7, 7, '#f5c84c'); f.px(6, 2, '#2b3550'); f.r(7, 2, 8, 3, '#f5a03a'); f.r(1, 7, 7, 7, '#c9921f')
     f.save('rubber_duck')
+    # 미니 트리(러버덕 대신, 2026-12)
+    f = Front(11, 15)
+    f.px(5, 0, '#ffe066'); f.r(4, 1, 6, 1, '#ffe066'); f.px(5, 2, '#ffe066')
+    for (y, w) in ((3, 1), (4, 2), (5, 3), (6, 2), (7, 3), (8, 4), (9, 5)):
+        f.r(5 - w, y, 5 + w, y, '#2e8a4a'); f.px(5 - w, y, '#1f6b3a'); f.px(5 + w, y, '#1f6b3a')
+    for (x, y, c) in ((4, 4, '#e5484d'), (6, 6, '#3b82f6'), (3, 7, '#f5c84c'), (7, 8, '#e5484d'), (5, 9, '#ffffff'), (2, 9, '#c084fc')):
+        f.px(x, y, c)
+    f.r(4, 10, 6, 10, '#6b4423'); f.r(3, 11, 7, 14, '#c63d36'); f.r(3, 12, 7, 12, '#f2d27a'); f.r(3, 14, 7, 14, '#a32f2a')
+    f.save('mini_tree')
     f = Front(10, 13); f.d.ellipse([0, 0, 9, 8], fill=hexc('#c9dcff'), outline=hexc(O)); f.d.line([(4, 1), (4, 7)], fill=hexc('#8fb4ff')); f.d.line([(1, 4), (8, 4)], fill=hexc('#8fb4ff'))
     f.r(4, 8, 5, 11, '#8f99aa'); f.r(1, 11, 8, 12, '#2b3550')
     f.save('desk_fan')
@@ -452,7 +509,7 @@ def build():
     rug('rug_navy', '#2c4775', '#8fb4ff', 'line'); rug('rug_mint', '#3fc8a9', '#21907c', 'stripe'); rug('rug_check', '#8fb4ff', '#3b6fd8', 'check')
     rug('rug_lavender', '#b7aef0', '#8f7fe0', 'diamond')
     rug_round('rug_round', [(20, '#21907c'), (18, '#a8eedd'), (13, '#3fc8a9'), (8, '#e6faf4')])
-    sofa(); cafe_table(); floor_lamp(); server_rack(); vending(); bookcase(); fridge(); massage_chair(); cactus()
+    xmas_tree(); sofa(); cafe_table(); floor_lamp(); server_rack(); vending(); bookcase(); fridge(); massage_chair(); cactus()
     for n, k in (('shelf_basic', 'basic'), ('shelf_wood', 'wood'), ('shelf_glass', 'glass')): shelf(n, k)
     whiteboard(); beanbag(); arcade()
     # 화분 잎은 기존 앞모습 그림 재사용

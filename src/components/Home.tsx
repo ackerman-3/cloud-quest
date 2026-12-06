@@ -13,7 +13,12 @@ import { FRIENDS, GOLD } from '../data/rewards'
 import { PixelArt } from './Office'
 import { AnimalAvatar } from './AnimalAvatar'
 import { ProfileEditor } from './ProfileEditor'
-import loungeImg from '../assets/lounge.webp'
+import loungeBase from '../assets/lounge.webp'
+import loungeXmas from '../assets/lounge-xmas.webp'
+import { SEASON } from '../data/season'
+
+/** 계절에 맞는 라운지 그림(원본은 lounge.webp 그대로) */
+const loungeImg = SEASON === 'christmas' ? loungeXmas : loungeBase
 import { memento } from '../data/office'
 
 const PAGE_SIZE = 5
@@ -344,6 +349,7 @@ export function Home({
       <section className="lobby">
         <div className="lobby-scene">
           <img src={loungeImg} alt="" className="lobby-bg" />
+          {SEASON === 'christmas' && <div className="lobby-snow" aria-hidden="true" />}
           <div className="lobby-shortcuts">
             <div className="lobby-goal" aria-label={`오늘의 목표 프로젝트 ${Math.min(tCount, goal)}/${goal}건`}>
               <span>오늘의 목표</span>

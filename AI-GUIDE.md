@@ -286,3 +286,4 @@ scripts/check-answers.ts  정답 자동 점검
 - 2026-12-06 추가: 동료도 꾹 눌러 옮길 수 있음(배치에 'mate:<동료id>' 키로 저장, 옮긴 적 없으면 DESK_SEATS 기본 자리). 동료는 돌리기만 되고 삭제는 없음. 짧게 누르면 예전처럼 대화 패널.
 - 러그 크기 24×28 → 36×44. 상품 20종 추가(선인장, 스탠드 조명, 미니 냉장고, 음료 자판기, 서버 랙, 키 큰 책장, 카페 테이블, 2인 소파, 안마의자, 라벤더·원형 러그, 벽 달력, 세계 지도, 모니터링 대시보드, 미니 선인장, 책 더미, 러버덕, 탁상 선풍기). 새 가구의 바닥 크기는 officeLayout.ts FOOT.
 - 2026-12-06 추가: 업무 책상도 옮기기·돌리기·삭제(보관함) 가능(물건 id desk_main). 예전 'desk' 호스트 기록은 desk_main으로 바꿔 읽는다. Progress.layoutVer가 2 미만인 배치에 책상이 없으면 예전 자리(8,38)에 넣고, 2부터는 없으면 보관한 것으로 본다(setPlacement가 2로 저장). 키 큰 책장·미니 냉장고 위에도 소품을 올릴 수 있다.
+- 2026-12-06 크리스마스: src/data/season.ts의 SEASON='christmas'면 홈 라운지가 assets/lounge-xmas.webp(scripts/xmas-lounge.py가 원본 위에 트리·선물·전구·리스·창밖 눈을 덧그림) + CSS 눈(.lobby-snow). 원본 lounge.webp는 그대로이며 SEASON='none'으로 바꾸면 원래대로. 책상 소품 러버덕은 상품에서 뺐고, 대신 바닥 가구 '크리스마스 트리'(xmas_tree, 식물 묶음, 350G)를 넣음(mini_tree·rubber_duck 그림은 남아 있지만 쓰지 않음).

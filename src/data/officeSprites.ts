@@ -79,6 +79,13 @@ export const SPRITES: Record<string, { w: number; h: number; ax: number; ay: num
   "ay": 8,
   "front": 0
  },
+ "mini_tree": {
+  "w": 11,
+  "h": 15,
+  "ax": 5.5,
+  "ay": 15,
+  "front": 0
+ },
  "desk_fan": {
   "w": 10,
   "h": 13,
@@ -190,6 +197,13 @@ export const SPRITES: Record<string, { w: number; h: number; ax: number; ay: num
   "ax": 57,
   "ay": 29,
   "front": -999
+ },
+ "xmas_tree": {
+  "w": 51,
+  "h": 81,
+  "ax": 25,
+  "ay": 66,
+  "front": 8
  },
  "sofa": {
   "w": 73,

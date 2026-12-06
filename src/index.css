@@ -3196,3 +3196,31 @@ body::before { content: ''; position: fixed; z-index: 1000; top: 0; left: 0; rig
 .o-shop-head h3 { flex: 1; }
 .o-shop-close { width: 36px; height: 36px; min-height: 0; padding: 0; border: none; border-radius: 50%; background: #eef1f6; color: #13213c; font-size: 16px; font-weight: 800; flex-shrink: 0; }
 .o-shop-close:active { background: #dfe5ef; }
+
+/* 계절 꾸미기(data/season.ts): 크리스마스 눈 */
+.lobby-snow {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background-image:
+    radial-gradient(2.5px 2.5px at 20px 30px, #fff 50%, transparent 52%),
+    radial-gradient(2px 2px at 80px 90px, #ffffffd9 50%, transparent 52%),
+    radial-gradient(3px 3px at 140px 50px, #fff 50%, transparent 52%),
+    radial-gradient(2px 2px at 190px 130px, #ffffffcc 50%, transparent 52%),
+    radial-gradient(2.5px 2.5px at 50px 160px, #ffffffe6 50%, transparent 52%),
+    radial-gradient(2px 2px at 115px 190px, #fff 50%, transparent 52%);
+  background-size: 220px 220px;
+  animation: lobby-snow-fall 14s linear infinite;
+  opacity: 0.85;
+}
+.lobby-snow::after {
+  content: ''; position: absolute; inset: 0;
+  background-image:
+    radial-gradient(1.8px 1.8px at 40px 60px, #ffffffcc 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 120px 20px, #ffffffb3 50%, transparent 52%),
+    radial-gradient(1.8px 1.8px at 160px 140px, #ffffffcc 50%, transparent 52%),
+    radial-gradient(1.5px 1.5px at 70px 120px, #ffffffb3 50%, transparent 52%);
+  background-size: 180px 180px;
+  animation: lobby-snow-fall2 22s linear infinite;
+}
+@keyframes lobby-snow-fall { from { background-position: 0 0; } to { background-position: 40px 220px; } }
+@keyframes lobby-snow-fall2 { from { background-position: 0 0; } to { background-position: -30px 180px; } }
+@media (prefers-reduced-motion: reduce) { .lobby-snow, .lobby-snow::after { animation: none; } }
