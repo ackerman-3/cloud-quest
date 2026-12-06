@@ -1962,7 +1962,7 @@ details summary {
   border-top: 1px solid #e3e7ee;
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
 }
-.bottom-nav button {
+.bottom-nav > button {
   position: relative;
   display: grid;
   justify-items: center;
@@ -1982,10 +1982,10 @@ details summary {
   opacity: 0.6;
   transition: transform 0.15s;
 }
-.bottom-nav button.on {
+.bottom-nav > button.on {
   color: var(--navy);
 }
-.bottom-nav button.on .bn-icon {
+.bottom-nav > button.on .bn-icon {
   filter: none;
   opacity: 1;
   transform: translateY(-1px) scale(1.08);
@@ -2677,8 +2677,8 @@ details summary {
 .cal-d.today { outline: 2px solid #13213c; outline-offset: -2px; }
 .h-gold { background: #fff6d6; border: 1px solid #f0d27a; border-radius: 99px; padding: 1px 7px; color: #8a5f0e !important; }
 /* 하단 메뉴: 선택한 메뉴 강조 */
-.bottom-nav button.on .bn-icon { transform: translateY(-1px) scale(1.12); }
-.bottom-nav button.on::after { content: ''; position: absolute; bottom: 0; left: 30%; right: 30%; height: 3px; border-radius: 3px; background: #2f6bff; }
+.bottom-nav > button.on .bn-icon { transform: translateY(-1px) scale(1.12); }
+.bottom-nav > button.on::after { content: ''; position: absolute; bottom: 0; left: 30%; right: 30%; height: 3px; border-radius: 3px; background: #2f6bff; }
 .h-gold { padding: 0 6px; white-space: nowrap; }
 
 /* 홈: 승급 보상 */
@@ -2785,11 +2785,11 @@ button.linkish { border: 0; background: none; padding: 0; min-height: 0; color: 
 #rank-rewards { scroll-margin-top: 72px; }
 
 /* 하단 메뉴: 가운데 홈 강조 */
-.bottom-nav button.bn-center { overflow: visible; }
-.bottom-nav button.bn-center .bn-icon { width: 54px; height: 54px; margin-top: -24px; display: grid; place-items: center; border-radius: 50%; background: #ffd84d; border: 3px solid #16233f; box-shadow: 0 4px 0 #16233f; font-size: 26px; filter: none; opacity: 1; }
-.bottom-nav button.bn-center.on .bn-icon { transform: translateY(-2px); }
-.bottom-nav button.bn-center.on::after { display: none; }
-.bottom-nav button.bn-center:not(.on) .bn-icon { background: #fff2bf; }
+.bottom-nav > button.bn-center { overflow: visible; }
+.bottom-nav > button.bn-center .bn-icon { width: 54px; height: 54px; margin-top: -24px; display: grid; place-items: center; border-radius: 50%; background: #ffd84d; border: 3px solid #16233f; box-shadow: 0 4px 0 #16233f; font-size: 26px; filter: none; opacity: 1; }
+.bottom-nav > button.bn-center.on .bn-icon { transform: translateY(-2px); }
+.bottom-nav > button.bn-center.on::after { display: none; }
+.bottom-nav > button.bn-center:not(.on) .bn-icon { background: #fff2bf; }
 
 /* 홈 라운지 + 의뢰 카드 */
 .lobby { margin: -12px -12px 0; display: grid; }
@@ -3040,7 +3040,7 @@ html.home-dark body { background: var(--bg); }
 /* 픽셀 포인트 폰트를 쓰는 곳: 짧은 제목·숫자·버튼(긴 글은 Pretendard 그대로) */
 .card h2, .hud-who b, .hud-chip, .lobby-goal b, .lobby-rank b, .mission h2, .mission-kicker, .play-btn, .q-count,
 .rk-head b, .rk-intro h1, .rk-tabs button, .rk-seat-score, .rk-score, .rk-rank, .rk-crown b, .rk-board-head b, .rk-mebar .rk-who b,
-.office-head h1, .bottom-nav button > span:last-child {
+.office-head h1, .bottom-nav > button > span:last-child {
   font-family: var(--font-pixel);
   font-weight: 700;
   letter-spacing: 0;
@@ -3176,3 +3176,15 @@ body::before { content: ''; position: fixed; z-index: 1000; top: 0; left: 0; rig
 .o-mate.lifted .o-sprite { translate: 0 -3px; filter: drop-shadow(0 4px 0 rgba(20, 30, 50, 0.25)) drop-shadow(0 0 2px #3fc8a9); }
 .o-mate.lifted.bad .o-sprite { filter: drop-shadow(0 4px 0 rgba(20, 30, 50, 0.25)) drop-shadow(0 0 2px #e25b52); }
 .o-pick-spr { height: 48px; width: auto; }
+
+/* 새 기능 공지: 아래 메뉴 '사무실'(4번째 칸, 가운데 70%)을 가리키는 말풍선 */
+.bn-notice {
+  position: absolute; bottom: calc(100% + 10px); left: 70%; transform: translateX(-78%); z-index: 2;
+  display: flex; align-items: stretch; width: max-content; max-width: min(260px, calc(100vw - 24px));
+  border-radius: 14px; background: #fffdf6; box-shadow: 0 6px 18px #1a243a33;
+  animation: bn-notice-in 0.35s ease-out, bn-notice-bob 2.4s ease-in-out 0.35s infinite;
+}
+@keyframes bn-notice-in { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
+.bn-notice::after { content: ''; position: absolute; bottom: -6px; left: 78%; width: 12px; height: 12px; margin-left: -6px; border-radius: 2px; background: #fffdf6; transform: rotate(45deg); }
+@keyframes bn-notice-bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -3px; } }
+@media (prefers-reduced-motion: reduce) { .bn-notice { animation: none; } }

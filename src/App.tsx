@@ -13,6 +13,7 @@ import { PROJECTS, LEVELS } from './data/projects'
 import { titleName } from './data/ranking'
 import { CHARS } from './data/characters'
 import { STUDY_URL } from './data/links'
+import { KEY_PREFIX } from './env'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
 import { clearPushParam, openedFromPush } from './messagePush'
 import { callMessageRpc, demoMode, initCloud, MESSAGE_READ_EVENT, noteLocalChange, syncNow, useCloud, watchDirectMessages } from './cloud'
@@ -104,6 +105,24 @@ export default function App() {
     return () => navigator.serviceWorker.removeEventListener('message', onMsg)
   }, [])
   const [notice, setNotice] = useState<string | null>(null)
+  // 새 기능 공지(사무실 꾸미기 개편): 아래 메뉴 '사무실' 위에 말풍선으로 띄운다. 닫거나 누르면 이 기기에서는 다시 안 보임
+  // 공지 내용을 바꿀 때는 키도 바꿔서, 예전 공지를 닫은 사람에게도 보이게 한다
+  const NOTICE_KEY = KEY_PREFIX + 'cloud-quest-notice-office-2026-12'
+  const [newsOpen, setNewsOpen] = useState(() => {
+    try {
+      return localStorage.getItem(NOTICE_KEY) !== '1'
+    } catch {
+      return true
+    }
+  })
+  const closeNotice = () => {
+    setNewsOpen(false)
+    try {
+      localStorage.setItem(NOTICE_KEY, '1')
+    } catch {
+      /* noop */
+    }
+  }
   const [tab, setTab] = useState<Tab>('home')
   const [officeFriend, setOfficeFriend] = useState<string | undefined>()
   const goTab = (t: Tab) => {
@@ -437,6 +456,25 @@ export default function App() {
         />
       )}
       <nav className="bottom-nav">
+        {newsOpen && tab !== 'office' && (
+          <div className="bn-notice" role="status">
+            <button
+              type="button"
+              className="lobby-notice-body"
+              onClick={() => {
+                closeNotice()
+                goTab('office')
+              }}
+            >
+              <em>NEW</em>
+              <b>사무실 꾸미기가 새로워졌어요!</b>
+              <small>가구와 동료를 꾹 눌러 옮겨 보세요</small>
+            </button>
+            <button type="button" className="lobby-notice-close" onClick={closeNotice} aria-label="공지 닫기">
+              ✕
+            </button>
+          </div>
+        )}
         {(
           [
             ['projects', '📋', '프로젝트'],
