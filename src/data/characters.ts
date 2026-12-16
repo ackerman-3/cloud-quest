@@ -8,24 +8,24 @@ export interface CharCfg extends Look {
 const S = { a: '#f7d7bd', b: '#efc19d', c: '#d6a07a', d: '#b07a55' }
 
 export const CHARS: Record<string, CharCfg> = {
-  boan: { name: '차보안', role: '클라우드사업팀 팀장', skin: '#f5d8c3', hair: '#392d2c', hairStyle: 'bob', eye: '#655653', top: '#f4eee3', jacket: '#384c65', bottom: '#333b48', shoes: '#292a31', small: true, watch: '#a89774', pose: 'folder' },
-  server: { name: '한서버', role: '클라우드 아키텍트(선배)', skin: S.b, hair: '#302c2a', hairStyle: 'swept', eye: '#665b52', top: '#d6e7f1', jacket: '#8b9396', bottom: '#404b59', shoes: '#4d4139', shirt: true, small: true, glasses: '#6f777c', softGlasses: true, pose: 'marker' },
-  coding: { name: '이코딩', role: '입사 동기', skin: '#f7ddca', hair: '#80563e', hairStyle: 'pony', eye: '#75604e', top: '#a9c6ac', bottom: '#46505a', shoes: '#eee8dc', small: true, badge: '#ddd3ae', pose: 'hip' },
-  lead: { name: '케이', role: '클라우드사업팀 팀장', skin: '#f8e0d0', hair: '#2a2326', hairStyle: 'shag', eye: '#55505a', top: '#b9d8f2', bottom: '#30343f', shoes: '#1d1d22', sharp: true, roundFace: true, small: true, shirt: true, pose: 'hip' },
-  senior: { name: '변의주', role: '클라우드 아키텍트(선배)', skin: S.b, hair: '#5b3a28', hairStyle: 'side', eye: '#24232a', top: '#cfe0f2', jacket: '#7d8794', bottom: '#3c4352', shoes: '#4a3428', sharp: true, roundFace: true, small: true, pose: 'folder' },
-  peer: { name: '니콜라스', role: '입사 동기', skin: '#fbe5d8', hair: '#f0a3bd', hairStyle: 'shag', eye: '#5b4e52', top: '#ececee', jacket: '#1f2026', bottom: '#26272d', shoes: '#18181c', earring: true, chain: true, print: true, sharp: true, roundFace: true, small: true, pose: 'hip' },
+  boan: { name: '차보안', role: '클라우드사업팀 팀장', skin: '#f5d8c3', hair: '#392d2c', hairStyle: 'bob', eye: '#655653', top: '#f4eee3', jacket: '#384c65', bottom: '#333b48', shoes: '#292a31', small: true, watch: '#a89774' },
+  server: { name: '한서버', role: '클라우드 아키텍트(선배)', skin: S.b, hair: '#302c2a', hairStyle: 'swept', eye: '#665b52', top: '#d6e7f1', jacket: '#8b9396', bottom: '#404b59', shoes: '#4d4139', shirt: true, small: true, glasses: '#6f777c', softGlasses: true },
+  coding: { name: '이코딩', role: '입사 동기', skin: '#f7ddca', hair: '#80563e', hairStyle: 'pony', eye: '#75604e', top: '#a9c6ac', bottom: '#46505a', shoes: '#eee8dc', small: true, badge: '#ddd3ae' },
+  lead: { name: '케이', role: '클라우드사업팀 팀장', skin: '#f8e0d0', hair: '#2a2326', hairStyle: 'shag', eye: '#55505a', top: '#b9d8f2', bottom: '#30343f', shoes: '#1d1d22', sharp: true, roundFace: true, small: true, shirt: true },
+  senior: { name: '변의주', role: '클라우드 아키텍트(선배)', skin: S.b, hair: '#5b3a28', hairStyle: 'side', eye: '#24232a', top: '#cfe0f2', jacket: '#7d8794', bottom: '#3c4352', shoes: '#4a3428', sharp: true, roundFace: true, small: true },
+  peer: { name: '니콜라스', role: '입사 동기', skin: '#fbe5d8', hair: '#f0a3bd', hairStyle: 'shag', eye: '#5b4e52', top: '#ececee', jacket: '#1f2026', bottom: '#26272d', shoes: '#18181c', earring: true, chain: true, print: true, sharp: true, roundFace: true, small: true },
   // 팀장 자리 교체 인물
   bahee: { name: '리바희', role: '클라우드사업팀 팀장', skin: '#f8e8de', hair: '#17151a', hairStyle: 'curtain', eye: '#4a3028', top: '#8796ab', shirt: true, rolled: true, watch: '#141416', mug: '#26272c', bottom: '#2b2e36', shoes: '#1c1c20', sharp: true, roundFace: true, small: true },
   // 팀장 자리 교체 인물: 제이크(밝고 다정한 골든리트리버형, 승부에선 진지함)
-  jake: { name: '제이크', role: '클라우드사업팀 팀장', skin: '#f7e1d3', hair: '#17161b', hairStyle: 'parted', eye: '#4b3a34', top: '#cbb595', jacket: '#54392e', bottom: '#a9bccf', belt: '#1e1f24', shoes: '#ece9e4', sharp: true, roundFace: true, small: true, pose: 'hip' },
+  jake: { name: '제이크', role: '클라우드사업팀 팀장', skin: '#f7e1d3', hair: '#17161b', hairStyle: 'parted', eye: '#4b3a34', top: '#cbb595', jacket: '#54392e', bottom: '#a9bccf', belt: '#1e1f24', shoes: '#ece9e4', sharp: true, roundFace: true, small: true },
   // 선배 자리 교체 인물
-  jiae: { name: '한지애', role: '연구개발 리더(선배)', skin: '#f4d8c2', hair: '#5a2e22', hairStyle: 'lowpony', eye: '#b06a22', top: '#f3ead8', jacket: '#1f5c5a', bottom: '#3a3f4a', shoes: '#4a3428', glasses: '#7d8248', softGlasses: true, smirk: true, small: true, pose: 'marker' },
+  jiae: { name: '한지애', role: '연구개발 리더(선배)', skin: '#f4d8c2', hair: '#5a2e22', hairStyle: 'lowpony', eye: '#b06a22', top: '#f3ead8', jacket: '#1f5c5a', bottom: '#3a3f4a', shoes: '#4a3428', glasses: '#7d8248', softGlasses: true, smirk: true, small: true },
   // 선배 자리 교체 인물: 양정원(나보다 어린 선배, 평소엔 장난·애교, 업무에선 냉철)
-  jungwon: { name: '양정원', role: '클라우드 아키텍트(선배)', skin: '#f8e3d6', hair: '#1d1a20', hairStyle: 'center', eye: '#4e3326', top: '#f6f7f9', vneck: '#262a45', bottom: '#2a2d40', shoes: '#e9e6e0', sharp: true, roundFace: true, small: true, pose: 'folder' },
+  jungwon: { name: '양정원', role: '클라우드 아키텍트(선배)', skin: '#f8e3d6', hair: '#1d1a20', hairStyle: 'center', eye: '#4e3326', top: '#f6f7f9', vneck: '#262a45', bottom: '#2a2d40', shoes: '#e9e6e0', sharp: true, roundFace: true, small: true },
   // 동기 자리 교체 인물
-  yeager: { name: '이예거', role: '입사 동기', skin: '#f2d2b8', hair: '#4a2c20', hairStyle: 'messy', eye: '#1f7f7a', top: '#f3ede0', jacket: '#c0603e', rolled: true, watch: '#141416', bottom: '#3a3c42', shoes: '#26262a', sharp: true, roundFace: true, small: true, pose: 'hip' },
+  yeager: { name: '이예거', role: '입사 동기', skin: '#f2d2b8', hair: '#4a2c20', hairStyle: 'messy', eye: '#1f7f7a', top: '#f3ede0', jacket: '#c0603e', rolled: true, watch: '#141416', bottom: '#3a3c42', shoes: '#26262a', sharp: true, roundFace: true, small: true },
   // 동기 자리 교체 인물: 김선우(밝고 리액션 큰 햇살형, 연습할 땐 진지함)
-  sunwoo: { name: '김선우', role: '입사 동기', skin: '#f9e6da', hair: '#8a6248', hairStyle: 'shag', eye: '#4e3628', top: '#f7f6fa', bottom: '#4b5263', shoes: '#f0efec', blush: true, sharp: true, roundFace: true, small: true, pose: 'marker' },
+  sunwoo: { name: '김선우', role: '입사 동기', skin: '#f9e6da', hair: '#8a6248', hairStyle: 'shag', eye: '#4e3628', top: '#f7f6fa', bottom: '#4b5263', shoes: '#f0efec', blush: true, sharp: true, roundFace: true, small: true },
   flower: { name: '김봄', role: '플로라 꽃방 대표', skin: S.a, hair: '#b0552e', hairStyle: 'long', eye: '#7a5b3a', top: '#f6eedf', jacket: '#7aa56d', bottom: '#5b5e66', shoes: '#6a4a35', blush: true },
   publisher: { name: '남궁준', role: '한빛나래출판 마케팅팀장', skin: S.b, hair: '#9a9ca2', hairStyle: 'side', eye: '#4c5566', top: '#f2efe6', jacket: '#7b5a3e', tie: '#a63c3c', bottom: '#3f3a35', shoes: '#2d2522', glasses: '#6b4a2a' },
   fashion: { name: '윤다은', role: '무드웨어 CTO', skin: S.a, hair: '#1f1d26', hairStyle: 'short-f', eye: '#3e3a4a', top: '#2c2c35', jacket: '#d9d4cc', bottom: '#2c2c35', shoes: '#f0f0f0', earring: true },
@@ -39,23 +39,24 @@ export const CHARS: Record<string, CharCfg> = {
   edu: { name: '문재현', role: '런업에듀 인프라 리드', skin: S.b, hair: '#3a2620', hairStyle: 'swept', eye: '#5a3e2e', top: '#f4f1ea', jacket: '#b8643a', bottom: '#2f3540', shoes: '#3c2b20', sharp: true },
 }
 
-// 작은 프로젝트 목록에서도 구분되도록 머리 윤곽, 상의, 손에 든 소품을 달리한다.
-const look = (from: string, name: string, role: string, o: Partial<CharCfg>): CharCfg => ({ ...CHARS[from], ...o, name, role })
+// 추가 프로젝트 고객: 기존 외형을 재사용하고 이름·역할만 다르게
+const reuse = (from: string, name: string, role: string): CharCfg => ({ ...CHARS[from], name, role })
 Object.assign(CHARS, {
-  cafe: look('flower', '정하린', '카페 하린 사장', { hairStyle: 'lowpony', hair: '#884630', jacket: '#97593c', top: '#fff1d3', mug: '#9de2cb' }),
-  photo: look('survey', '송태오', '스냅로그 개발자', { hairStyle: 'messy', hair: '#b37a41', jacket: '#405992', pose: 'camera' }),
-  gym: look('settle', '권도형', '핏앤런 운영팀장', { hairStyle: 'twoblock', top: '#22585c', tie: undefined, badge: '#e4b951', rolled: true, watch: '#253345', pose: 'hip', shoes: '#ebf4f2' }),
-  shop2: look('ticket', '김나연', '데일리박스 백엔드 리드', { hairStyle: 'braid', hair: '#683438', jacket: '#8e535c', badge: undefined, glasses: '#825864', softGlasses: true, pose: 'folder' }),
-  game: look('edu', '류현승', '픽셀아레나 데이터 엔지니어', { hairStyle: 'center', jacket: '#695395', top: '#e8e6ff', hoodie: true, headset: true, pose: 'hip' }),
+  cafe: reuse('flower', '정하린', '카페 하린 사장'),
+  photo: reuse('survey', '송태오', '스냅로그 개발자'),
+  gym: reuse('settle', '권도형', '핏앤런 운영팀장'),
+  shop2: reuse('ticket', '김나연', '데일리박스 백엔드 리드'),
+  game: reuse('edu', '류현승', '픽셀아레나 데이터 엔지니어'),
   media: { name: '오지수', role: '웹진 플랫 편집 플랫폼 담당', skin: S.a, hair: '#7a4a32', hairStyle: 'pony', eye: '#4a3a30', top: '#ffffff', jacket: '#9db7d8', bottom: '#4a5468', skirt: true, legs: '#e9cbb7', shoes: '#2b2b2b', glasses: '#a07a5a', lips: '#c4687a', blush: true, small: true },
-  app: look('fashion', '양서윤', '헬시핏 앱 PM', { hairStyle: 'pony', jacket: '#498d87', top: '#f2f4e5', hoodie: true, watch: '#37465c', pose: 'hip' }),
-  insure: look('publisher', '박종석', '한결손해보험 IT기획 부장', { hairStyle: 'slick', hair: '#555962', jacket: '#354364', tie: '#d4984e', glasses: '#47546a', softGlasses: true, pose: 'folder' }),
-  group: look('city', '서진혁', '그린에너지그룹 클라우드 CoE 리드', { hairStyle: 'parted', hair: '#4c3f35', jacket: '#477660', badge: undefined, tie: '#364967', pose: 'marker' }),
-  delivery: look('commerce', '장민재', '빠른식탁 플랫폼 CTO', { hairStyle: 'buzz', jacket: '#ad4e37', hoodie: true, top: '#ffe8cc', mug: '#fff4d0' }),
+  app: reuse('fashion', '양서윤', '헬시핏 앱 PM'),
+  insure: reuse('publisher', '박종석', '한결손해보험 IT기획 부장'),
+  group: reuse('city', '서진혁', '그린에너지그룹 클라우드 CoE 리드'),
+  delivery: reuse('commerce', '장민재', '빠른식탁 플랫폼 CTO'),
 })
 
 
 // SAA 확장 프로젝트 고객 (기존 외형에 머리색·옷색을 바꿔 구분)
+const look = (from: string, name: string, role: string, o: Partial<CharCfg>): CharCfg => ({ ...CHARS[from], ...o, name, role })
 Object.assign(CHARS, {
   estate: look('settle', '황보석', '집값노트 서비스개발팀장', { hair: '#4a3b30', top: '#f3efe4', tie: '#6b8e4e', badge: '#6b8e4e' }),
   scooter: look('survey', '윤채원', '씽씽킥 데이터 플랫폼 리드', { hair: '#2e2a33', jacket: '#2f9e8f', top: '#ffffff' }),

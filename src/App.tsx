@@ -7,7 +7,7 @@ import { CharsContext } from './components/chars'
 import { Study } from './components/Study'
 import { Ranking } from './components/Ranking'
 import { InquiryBoard } from './components/InquiryBoard'
-import { castProject, type SeatId } from './data/cast'
+import { castProject } from './data/cast'
 import { ATTEND_GOLD, GOLD, PRACTICE_RATE } from './data/rewards'
 import { PROJECTS, LEVELS } from './data/projects'
 import { titleName } from './data/ranking'
@@ -103,7 +103,7 @@ export default function App() {
     return () => navigator.serviceWorker.removeEventListener('message', onMsg)
   }, [])
   const [notice, setNotice] = useState<string | null>(null)
-  // 새 기능 공지는 홈 할 일 아래에 표시한다.
+  // 새 기능 공지(사무실 꾸미기 개편): 아래 메뉴 '사무실' 위에 말풍선으로 띄운다. 닫거나 누르면 이 기기에서는 다시 안 보임
   // 공지 내용을 바꿀 때는 키도 바꿔서, 예전 공지를 닫은 사람에게도 보이게 한다
   const NOTICE_KEY = KEY_PREFIX + 'cloud-quest-notice-mates-2026-12'
   const [newsOpen, setNewsOpen] = useState(() => {
@@ -122,9 +122,7 @@ export default function App() {
     }
   }
   const [tab, setTab] = useState<Tab>('home')
-  const [officeEntry, setOfficeEntry] = useState<SeatId | 'editor' | undefined>()
-  const goTab = (t: Tab, entry?: SeatId | 'editor') => {
-    setOfficeEntry(entry)
+  const goTab = (t: Tab) => {
     setTab(t)
     setView({ v: 'home' })
     window.scrollTo(0, 0)
@@ -201,7 +199,7 @@ export default function App() {
     return () => clearTimeout(t)
   }, [notice])
 
-  const toast = notice && <div className="toast top-toast" role="status">{notice}</div>
+  const toast = notice && <div className="toast top-toast">{notice}</div>
 
   const start = (id: string) => {
     const s = loadSession()
@@ -226,14 +224,14 @@ export default function App() {
     return (
       <div className="result">
         <div className="result-card">
-          <Sprite cfg={CHARS[project.client]} className="result-sprite" mood="happy" />
+          <Sprite cfg={CHARS[project.client]} className="result-sprite" talking={false} />
           <div className="kicker">{kindName} 다시 하기 완료</div>
           <h1>{project.title}</h1>
           {view.x.peeked && <p className="muted">해설을 참고했어요. 보상은 절반만 받아요.</p>}
           <div className="result-gold">
             {g > 0 ? (
               <div>
-                <PixelArt name="i_coin" className="reward-coin" /> <b>+{g.toLocaleString('ko-KR')}{GOLD}</b> 획득 (다시 하기 보상)
+                💰 <b>+{g.toLocaleString('ko-KR')}{GOLD}</b> 획득 (다시 하기 보상)
               </div>
             ) : (
               <div>오늘 이미 이 프로젝트의 {kindName}를 다시 해서 골드는 지급되지 않았어요.</div>
@@ -263,7 +261,6 @@ export default function App() {
         <Play
           key={playRun}
           project={castProject(project, mates)}
-          playerRole={LEVELS[unlockedLevel(progress) - 1].name}
           resume={view.resume}
           only={view.only}
           onExit={() => {
@@ -316,14 +313,10 @@ export default function App() {
     return (
       <div className="result">
         <div className="result-card">
-          <div className="result-cast">
-            <Sprite cfg={CHARS[project.client]} className="result-sprite" mood="happy" />
-          </div>
+          <Sprite cfg={CHARS[project.client]} className="result-sprite" talking={false} />
           <div className="kicker">프로젝트 완료</div>
           <h1>{project.title}</h1>
-          <div className="stars big-stars" role="img" aria-label={`별 3개 중 ${view.c.stars}개`}>
-            {[1, 2, 3].map((star) => <span key={star} className={star <= view.c.stars ? 'earned' : ''} aria-hidden>★</span>)}
-          </div>
+          <div className="stars big-stars">{'★'.repeat(view.c.stars) + '☆'.repeat(3 - view.c.stars)}</div>
           {view.c.peeked && <p className="muted">해설을 참고해 완료했어요. 다음에는 스스로 풀어 별 3개에 도전해 보세요.</p>}
           <div className="result-count">
             {view.c.counted ? (
@@ -340,7 +333,7 @@ export default function App() {
               <div className="result-gold">
                 {g > 0 ? (
                   <div>
-                    <PixelArt name="i_coin" className="reward-coin" /> <b>+{g.toLocaleString('ko-KR')}{GOLD}</b> 획득{view.c.review && ' (복습 보상)'}
+                    💰 <b>+{g.toLocaleString('ko-KR')}{GOLD}</b> 획득{view.c.review && ' (복습 보상)'}
                   </div>
                 ) : (
                   <div>오늘 이미 받은 프로젝트라 골드는 지급되지 않았어요.</div>
@@ -350,17 +343,13 @@ export default function App() {
             )
           })()}
           {view.levelUp && (
-            <div className="levelup promotion" role="status">
-              <PixelArt name={view.levelUp === 2 ? 'm_silver' : 'm_gold'} className="reward-trophy" />
-              <div><b>{LEVELS[view.levelUp - 1].name} 승급!</b>
-                {LEVELS[view.levelUp - 1].diff} 프로젝트가 열렸어요.
-              </div>
-              <Sprite cfg={mateChars.lead} className="reward-lead" mood="proud" />
+            <div className="levelup">
+              🎉 승급! <b>{LEVELS[view.levelUp - 1].name}</b>가 되었어요. {LEVELS[view.levelUp - 1].diff} 프로젝트가 열렸어요.
             </div>
           )}
           {view.newTitles.length > 0 && (
             <div className="levelup">
-              <PixelArt name="m_medal" className="reward-medal" /> 새 칭호 획득 <b>{view.newTitles.map(titleName).join(' · ')}</b>
+              🏅 새 칭호 획득 <b>{view.newTitles.map(titleName).join(' · ')}</b>
             </div>
           )}
           <div className="row-center">
@@ -398,7 +387,7 @@ export default function App() {
           unreadByPeer={unreadByPeer}
         />
       ) : tab === 'office' ? (
-        <Office progress={progress} setProgress={setProgress} entry={officeEntry} />
+        <Office progress={progress} setProgress={setProgress} />
       ) : tab === 'study' ? (
         <Study onStart={start} unlocked={unlockedLevel(progress)} />
       ) : (
@@ -406,9 +395,6 @@ export default function App() {
           section={tab}
           onTab={goTab}
           onGift={() => goTab('office')}
-          onMeet={(id) => goTab('office', id)}
-          onCloseNews={newsOpen ? closeNotice : undefined}
-          onEditMate={() => { closeNotice(); goTab('office', 'editor') }}
           unreadMessages={unreadTotal}
           onMessages={!demoMode ? () => setView({ v: 'ranking', openMessages: true, key: Date.now() }) : undefined}
           onRanking={() => {
@@ -432,18 +418,37 @@ export default function App() {
           }}
         />
       )}
-      <nav className="bottom-nav" aria-label="주요 메뉴">
+      <nav className="bottom-nav">
+        {newsOpen && tab !== 'office' && (
+          <div className="bn-notice" role="status">
+            <button
+              type="button"
+              className="lobby-notice-body"
+              onClick={() => {
+                closeNotice()
+                goTab('office')
+              }}
+            >
+              <em>NEW</em>
+              <b>이제 동료를 직접 꾸밀 수 있어요!</b>
+              <small>성격·머리·옷을 골라 보세요</small>
+            </button>
+            <button type="button" className="lobby-notice-close" onClick={closeNotice} aria-label="공지 닫기">
+              ✕
+            </button>
+          </div>
+        )}
         {(
           [
-            ['projects', 'i_clip', '프로젝트'],
-            ['study', 'i_book', '학습'],
-            ['home', 'i_home', '홈'],
-            ['office', 'icon_desk', '사무실'],
-            ['records', 'i_cal', '기록'],
+            ['projects', '📋', '프로젝트'],
+            ['study', '📘', '학습'],
+            ['home', '🏠', '홈'],
+            ['office', 'desk', '사무실'],
+            ['records', '📅', '기록'],
           ] as const
         ).map(([id, icon, label]) => (
           <button key={id} className={`${tab === id ? 'on' : ''} ${id === 'home' ? 'bn-center' : ''}`} onClick={() => goTab(id)} aria-current={tab === id ? 'page' : undefined}>
-            <span className="bn-icon" aria-hidden><PixelArt name={icon} className="bn-pix" /></span>
+            <span className="bn-icon">{icon === 'desk' ? <PixelArt name="icon_desk" className="bn-pix" /> : icon}</span>
             <span>{label}</span>
           </button>
         ))}

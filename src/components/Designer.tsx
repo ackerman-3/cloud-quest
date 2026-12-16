@@ -369,7 +369,6 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
           <div className="toolbar">
             <button
               className={connect ? 'on' : ''}
-              aria-pressed={connect}
               onClick={() => {
                 setConnect((c) => !c)
                 setFrom(null)
@@ -378,9 +377,9 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
                 setSelEdge(null)
               }}
             >
-              {connect ? '연결 끝내기' : '연결'}
+              🔗 {connect ? '연결 끝내기' : '연결'}
             </button>
-            <button onClick={() => setShowAnswer(true)}>정답 보기</button>
+            <button onClick={() => setShowAnswer(true)}>💡 정답 보기</button>
             <button
               onClick={() => {
                 if (confirm('배치한 서비스와 연결을 모두 지울까요?')) setDesign({ nodes: [], edges: [] })

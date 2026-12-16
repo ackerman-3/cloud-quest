@@ -8,7 +8,6 @@ import { noteForProject } from '../data/notes'
 import { LEVELS, PROJECTS } from '../data/projects'
 import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
-import type { SeatId } from '../data/cast'
 import { Sprite } from './Sprite'
 import { STUDY_URL } from '../data/links'
 import { GOLD } from '../data/rewards'
@@ -189,9 +188,6 @@ export function Home({
   onResume,
   onReset,
   onGift,
-  onMeet,
-  onEditMate,
-  onCloseNews,
   unreadMessages,
   onMessages,
   onRanking,
@@ -207,9 +203,6 @@ export function Home({
   onResume: () => void
   onReset: () => void
   onGift: () => void
-  onMeet: (id: SeatId) => void
-  onEditMate: () => void
-  onCloseNews?: () => void
   unreadMessages: number
   onMessages?: () => void
   onRanking: () => void
@@ -303,7 +296,7 @@ export function Home({
   const talkedFriends = SEAT_IDS.filter((id) => talkedToday(progress, id)).length
   const quests: { label: string; count: string; done: boolean; go?: () => void }[] = [
     { label: '출석하기', count: progress.attendance?.includes(today()) ? '1/1' : '0/1', done: !!progress.attendance?.includes(today()) },
-    { label: `프로젝트 ${goal}건 완료`, count: `${Math.min(tCount, goal)}/${goal}`, done: tCount >= goal, go: sessionProject ? onResume : () => (nextRec ? onStart(nextRec.id) : onTab('projects')) },
+    { label: `프로젝트 ${goal}건 완료`, count: `${Math.min(tCount, goal)}/${goal}`, done: tCount >= goal, go: () => (nextRec ? onStart(nextRec.id) : onTab('projects')) },
     { label: '동료와 이야기하기', count: `${talkedFriends}/${SEAT_IDS.length}`, done: talkedFriends >= SEAT_IDS.length, go: onGift },
   ]
   const questsDone = quests.filter((q) => q.done).length
@@ -340,7 +333,7 @@ export function Home({
           </span>
         </button>
         <button className="hud-chip" onClick={() => onTab('records')} aria-label={`연속 학습 ${streakDays}일`}>
-          <PixelArt name="i_chart" className="hud-coin" />
+          <span aria-hidden>🔥</span>
           {streakDays}일
         </button>
         <button className="hud-chip gold" onClick={onGift} aria-label="보유 골드, 사무실로 이동">
@@ -395,9 +388,8 @@ export function Home({
             <span><b>문의 게시판</b></span>
           </button>
           {lobby.map((m) => (
-            <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={() => onMeet(m.id)} aria-label={`${mateChars[m.id].name} 대화 열기`}>
-              <Sprite cfg={mateChars[m.id]} flip={m.flip} className="lobby-sprite" mood={talkedToday(progress, m.id) ? 'happy' : 'neutral'} />
-              <span className="mate-tag">{mateChars[m.id].name}</span>
+            <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={onGift} aria-label={`${mateChars[m.id].name} — 사무실로 가기`}>
+              <Sprite cfg={mateChars[m.id]} flip={m.flip} className="lobby-sprite" />
             </button>
           ))}
         </div>
@@ -459,7 +451,7 @@ export function Home({
               <span className="q-label">{q.label}</span>
               <small className="q-count">{q.count}</small>
               {!q.done && q.go && (
-                <button className="ghost small" onClick={q.go} aria-label={`${q.label} 가기`}>
+                <button className="ghost small" onClick={q.go}>
                   가기
                 </button>
               )}
@@ -468,15 +460,6 @@ export function Home({
         </ul>
       </section>
 
-      {onCloseNews && (
-        <aside className="card mate-news">
-          <button onClick={onEditMate}>
-            <Sprite cfg={mateChars.peer} className="news-mate" mood="happy" />
-            <span><b>동료 꾸미기</b>성격과 헤어스타일, 옷을 골라 보세요.</span>
-          </button>
-          <button onClick={onCloseNews} aria-label="공지 닫기">✕</button>
-        </aside>
-      )}
       <div id="rank-rewards">
         <RankRewards progress={progress} onOpen={onGift} />
       </div>

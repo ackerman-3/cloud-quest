@@ -4,7 +4,6 @@ import { createRoot } from 'react-dom/client'
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import './index.css'
 import App from './App.tsx'
-import './quest.css'
 import { installDemoServer } from './demoServer'
 
 // 미리보기 빌드에서만: 가짜 서버로 계정 기능 체험

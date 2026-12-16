@@ -20,10 +20,7 @@ export type Hair =
   | 'braid' // 한쪽으로 땋아 어깨 앞으로 내린 머리
   | 'shag' // 눈썹을 덮는 앞머리, 옆은 턱까지, 뒷머리가 목을 덮는 울프컷
 
-export type Mood = 'neutral' | 'happy' | 'worried' | 'proud' | 'surprised'
-
 export interface Look {
-  pose?: 'folder' | 'marker' | 'hip' | 'camera'
   skin: string
   hair: string
   hairStyle: Hair
@@ -81,7 +78,7 @@ export function tone(c: string, amt: number) {
 type Grid = (string | null)[][]
 type Part = 'hair' | 'skin' | 'cloth' | 'shoe' | 'face' | 'acc'
 
-export function drawLook(c: Look, blink = false, talk = false, mood: Mood = 'neutral'): Grid {
+export function drawLook(c: Look, blink = false, talk = false): Grid {
   const g: Grid = Array.from({ length: H }, () => Array(W).fill(null))
   const p: (Part | null)[][] = Array.from({ length: H }, () => Array(W).fill(null))
   const set = (x: number, y: number, col: string, part: Part) => {
@@ -302,54 +299,6 @@ export function drawLook(c: Look, blink = false, talk = false, mood: Mood = 'neu
     for (let y = 26; y <= 28; y++) set(19, y, tone(c.mug, 0.25), 'acc')
     set(22, 26, tone(c.mug, 0.2), 'acc')
     set(22, 27, tone(c.mug, 0.2), 'acc')
-  } else if (c.pose) {
-    // 오른손만 바꿔 왼손의 시계와 겹치지 않게 한다. 직접 고른 머그컵이 우선이다.
-    const sleeve = c.rolled ? skinD : tone(outer, -0.08)
-    const cuff = c.rolled ? tone(outer, 0.18) : c.vneck ? c.top : tone(outer, 0.08)
-    for (let y = 24; y <= 28; y++) for (const x of [18, 19]) del(x, y)
-    if (c.pose === 'hip') {
-      // 팔꿈치가 살짝 바깥으로 향하고 손끝이 허리에 닿는 자세
-      shaded(19, 20, 20, 22, outer, 'cloth')
-      rect(19, 23, 20, 23, cuff, 'cloth')
-      rect(18, 24, 20, 24, sleeve, 'cloth')
-      rect(17, 25, 19, 25, sleeve, 'cloth')
-      rect(16, 25, 17, 26, skinD, 'skin')
-      set(16, 25, c.skin, 'skin')
-    } else if (c.pose === 'marker') {
-      // 보드 마커를 들어 설명하는 손
-      rect(18, 24, 20, 25, tone(outer, -0.27), 'cloth')
-      shaded(19, 22, 21, 24, sleeve, c.rolled ? 'skin' : 'cloth')
-      rect(19, 21, 21, 21, cuff, 'cloth')
-      rect(20, 15, 21, 20, '#263753', 'acc')
-      rect(20, 16, 21, 18, '#fbf6ef', 'acc')
-      rect(20, 14, 21, 15, '#258fba', 'acc')
-      rect(19, 19, 21, 20, skinD, 'skin')
-      rect(19, 19, 20, 19, c.skin, 'skin')
-    } else {
-      if (c.pose === 'folder') {
-        // 서류철, 종이 단면과 금색 인덱스
-        rect(13, 20, 19, 27, '#1b3947', 'acc')
-        rect(14, 20, 18, 20, '#fff5d7', 'acc')
-        rect(14, 21, 18, 26, '#398888', 'acc')
-        rect(14, 21, 14, 26, '#65b8ac', 'acc')
-        rect(16, 21, 17, 22, '#ffd687', 'acc')
-      } else {
-        // 스트랩과 은색 렌즈가 달린 카메라
-        for (let i = 0; i < 5; i++) set(9 + i, 17 + i, '#42333b', 'acc')
-        rect(13, 20, 15, 20, '#e2ca9b', 'acc')
-        rect(11, 21, 19, 26, '#263040', 'acc')
-        rect(12, 21, 18, 21, '#abb6c2', 'acc')
-        rect(13, 22, 16, 25, '#657d93', 'acc')
-        rect(14, 23, 15, 24, '#16243b', 'acc')
-        set(14, 23, '#a5dbeb', 'acc')
-        set(12, 22, '#fff3c4', 'acc')
-      }
-      rect(18, 24, 19, 25, sleeve, 'cloth')
-      rect(18, 23, 18, 25, cuff, 'cloth')
-      rect(16, 24, 17, 25, skinD, 'skin')
-      set(17, 23, c.skin, 'skin')
-      set(16, 24, c.skin, 'skin')
-    }
   }
 
   // ── 목 ──
@@ -639,17 +588,7 @@ export function drawLook(c: Look, blink = false, talk = false, mood: Mood = 'neu
 
   // ── 이목구비 ──
   const lash = tone(c.hair, -0.45)
-  if (mood === 'happy') {
-    // 둥글게 접힌 눈. 안경 안에서는 안쪽 한 칸을 비워 눈웃음을 보인다.
-    for (const x of [8, 14]) {
-      rect(x, 10, x + 1, 10, lash, 'face')
-      if (c.glasses) set(x === 8 ? 8 : 15, 11, lash, 'face')
-      else {
-        set(x - 1, 11, lash, 'face')
-        set(x + 2, 11, lash, 'face')
-      }
-    }
-  } else if (blink) {
+  if (blink) {
     rect(8, 11, 9, 11, lash, 'face')
     rect(14, 11, 15, 11, lash, 'face')
   } else {
@@ -660,17 +599,9 @@ export function drawLook(c: Look, blink = false, talk = false, mood: Mood = 'neu
     set(9, 11, tone(c.eye, -0.45), 'face')
     set(15, 11, tone(c.eye, -0.45), 'face')
   }
-  // 이마가 좁은 캐릭터도 눈썹의 기울기로 표정을 읽을 수 있게 한다.
-  if (mood === 'worried') {
-    for (const x of [9, 14]) set(x, 8, lash, 'face')
-    for (const x of [8, 15]) set(x, c.glasses ? 8 : 9, lash, 'face')
-    for (const x of [10, 13]) set(x, 7, lash, 'face')
-  } else {
-    const browY = mood === 'surprised' ? 7 : 8
-    rect(8, browY, 9, browY, lash, 'face')
-    rect(14, browY, 15, browY, lash, 'face')
-    if (mood === 'proud') set(15, 7, lash, 'face')
-  }
+  // 눈썹
+  rect(8, 8, 9, 8, lash, 'face')
+  rect(14, 8, 15, 8, lash, 'face')
   if (c.glasses && c.softGlasses) {
     // 얇은 반투명 테: 모서리를 비운 둥근 사각, 렌즈는 살짝 비침
     const f = c.glasses
@@ -715,20 +646,18 @@ export function drawLook(c: Look, blink = false, talk = false, mood: Mood = 'neu
       set(FR - 2, FB, skinD, 'skin')
     }
     // 날렵한 눈매: 위 속눈썹 선을 길게, 눈썹을 올림
-    if (!blink && mood === 'neutral') {
+    if (!blink) {
       rect(7, 9, 9, 9, lash, 'face')
       rect(14, 9, 16, 9, lash, 'face')
     }
-    if (mood === 'neutral') {
-      rect(7, 8, 9, 8, lash, 'face')
-      rect(14, 8, 16, 8, lash, 'face')
-      set(7, 8, tone(c.skin, -0.05), 'skin')
-      set(16, 7, lash, 'face')
-      set(16, 8, lash, 'face')
-      set(14, 8, tone(c.skin, -0.05), 'skin')
-    }
+    rect(7, 8, 9, 8, lash, 'face')
+    rect(14, 8, 16, 8, lash, 'face')
+    set(7, 8, tone(c.skin, -0.05), 'skin')
+    set(16, 7, lash, 'face')
+    set(16, 8, lash, 'face')
+    set(14, 8, tone(c.skin, -0.05), 'skin')
   }
-  if (c.narrow && !blink && (mood === 'neutral' || mood === 'proud')) {
+  if (c.narrow && !blink) {
     // 가늘고 날카로운 눈: 긴 윗선 아래로 흰자 한 칸 + 폭 1칸 눈동자(2줄)
     const lid = tone(c.hair, -0.1)
     const white = '#f4f0ef'
@@ -756,13 +685,13 @@ export function drawLook(c: Look, blink = false, talk = false, mood: Mood = 'neu
     set(14, 12, tone(c.skin, -0.12), 'face')
     set(15, 12, tone(c.skin, -0.12), 'face')
   }
-  if (c.brow && mood === 'neutral') {
+  if (c.brow) {
     // 왼쪽(화면 오른쪽) 눈썹을 한 칸 올림
     rect(14, 8, 16, 8, tone(c.skin, -0.05), 'skin')
     rect(14, 7, 16, 7, lash, 'face')
   }
   if (c.hairStyle === 'curtain') curtainBangs()
-  if (c.blush || mood === 'happy') {
+  if (c.blush) {
     set(7, 13, tone('#f08a8a', 0.2), 'face')
     set(16, 13, '#e47a7a', 'face')
   }
@@ -772,39 +701,7 @@ export function drawLook(c: Look, blink = false, talk = false, mood: Mood = 'neu
     del(8, 15)
     del(15, 15)
   }
-  const lip = c.lips ?? tone(c.skin, -0.45)
-  if (mood === 'surprised') {
-    rect(11, 13, 12, 14, '#693240', 'face')
-    if (talk) rect(11, 14, 12, 14, '#ec8a86', 'face')
-    if (!blink && !c.glasses) {
-      for (const x of [8, 14]) rect(x, 9, x + 1, 9, '#fffaf2', 'face')
-    }
-  } else if (mood === 'worried') {
-    rect(11, 13, 12, 13, lip, 'face')
-    set(10, 14, lip, 'face')
-    set(13, 14, lip, 'face')
-    if (talk) rect(11, 14, 12, 14, '#703642', 'face')
-    // 관자놀이의 작은 땀방울
-    set(18, 8, '#67bfe3', 'acc')
-    rect(17, 9, 18, 10, '#549ad0', 'acc')
-    set(17, 9, '#edfaff', 'acc')
-    set(18, 11, '#356496', 'acc')
-  } else if (mood === 'happy' || mood === 'proud') {
-    rect(11, 13, 12, 13, lip, 'face')
-    if (mood === 'happy') set(10, 12, lip, 'face')
-    else {
-      set(10, 13, lip, 'face')
-      // 안경이나 긴 앞머리가 있어도 알아보이는 금빛 반짝임
-      rect(21, 3, 21, 7, '#efad37', 'acc')
-      rect(20, 5, 22, 5, '#ffce56', 'acc')
-      set(21, 5, '#fff5c7', 'acc')
-    }
-    set(13, 12, lip, 'face')
-    if (talk) {
-      rect(11, 13, 12, 13, '#753342', 'face')
-      rect(11, 14, 12, 14, '#e47a7a', 'face')
-    }
-  } else if (talk) {
+  if (talk) {
     rect(11, 13, 12, 14, '#7a2e35', 'face')
   } else if (c.smirk) {
     // 한쪽 입꼬리만 올라간 미소

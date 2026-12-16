@@ -9,7 +9,7 @@ import { EXTRA_LIKES, PRESENT_TASTES } from '../src/data/presents'
 import { PROJECTS } from '../src/data/projects'
 import { FRIENDS, friend, GIFTS, giftPoints, giftReplies, wishOf } from '../src/data/rewards'
 import { mergeProgress } from '../src/merge'
-import { drawLook, W, H } from '../src/pixel'
+import { drawLook } from '../src/pixel'
 import { earnedMementos, emptyProgress, giveGift, importJson, layoutOf, loadProgress, logTalk, matesOf, ownedTitles, PROGRESS_KEY, rankStats, setMates, setPlacement, teamwork, type Progress } from '../src/store'
 
 const storage = new Map<string, string>()
@@ -18,21 +18,6 @@ Object.assign(globalThis, {
 })
 const personas = (p: Progress) => SEAT_IDS.map((s) => matesOf(p)[s].persona)
 const names = (p: Progress) => SEAT_IDS.map((s) => matesOf(p)[s].name)
-
-const faces = new Set<string>()
-for (const c of Object.values(CHARS)) {
-  const moods = new Set<string>()
-  for (const mood of ['neutral', 'happy', 'surprised', 'proud', 'worried'] as const) {
-    const grid = drawLook(c, false, false, mood)
-    assert.ok(grid.length === H && grid.every((row) => row.length === W), c.name)
-    const pixels = JSON.stringify(grid)
-    if (mood === 'neutral') faces.add(pixels)
-    moods.add(pixels)
-  }
-  assert.equal(moods.size, 5, c.name + ' 표정 구분')
-}
-assert.equal(faces.size, Object.keys(CHARS).length, '기본 캐릭터 외형 중복')
-console.log('OK 기본 외형과 표정 5종', faces.size, '명')
 
 // ── 처음 모습과 기존 기록 ──
 assert.deepEqual(personas(loadProgress()), ['boan', 'server', 'coding'], '신규 시작')

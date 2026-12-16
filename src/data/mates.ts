@@ -229,6 +229,6 @@ export function buildMates(saved: Partial<Record<SeatId, Mate>> | undefined): Ma
 /** 화면에서 쓰는 캐릭터 표: 팀장·선배·동기 자리를 지금 동료 모습으로 바꾼 것 */
 export function charsOf(mates: Mates): Record<string, CharCfg> {
   const out = { ...CHARS }
-  for (const s of SEAT_IDS) out[s] = { ...mates[s].look, pose: CHARS[mates[s].persona].pose, name: mates[s].name, role: SEAT_ROLE[s] }
+  for (const s of SEAT_IDS) out[s] = { ...mates[s].look, name: mates[s].name, role: SEAT_ROLE[s] }
   return out
 }

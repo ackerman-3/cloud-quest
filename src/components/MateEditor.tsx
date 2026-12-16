@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import type { SeatId } from '../data/cast'
-import { CHARS } from '../data/characters'
 import { friend } from '../data/rewards'
 import {
   cleanName,
@@ -97,7 +96,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
           </div>
           <div className="me-head">
             <div className="me-stage">
-              <Sprite cfg={{ ...l, pose: CHARS[m.persona].pose }} className="me-sprite" />
+              <Sprite cfg={l} talking={false} className="me-sprite" />
             </div>
             <div className="me-basic">
               <label>

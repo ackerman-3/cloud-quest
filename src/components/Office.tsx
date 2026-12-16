@@ -28,7 +28,6 @@ import type { Line } from '../types'
 import { GiftPanel } from './GiftPanel'
 import { MateEditor } from './MateEditor'
 import { Sprite } from './Sprite'
-import { lineMood, useDialogue } from './dialogue'
 import { useZoom, ZOOM_MAX } from './useZoom'
 
 const fmt = (n: number) => n.toLocaleString('ko-KR')
@@ -181,15 +180,14 @@ export function OfficeMini({ progress, onOpen }: { progress: Progress; onOpen: (
 export function Office({
   progress,
   setProgress,
-  entry,
 }: {
   progress: Progress
   setProgress: (p: Progress) => void
-  entry?: SeatId | 'editor'
 }) {
-  const [sel, setSel] = useState<SeatId | null>(entry && entry !== 'editor' ? entry : null)
+  const [sel, setSel] = useState<SeatId | null>(null)
   const [mode, setMode] = useState<'main' | 'gift'>('main')
   const [bubble, setBubble] = useState<Bubble>(null)
+  const [shown, setShown] = useState(0)
   const [pop, setPop] = useState<Pop>(null)
   /** 선물을 받은 순간의 연출 */
   const [fx, setFx] = useState<{ emoji: string; like: boolean; key: number } | null>(null)
@@ -246,7 +244,7 @@ export function Office({
   const chars = useMemo(() => charsOf(mates), [mates])
   const nameOf = (id: string) => (isMate(id) ? (chars[id.slice(MATE_PREFIX.length)]?.name ?? '') : itemName(id))
 
-  const [editSeat, setEditSeat] = useState<SeatId | null>(entry === 'editor' ? 'lead' : null)
+  const [editSeat, setEditSeat] = useState<SeatId | null>(null)
   const say = (m: string) => setToast(m)
   useEffect(() => {
     if (!toast) return
@@ -262,10 +260,13 @@ export function Office({
   const greetLine: Line | null = f && sel ? { who: sel, text: f.greet[bond.idx] } : null
   const line = bubble ? bubble.lines[bubble.i] : greetLine
   const text = renameMates(line?.text ?? '', mates)
-  const { typing, visible, reveal } = useDialogue(text, bubble?.i ?? -1)
-  const speaking = typing && line?.who !== 'me'
-  const mood = fx ? (fx.like && typing ? 'surprised' : 'happy') : !bubble ? 'happy' : lineMood(text)
-  const hasNext = bubble && bubble.i + 1 < bubble.lines.length
+  const typing = shown < text.length
+  useEffect(() => setShown(0), [text, bubble?.i])
+  useEffect(() => {
+    if (!typing) return
+    const t = window.setTimeout(() => setShown((s) => Math.min(text.length, s + 2)), 26)
+    return () => clearTimeout(t)
+  }, [shown, typing, text.length])
 
   const openFriend = (id: SeatId) => {
     if (decor) return
@@ -320,7 +321,7 @@ export function Office({
   }
 
   const tapBubble = () => {
-    if (typing) return reveal()
+    if (typing) return setShown(text.length)
     if (bubble && bubble.i + 1 < bubble.lines.length) setBubble({ ...bubble, i: bubble.i + 1 })
   }
 
@@ -549,13 +550,6 @@ export function Office({
     const m = shownLayout[key]
     const c = chars[id]
     const canTalk = !talkedToday(progress, id)
-    // 앞쪽 동료의 이름표가 뒤쪽 동료 얼굴에 겹치면 발 아래로 내린다.
-    const foot = proj(m.x!, m.y!)
-    const tagBelow = foot.sy < ROOM.H - 40 && SEAT_IDS.some((other) => {
-      const place = shownLayout[MATE_PREFIX + other]
-      const behind = proj(place.x!, place.y!)
-      return behind.sy < foot.sy && foot.sy - behind.sy < SPR_H + 20 && Math.abs(foot.sx - behind.sx) < 62
-    })
     const node = (
       <button
         key={id}
@@ -563,13 +557,13 @@ export function Office({
         className={`o-mate ${sel === id ? 'on' : ''} ${decor && pick === key ? 'picked' : ''} ${lifted === key ? 'lifted' : ''} ${decor && pick === key && dragBad ? 'bad' : ''}`}
         style={footBox(m.x!, m.y!, MATE_BOX)}
         onClick={() => openFriend(id)}
-        aria-label={`${c.name} 대화 열기`}
+        aria-label={`${c.name}와 이야기하기`}
       >
-        <span className={tagBelow ? 'o-name below' : 'o-name'}>
+        <span className="o-name">
           {c.name}
           {canTalk && <i className="o-badge">…</i>}
         </span>
-        <Sprite cfg={c} talking={sel === id && speaking} mood={sel === id ? mood : undefined} flip={m.flip} className="o-sprite" />
+        <Sprite cfg={c} talking={sel === id && typing} flip={m.flip} className="o-sprite" />
       </button>
     )
     layers.push({ key, y: m.x! + m.y!, node })
@@ -683,7 +677,7 @@ export function Office({
           <p>동료와 함께 성장하는 공간</p>
         </div>
         <span className="o-gold">
-          <PixelArt name="i_coin" className="office-icon" /> {fmt(balance)}
+          💰 {fmt(balance)}
           {GOLD}
         </span>
       </header>
@@ -776,13 +770,13 @@ export function Office({
           </button>
           <div className="o-btns three">
             <button className="ghost" onClick={() => setEditSeat('lead')}>
-              <PixelArt name="i_clip" className="office-icon" /> 동료 꾸미기
+              👥 동료 꾸미기
             </button>
             <button className="ghost" onClick={() => startDecor()}>
-              <PixelArt name="icon_desk" className="office-icon" /> 가구 배치
+              🛋️ 가구 배치
             </button>
             <button className="primary" onClick={() => setShop('furniture')}>
-              <PixelArt name="i_coin" className="office-icon" /> 아이템 상점
+              🛒 아이템 상점
             </button>
           </div>
           {recommend.length > 0 && (
@@ -810,7 +804,7 @@ export function Office({
             </>
           )}
           <button className="o-memo-link" onClick={() => setShop('memento')}>
-            <PixelArt name="m_gold" className="office-icon" /> 기념품 {earned.size}/{MEMENTOS.length} · 프로젝트 성과와 공동 목표로 받아요
+            🏆 기념품 {earned.size}/{MEMENTOS.length} · 프로젝트 성과와 공동 목표로 받아요
           </button>
         </section>
       )}
@@ -837,7 +831,7 @@ export function Office({
             <button className="o-grip" onClick={closePanel} aria-label="닫기" />
             <div className="o-prof">
               <div key={fx?.key} className={`o-portrait ${fx ? 'got' : ''}`}>
-                <Sprite cfg={chars[sel]} talking={speaking} mood={mood} className="o-portrait-spr" />
+                <Sprite cfg={chars[sel]} talking={typing} className="o-portrait-spr" />
               </div>
               {fx && (
                 <div key={`fx${fx.key}`} className={`g-fx ${fx.like ? 'like' : ''}`} aria-hidden="true">
@@ -854,7 +848,7 @@ export function Office({
                   <b>{chars[sel].name}</b>
                   <span className="o-stage">{bond.name}</span>
                   <button className="me-open" onClick={() => (closePanel(), setEditSeat(sel))}>
-                    <PixelArt name="i_clip" className="office-icon" /> 꾸미기
+                    ✏️ 꾸미기
                   </button>
                 </div>
                 <small>
@@ -873,13 +867,10 @@ export function Office({
               </div>
             </div>
 
-            <div className="o-bubble">
+            <div className="o-bubble" onClick={tapBubble}>
               <span className="o-who">{line?.who === 'me' ? '나' : chars[line?.who ?? sel]?.name}</span>
-              <p aria-hidden>{visible}<span className="untyped">{text.slice(visible.length)}</span></p>
-              <span className="cq-reader" aria-live="polite" aria-atomic="true">{line?.who === 'me' ? '나' : chars[sel].name} {text}</span>
-              {(typing || hasNext) && (
-                <button className="office-next" onClick={tapBubble}>{typing ? '문장 바로 보기' : '다음 대사'} ▶</button>
-              )}
+              <p>{text.slice(0, shown)}</p>
+              {bubble && !typing && bubble.i + 1 < bubble.lines.length && <i className="o-next">▼</i>}
               {pop && (
                 <span key={pop.key} className="o-pop">
                   {pop.text}
@@ -889,22 +880,14 @@ export function Office({
 
             <div className="o-acts two">
               <button className="o-act chat" onClick={talk}>
-                <svg className="office-icon" viewBox="0 0 16 16" aria-hidden shapeRendering="crispEdges">
-                  <path fill="#254579" d="M2 1h12v1h1v10H8v1H7v1H6v1H4v-3H1V2h1z" />
-                  <path fill="#c2e5ff" d="M2 3h12v8H7v1H6v1H5v-2H2z" />
-                  <path fill="#254579" d="M4 6h2v2H4zm3 0h2v2H7zm3 0h2v2h-2z" />
-                </svg>
+                <span className="o-act-ico">💬</span>
                 <b>이야기</b>
               </button>
               <button
                 className={`o-act gift ${mode === 'gift' ? 'on' : ''}`}
                 onClick={() => setMode(mode === 'gift' ? 'main' : 'gift')}
               >
-                <svg className="office-icon" viewBox="0 0 16 16" aria-hidden shapeRendering="crispEdges">
-                  <path fill="#8a3a46" d="M3 1h4v1h2V1h4v3h2v5h-1v6H2V9H1V4h2z" />
-                  <path fill="#f37f87" d="M2 5h12v3H2zm1 4h10v5H3z" />
-                  <path fill="#ffe285" d="M4 2h2v1h1v1H4zm8 0h-2v1H9v1h3zM7 5h2v9H7z" />
-                </svg>
+                <span className="o-act-ico">🎁</span>
                 <b>선물</b>
               </button>
             </div>
