@@ -7,7 +7,15 @@ import { saveSession, type PracticeKind, type Session } from '../store'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
 
-function stepLabel(p: Project, i: number) {
+const shortLabels = {
+  '프로젝트 배정': '배정',
+  '고객 미팅': '미팅',
+  '솔루션 검토': '검토',
+  '설계·시뮬레이션': '설계',
+  마무리: '마무리',
+}
+
+function stepLabel(p: Project, i: number): keyof typeof shortLabels {
   const s = p.steps[i]
   if (s.t === 'quiz') return '솔루션 검토'
   if (s.t === 'design') return '설계·시뮬레이션'
@@ -17,6 +25,7 @@ function stepLabel(p: Project, i: number) {
 
 export function Play({
   project,
+  playerRole,
   resume,
   only,
   onExit,
@@ -24,6 +33,7 @@ export function Play({
   onFinish,
 }: {
   project: Project
+  playerRole: string
   resume?: Session | null
   /** 클리어한 프로젝트의 퀴즈만/구성도만 다시 하기 */
   only?: PracticeKind
@@ -90,14 +100,20 @@ export function Play({
           ← {only ? '목록으로' : '메인으로'}
         </button>
         <div className="play-title">
-          <small>{project.org}</small>
+          <small>
+            {project.org}
+            {only && <span className="pill">{only === 'quiz' ? '퀴즈만' : '구성도만'}</span>}
+            {peeked && <span className="pill warn">해설 참고</span>}
+          </small>
           <b>{project.title}</b>
         </div>
-        {only && <span className="pill">{only === 'quiz' ? '퀴즈만' : '구성도만'}</span>}
-        {peeked && <span className="pill warn">해설 참고</span>}
         {note && (
           <button className="ghost small note-btn" onClick={() => setNoteOpen(true)} title={note.title}>
-            📘 개념
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+              <path d="M2 1h12v14H2z" fill="#9cc8ff" />
+              <path d="M3 2h2v10H3zM7 4h5v2H7zM4 12h9v2H4z" />
+            </svg>
+            개념
           </button>
         )}
         {!only && (
@@ -106,15 +122,20 @@ export function Play({
           </button>
         )}
       </header>
-      <ol className="steps">
-        {labels.map((l) => (
-          <li key={l} className={l === curLabel ? 'cur' : labels.indexOf(l) < labels.indexOf(curLabel) ? 'done' : ''}>
-            {l}
+      <ol className="steps" aria-label="프로젝트 진행 단계">
+        {labels.map((l, index) => (
+          <li
+            key={l}
+            aria-current={l === curLabel ? 'step' : undefined}
+            className={l === curLabel ? 'cur' : index < labels.indexOf(curLabel) ? 'done' : ''}
+          >
+            <span>{l}</span>
+            <span className="step-short">{shortLabels[l]}</span>
           </li>
         ))}
       </ol>
 
-      {s.t === 'talk' && <Talk key={step} scene={s.scene} lines={s.lines} onDone={next} />}
+      {s.t === 'talk' && <Talk key={step} scene={s.scene} lines={s.lines} playerRole={playerRole} onDone={next} />}
       {s.t === 'quiz' && <QuizView key={step} scene={s.scene} quiz={s.quiz} onPeek={() => setPeeked(true)} onDone={next} />}
       {s.t === 'design' && (
         <Designer

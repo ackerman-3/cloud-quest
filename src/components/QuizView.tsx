@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Quiz, SceneName } from '../types'
 import { useChars } from './chars'
 import { Stage } from './Talk'
+import { Sprite } from './Sprite'
 
 type Phase = 'ask' | 'wrong' | 'right' | 'peek'
 
@@ -11,6 +12,19 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
   const [tries, setTries] = useState(0)
   const asker = useChars()[quiz.who]
   const correct = quiz.options.find((o) => o.id === quiz.answer)!
+  const feedback = useRef<HTMLDivElement>(null)
+  const mood = phase === 'right' ? 'happy' : phase === 'wrong' ? 'worried' : 'neutral'
+  const reaction = (
+    <span className="quiz-reaction" aria-hidden>
+      <Sprite cfg={asker} mood={mood} />
+    </span>
+  )
+
+  useEffect(() => {
+    if (!feedback.current) return
+    feedback.current.focus({ preventScroll: true })
+    feedback.current.scrollIntoView({ block: 'nearest' })
+  }, [phase])
 
   const submit = () => {
     if (!pick) return
@@ -25,7 +39,7 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
 
   return (
     <div className="quiz-wrap">
-      <Stage scene={scene} cast={[quiz.who]} speaking={quiz.who} />
+      <Stage scene={scene} cast={[quiz.who]} speaking={quiz.who} mood={mood} />
       <div className="quiz-card">
         <div className="speaker">
           <b>{asker.name}</b>
@@ -42,6 +56,7 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
                 <button
                   key={o.id}
                   className={`opt ${pick === o.id ? 'picked' : ''} ${state}`}
+                  aria-pressed={pick === o.id}
                   disabled={phase === 'right'}
                   onClick={() => {
                     if (phase === 'wrong') setPhase('ask')
@@ -49,7 +64,10 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
                   }}
                 >
                   <span className="opt-key">{'ABCD'[i]}</span>
-                  <span>{o.text}</span>
+                  <span>
+                    {state && <strong className="opt-state">{state === 'correct' ? '✓ 정답' : '✕ 오답'}</strong>}
+                    {o.text}
+                  </span>
                 </button>
               )
             })}
@@ -74,8 +92,8 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
         )}
 
         {phase === 'wrong' && (
-          <div className="feedback bad">
-            <b>다시 생각해 볼까요?</b>
+          <div className="feedback bad" ref={feedback} tabIndex={-1}>
+            <b>{reaction}다시 생각해 볼까요?</b>
             <p>{quiz.options.find((o) => o.id === pick)?.why}</p>
             <p className="hint">힌트: {quiz.hint}</p>
             <div className="row-end">
@@ -96,8 +114,8 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
         )}
 
         {phase === 'right' && (
-          <div className="feedback good">
-            <b>{tries === 1 ? '정확해요!' : '맞았어요!'}</b>
+          <div className="feedback good" ref={feedback} tabIndex={-1}>
+            <b>{reaction}{tries === 1 ? '정확해요!' : '맞았어요!'}</b>
             <p>{quiz.explain}</p>
             <details>
               <summary>다른 선택지는 왜 아닐까?</summary>
@@ -120,7 +138,7 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
         )}
 
         {phase === 'peek' && (
-          <div className="feedback peek">
+          <div className="feedback peek" ref={feedback} tabIndex={-1}>
             <b>정답: {correct.text}</b>
             <p>{quiz.explain}</p>
             <ul>

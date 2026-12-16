@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { SeatId } from '../data/cast'
+import { CHARS } from '../data/characters'
 import { friend } from '../data/rewards'
 import {
   cleanName,
@@ -52,8 +53,8 @@ function Swatches({ label, colors, value, onPick }: { label: string; colors: str
   )
 }
 
-/** 동료 꾸미기: 팀장·선배·동기의 성격, 이름, 성별, 외모. 저장을 눌러야 반영된다 */
-export function MateEditor({ progress, initialSeat, onClose, onSave }: { progress: Progress; initialSeat: SeatId; onClose: () => void; onSave: (p: Progress) => void }) {
+/** 동료 꾸미기: 팀장·선배·동기의 성격, 이름, 성별, 외모. 저장을 눌러야 반영된다. 한 명씩 저장하면 창은 그대로 열려 있다 */
+export function MateEditor({ progress, initialSeat, onClose, onSave }: { progress: Progress; initialSeat: SeatId; onClose: () => void; onSave: (p: Progress, seats: SeatId[]) => void }) {
   const saved = useMemo(() => matesOf(progress), [progress])
   const [seat, setSeat] = useState<SeatId>(initialSeat)
   const [draft, setDraft] = useState<Partial<Record<SeatId, Mate>>>({})
@@ -62,16 +63,19 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
   const l = m.look
   const set = (next: Mate) => setDraft((d) => ({ ...d, [seat]: next }))
   const setLook = (look: Look) => set({ ...m, look })
-  const changed = Object.keys(draft).length > 0
-  const noName = SEAT_IDS.find((s) => draft[s] && !cleanName(draft[s].name))
+  const edited = SEAT_IDS.filter((s) => draft[s])
+  const changed = edited.length > 0
+  const noName = edited.find((s) => !cleanName(draft[s]!.name))
+  const others = edited.length > 1
 
   const close = () => {
-    if (changed && !confirm('저장하지 않은 변경이 있어요. 닫을까요?')) return
+    if (changed && !confirm(`저장하지 않은 변경이 있어요(${edited.map(seatLabel).join(', ')}). 닫을까요?`)) return
     onClose()
   }
-  const save = () => {
-    const clean = Object.fromEntries(SEAT_IDS.flatMap((s) => (draft[s] ? [[s, { ...draft[s], name: cleanName(draft[s].name) }]] : [])))
-    onSave(setMates(progress, clean))
+  const save = (seats: SeatId[]) => {
+    const clean = Object.fromEntries(seats.map((s) => [s, { ...draft[s]!, name: cleanName(draft[s]!.name) }]))
+    onSave(setMates(progress, clean), seats)
+    setDraft((d) => Object.fromEntries(Object.entries(d).filter(([s]) => !seats.includes(s as SeatId))))
   }
   // 고른 성별의 머리를 먼저 보여 주고, 나머지도 이어서 고를 수 있다
   const hairs = [...HAIRS].sort((a, b) => Number(b.gender === m.gender) - Number(a.gender === m.gender))
@@ -93,7 +97,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
           </div>
           <div className="me-head">
             <div className="me-stage">
-              <Sprite cfg={l} talking={false} className="me-sprite" />
+              <Sprite cfg={{ ...l, pose: CHARS[m.persona].pose }} className="me-sprite" />
             </div>
             <div className="me-basic">
               <label>
@@ -240,12 +244,17 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
           </div>
         )}
 
-        <div className="o-btns me-save">
+        <div className={`o-btns me-save ${others ? 'three' : ''}`}>
           <button className="ghost" onClick={close}>
             닫기
           </button>
-          <button className="primary" disabled={!changed || !!noName} onClick={save}>
-            {noName ? `${seatLabel(noName)} 이름을 적어 주세요` : '저장하기'}
+          {others && (
+            <button className="ghost" disabled={!!noName} onClick={() => save(edited)}>
+              {noName ? `${seatLabel(noName)} 이름 필요` : `${edited.length}명 저장`}
+            </button>
+          )}
+          <button className="primary" disabled={!draft[seat] || !cleanName(m.name)} onClick={() => save([seat])}>
+            {draft[seat] && !cleanName(m.name) ? '이름을 적어 주세요' : `${seatLabel(seat)}만 저장`}
           </button>
         </div>
       </div>

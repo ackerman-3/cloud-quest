@@ -300,7 +300,7 @@ scripts/check-answers.ts  정답 자동 점검
 - `src/data/mates.ts`: 자리별 성격 4가지(`PERSONAS`, id는 예전 인물 id 그대로), 머리 19종·옷 9종·색·눈매·볼터치·소품 목록, 저장값 검사(`cleanLook`·`buildMates`).
   - 저장: `Progress.mates[자리] = { name, gender, persona, look, at }`. 없으면 예전 팀 선택과 상관없이 차보안(여자)·한서버·이코딩이 기본(2026-12-17). 팀장 성격 `lead`는 커피 애호가형에서 칭찬 스티커형으로 바뀜(id 유지). 두 기기 합치기는 자리별로 `at`이 나중인 쪽(merge.ts).
   - 예전 인물의 `characters.ts` 외형, `voice-*.ts` 말투, `friends*.ts` 대화·취향은 성격 데이터로 계속 쓴다.
-- 화면: `components/MateEditor.tsx`(사무실 "👥 동료 꾸미기", 동료 패널 "✏️ 꾸미기"). 저장하기를 눌러야 반영.
+- 화면: `components/MateEditor.tsx`(사무실 "👥 동료 꾸미기", 동료 패널 "✏️ 꾸미기"). "팀장만 저장"처럼 한 명씩 저장하고(창은 열린 채), 다른 동료도 바꿨으면 "n명 저장"으로 한꺼번에 저장.
 - 프로젝트 대화: `castProject(project, mates)`가 성격의 말투와 정한 이름으로 바꿈. `who`는 자리 id 그대로, 외형은 `components/chars.ts`의 `CharsContext`.
 - 팀워크: 자리 기준. 예전 같은 자리 사람들의 선물·대화 기록을 합쳐 계산하므로 성격·외모를 바꿔도 줄지 않음.
 - 선물: `components/GiftPanel.tsx`. 오늘 먹고 싶은 간식(`wishOf`, 날짜·성격으로 정해짐)을 주면 +10, 좋아하는 간식 +10·선물 +20, 감점 없음. 간식·선물 합계 27종, 선물 도감.

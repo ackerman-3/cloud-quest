@@ -1,7 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
-import type { Look } from '../pixel'
+import { useReducedMotion } from './useReducedMotion'
+import { drawLook, W, H, type Look, type Mood } from '../pixel'
+export type { Mood } from '../pixel'
 
-import { drawLook, W, H } from '../pixel'
+const moodLabel = { happy: '활짝 웃음', proud: '뿌듯함', worried: '걱정', surprised: '놀람', neutral: '' }
 
 function toRects(grid: (string | null)[][]) {
   const rects: { x: number; y: number; w: number; c: string }[] = []
@@ -22,40 +24,58 @@ function toRects(grid: (string | null)[][]) {
   return rects
 }
 
-export function Sprite({ cfg, talking, className, flip }: { cfg: Look & { name?: string }; talking?: boolean; className?: string; flip?: boolean }) {
+interface SpriteProps {
+  cfg: Look & { name?: string }
+  talking?: boolean
+  className?: string
+  flip?: boolean
+  mood?: Mood
+}
+
+export function Sprite({ cfg, talking, className, flip, mood = 'neutral' }: SpriteProps) {
+  const still = useReducedMotion()
   const [blink, setBlink] = useState(false)
   const [mouth, setMouth] = useState(false)
+  const canBlink = !still && mood !== 'happy'
 
   useEffect(() => {
+    if (!canBlink) return
     let t: number
     const loop = () => {
       t = window.setTimeout(() => {
         setBlink(true)
-        window.setTimeout(() => setBlink(false), 140)
-        loop()
+        t = window.setTimeout(() => {
+          setBlink(false)
+          loop()
+        }, 140)
       }, 2400 + Math.random() * 2600)
     }
     loop()
-    return () => clearTimeout(t)
-  }, [])
+    return () => {
+      clearTimeout(t)
+      setBlink(false)
+    }
+  }, [canBlink])
 
   useEffect(() => {
-    if (!talking) {
-      setMouth(false)
-      return
-    }
+    if (!talking || still) return
     const id = window.setInterval(() => setMouth((m) => !m), 140)
-    return () => clearInterval(id)
-  }, [talking])
+    return () => {
+      clearInterval(id)
+      setMouth(false)
+    }
+  }, [talking, still])
 
-  const rects = useMemo(() => toRects(drawLook(cfg, blink, mouth)), [cfg, blink, mouth])
+  const rects = useMemo(() => toRects(drawLook(cfg, blink, mouth, mood)), [cfg, blink, mouth, mood])
   return (
     <svg
       className={className}
       viewBox={`0 0 ${W} ${H}`}
       shapeRendering="crispEdges"
       style={flip ? { transform: 'scaleX(-1)' } : undefined}
-      aria-label={cfg.name}
+      role={cfg.name ? 'img' : undefined}
+      aria-hidden={cfg.name ? undefined : true}
+      aria-label={cfg.name && mood !== 'neutral' ? `${cfg.name}, ${moodLabel[mood]}` : cfg.name}
     >
       {rects.map((r, i) => (
         <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.c} />
