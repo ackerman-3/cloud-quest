@@ -1,17 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import roomBg from '../assets/office/room.png'
-import { CHARS } from '../data/characters'
 import { ART, ART_PAL } from '../data/officeArt'
-import { deskmates, DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, RELATION_PROP_NEED, furniture, memento, type Furniture } from '../data/office'
+import { DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, furniture, memento, type Furniture } from '../data/office'
 import { anchorOf, artBox, artOf, canPlace, depthOf, findFree, isFixed, isMate, kindOf, MATE_PREFIX, placeFromScreen, proj, type Layout, type Place } from '../data/officeLayout'
 import { ROOM, SPRITES } from '../data/officeSprites'
-import { SEATS, seatOf } from '../data/cast'
-import { DEFAULT_TEAM } from '../data/team'
-import { BONDS, FRIENDS, GOLD, ORIGINAL_TEAM, PRESENTS, SNACKS, TALK_POINTS, PROJECT_POINTS, bondOf, giftPoints, type Episode, type GiftItem } from '../data/rewards'
-import { presentTaste } from '../data/presents'
-
-/** 미리보기(아티팩트) 빌드에서만 켜짐: 선물 반응 대사를 모두 볼 수 있다 */
-const PREVIEW_LINES = import.meta.env.VITE_PREVIEW_LINES === '1'
+import { renameMates, type SeatId } from '../data/cast'
+import { charsOf, personaOf, SEAT_IDS, seatLabel } from '../data/mates'
+import { BONDS, friend, GOLD, TALK_POINTS, PROJECT_POINTS, bondOf, giftPoints, giftReplies, likesItem, type GiftItem } from '../data/rewards'
 import { W as SPR_W, H as SPR_H } from '../pixel'
 import {
   buyItem,
@@ -27,11 +22,11 @@ import {
   teamwork,
   teamworkParts,
   type Progress,
-  teamOf,
-  setTeam,
-  TEAM_SIZE,
+  matesOf,
 } from '../store'
 import type { Line } from '../types'
+import { GiftPanel } from './GiftPanel'
+import { MateEditor } from './MateEditor'
 import { Sprite } from './Sprite'
 import { useZoom, ZOOM_MAX } from './useZoom'
 
@@ -95,7 +90,7 @@ const footBox = (x: number, y: number, m: { w: number; h: number; ax: number; ay
   const { sx, sy } = proj(x, y)
   return pctBox({ left: sx - m.ax, top: sy - m.ay, w: m.w, h: m.h })
 }
-const itemName = (id: string) => (isMate(id) ? (CHARS[id.slice(5)]?.name ?? '') : (furniture(id)?.name ?? memento(id)?.name ?? id))
+const itemName = (id: string) => furniture(id)?.name ?? memento(id)?.name ?? id
 const itemArt = artOf
 const MATE_BOX = { w: SPR_W, h: SPR_H, ax: SPR_W / 2, ay: SPR_H - 1 }
 /** 벽 기울기(가로 2칸에 세로 1칸) */
@@ -157,20 +152,17 @@ function roomItems(
 
 /** 홈 화면용 작은 사무실 장면(보기 전용). 배치한 가구·기념품과 동료가 그대로 보인다 */
 export function OfficeMini({ progress, onOpen }: { progress: Progress; onOpen: () => void }) {
-  const seen = new Set(progress.seenEpisodes ?? [])
   const lay = layoutOf(progress)
+  const chars = charsOf(matesOf(progress))
   const layers = roomItems(lay)
-  for (const d of deskmates(teamOf(progress))) {
-    const m = { ...d, ...(lay[MATE_PREFIX + d.id] ?? {}) }
-    const fr = FRIENDS.find((x) => x.id === m.id)!
-    const newEp = fr.episodes.some((e) => teamwork(progress, m.id) >= e.need && !seen.has(e.id))
+  for (const [i, id] of SEAT_IDS.entries()) {
+    const m = { id, ...DESK_SEATS[i], ...(lay[MATE_PREFIX + id] ?? {}) }
     layers.push({
       key: m.id,
       y: m.x + m.y,
       node: (
         <div key={m.id} className="o-mate mini" style={footBox(m.x, m.y, MATE_BOX)}>
-          {newEp && <i className="mini-new">!</i>}
-          <Sprite cfg={CHARS[m.id]} flip={m.flip} className="o-sprite" />
+          <Sprite cfg={chars[m.id]} flip={m.flip} className="o-sprite" />
         </div>
       ),
     })
@@ -188,21 +180,17 @@ export function OfficeMini({ progress, onOpen }: { progress: Progress; onOpen: (
 export function Office({
   progress,
   setProgress,
-  initialFriend,
-  onEpisode,
 }: {
   progress: Progress
   setProgress: (p: Progress) => void
-  initialFriend?: string
-  onEpisode: (friendId: string, ep: Episode) => void
 }) {
-  const [sel, setSel] = useState<string | null>(initialFriend ?? null)
+  const [sel, setSel] = useState<SeatId | null>(null)
   const [mode, setMode] = useState<'main' | 'gift'>('main')
-  const [snack, setSnack] = useState<GiftItem | null>(null)
   const [bubble, setBubble] = useState<Bubble>(null)
   const [shown, setShown] = useState(0)
   const [pop, setPop] = useState<Pop>(null)
-  const [opened, setOpened] = useState<Episode | null>(null)
+  /** 선물을 받은 순간의 연출 */
+  const [fx, setFx] = useState<{ emoji: string; like: boolean; key: number } | null>(null)
   const [decor, setDecor] = useState(false)
   /** 꾸미기에서 고른 물건 */
   const [pick, setPick] = useState<string | null>(null)
@@ -252,9 +240,11 @@ export function Office({
 
   const balance = goldBalance(progress)
   const earned = earnedMementos(progress)
-  const seen = new Set(progress.seenEpisodes ?? [])
+  const mates = useMemo(() => matesOf(progress), [progress])
+  const chars = useMemo(() => charsOf(mates), [mates])
+  const nameOf = (id: string) => (isMate(id) ? (chars[id.slice(MATE_PREFIX.length)]?.name ?? '') : itemName(id))
 
-  const [teamOpen, setTeamOpen] = useState(false)
+  const [editSeat, setEditSeat] = useState<SeatId | null>(null)
   const say = (m: string) => setToast(m)
   useEffect(() => {
     if (!toast) return
@@ -263,12 +253,13 @@ export function Office({
   }, [toast])
 
   // ── 동료 패널 ──
-  const f = sel ? FRIENDS.find((x) => x.id === sel)! : null
+  // f는 이 자리 동료가 고른 성격의 대화·취향, 이름과 모습은 chars[sel]
+  const f = sel ? friend(mates[sel].persona) : null
   const pts = sel ? teamwork(progress, sel) : 0
   const bond = bondOf(pts)
-  const greetLine: Line | null = f ? { who: f.id, text: f.greet[bond.idx] } : null
+  const greetLine: Line | null = f && sel ? { who: sel, text: f.greet[bond.idx] } : null
   const line = bubble ? bubble.lines[bubble.i] : greetLine
-  const text = line?.text ?? ''
+  const text = renameMates(line?.text ?? '', mates)
   const typing = shown < text.length
   useEffect(() => setShown(0), [text, bubble?.i])
   useEffect(() => {
@@ -277,66 +268,55 @@ export function Office({
     return () => clearTimeout(t)
   }, [shown, typing, text.length])
 
-  const openFriend = (id: string) => {
+  const openFriend = (id: SeatId) => {
     if (decor) return
     setSel(id)
     setMode('main')
-    setSnack(null)
     setBubble(null)
     setPop(null)
-    setOpened(null)
+    setFx(null)
   }
   const closePanel = () => {
     setSel(null)
     setBubble(null)
     setPop(null)
-    setOpened(null)
+    setFx(null)
   }
 
-  /** 팀워크가 오른 뒤 새로 열린 에피소드·기념품 알림 */
-  const afterGain = (next: Progress, before: number) => {
-    if (!f) return
-    const after = teamwork(next, f.id)
-    const ep = f.episodes.find((e) => before < e.need && after >= e.need)
-    setOpened(ep ?? null)
+  /** 새로 받은 기념품·올라간 팀워크 단계 알림 */
+  const afterGain = (next: Progress) => {
+    if (!sel) return
     const was = earnedMementos(progress)
     const got = [...earnedMementos(next)].filter((m) => !was.has(m))
+    const stage = bondOf(teamwork(next, sel))
     if (got.length) say(`🎁 기념품을 받았어요: ${got.map((m) => memento(m)?.name).join(', ')}`)
+    else if (stage.idx > bond.idx) say(`🎉 ${chars[sel].name}: "${stage.name}" 단계가 됐어요!`)
   }
 
   const talk = () => {
-    if (!f) return
-    const t = f.talks[talkCount(progress, f.id) % f.talks.length]
-    const before = pts
-    const { next, gained } = logTalk(progress, f.id)
+    if (!f || !sel) return
+    const t = f.talks[talkCount(progress, sel) % f.talks.length]
+    const { next, gained } = logTalk(progress, sel)
     setProgress(next)
-    setBubble({ lines: t, i: 0 })
+    setBubble({ lines: t.map((l) => (l.who === 'me' ? l : { ...l, who: sel })), i: 0 })
     setMode('main')
+    setFx(null)
     setPop(gained ? { text: `팀워크 +${gained}`, key: Date.now() } : null)
     if (!gained) say('오늘 이야기하기 팀워크는 이미 받았어요. 대화는 계속 들을 수 있어요.')
-    afterGain(next, before)
+    afterGain(next)
     toTop()
   }
 
-  const share = () => {
-    if (!f || !snack) return
-    if (balance < snack.price) return
-    const add = giftPoints(f, snack)
-    const taste = presentTaste(f.id)
-    const kind = snack.gift
-      ? taste.likes.includes(snack.id) ? 'like' : 'normal'
-      : f.likes.includes(snack.id) ? 'like' : f.dislikes.includes(snack.id) ? 'dislike' : 'normal'
-    const reply = snack.gift
-      ? (kind === 'like' && taste.special[snack.id]) || pickOne(taste.normal)
-      : (kind === 'like' && f.special?.[snack.id]) || pickOne(f.react[kind])
-    const before = pts
-    const next = giveGift(progress, f.id, snack.id, snack.price, add)
+  const give = (item: GiftItem, wished: boolean) => {
+    if (!f || !sel || balance < item.price) return
+    const add = giftPoints(f, item, wished)
+    const like = wished || likesItem(f, item)
+    const next = giveGift(progress, sel, item.id, item.price, add)
     setProgress(next)
-    setBubble({ lines: [{ who: f.id, text: reply }], i: 0 })
-    setPop({ text: `팀워크 +${add}${kind === 'like' ? ' · 좋아하는 선물!' : ''}`, key: Date.now() })
-    setSnack(null)
-    setMode('main')
-    afterGain(next, before)
+    setBubble({ lines: [{ who: sel, text: pickOne(giftReplies(f, item)) }], i: 0 })
+    setPop({ text: `팀워크 +${add}${wished ? ' · 딱 먹고 싶던 것!' : like ? ' · 좋아하는 선물!' : ''}`, key: Date.now() })
+    setFx({ emoji: item.emoji, like, key: Date.now() })
+    afterGain(next)
     toTop()
   }
 
@@ -346,15 +326,14 @@ export function Office({
   }
 
   // ── 꾸미기(자유 배치) ──
-  const team = teamOf(progress)
   const layout = layoutOf(progress)
   /** 지금 팀 동료 위치(옮긴 적 없으면 기본 자리) */
-  const mates: Layout = Object.fromEntries(
-    team.map((id, i) => [MATE_PREFIX + id, layout[MATE_PREFIX + id] ?? { x: DESK_SEATS[i].x, y: DESK_SEATS[i].y, flip: DESK_SEATS[i].flip }]),
+  const matePlaces: Layout = Object.fromEntries(
+    SEAT_IDS.map((id, i) => [MATE_PREFIX + id, layout[MATE_PREFIX + id] ?? { x: DESK_SEATS[i].x, y: DESK_SEATS[i].y, flip: DESK_SEATS[i].flip }]),
   )
   const things: Layout = Object.fromEntries(Object.entries(layout).filter(([k]) => !isMate(k)))
   /** 동료 + 미리 놓아 본 물건까지 더한 배치 */
-  const base: Layout = { ...things, ...mates, ...(trial ? { [trial.id]: trial.place } : {}) }
+  const base: Layout = { ...things, ...matePlaces, ...(trial ? { [trial.id]: trial.place } : {}) }
   /** 화면에 보일 배치(끄는 중인 위치 반영) */
   const shownLayout: Layout = dragging ? { ...base, [dragging.id]: dragging.place } : base
   const dragBad = !!dragging && !canPlace(base, dragging.id, dragging.place)
@@ -566,12 +545,10 @@ export function Office({
 
   // 그리기 순서: 벽 장식 → 러그 → (앞으로 올수록 나중에) 가구·동료
   const layers = roomItems(shownLayout, { movable: true, pick: decor ? pick : null, lifted, bad: dragBad, trial: trial?.id })
-  for (const id of team) {
+  for (const id of SEAT_IDS) {
     const key = MATE_PREFIX + id
     const m = shownLayout[key]
-    const c = CHARS[id]
-    const fr = FRIENDS.find((x) => x.id === id)!
-    const newEp = fr.episodes.some((e) => teamwork(progress, id) >= e.need && !seen.has(e.id))
+    const c = chars[id]
     const canTalk = !talkedToday(progress, id)
     const node = (
       <button
@@ -584,7 +561,7 @@ export function Office({
       >
         <span className="o-name">
           {c.name}
-          {newEp ? <i className="o-badge new">!</i> : canTalk ? <i className="o-badge">…</i> : null}
+          {canTalk && <i className="o-badge">…</i>}
         </span>
         <Sprite cfg={c} talking={sel === id && typing} flip={m.flip} className="o-sprite" />
       </button>
@@ -616,11 +593,11 @@ export function Office({
         <div className="o-pickbar">
           <div className="o-pick-head">
             <span className="o-pick-art">
-              {pickKind === 'mate' ? <Sprite cfg={CHARS[pick.slice(5)]} className="o-pick-spr" /> : <ItemArt name={itemArt(pick)} className="o-tile-art" />}
+              {pickKind === 'mate' ? <Sprite cfg={chars[pick.slice(MATE_PREFIX.length)]} className="o-pick-spr" /> : <ItemArt name={itemArt(pick)} className="o-tile-art" />}
             </span>
             <div>
               <b>
-                {itemName(pick)}
+                {nameOf(pick)}
                 {trialItem && <em className="o-trial-chip">미리보기</em>}
               </b>
               <small>{HINT[pickKind ?? 'floor']}</small>
@@ -791,14 +768,12 @@ export function Office({
             <i />
             <small>아래로 내려 사무실만 보기</small>
           </button>
-          <div className={`o-btns ${FRIENDS.length > TEAM_SIZE ? 'three' : ''}`}>
-            {FRIENDS.length > TEAM_SIZE && (
-              <button className="ghost" onClick={() => setTeamOpen(true)}>
-                👥 팀 구성
-              </button>
-            )}
+          <div className="o-btns three">
+            <button className="ghost" onClick={() => setEditSeat('lead')}>
+              👥 동료 꾸미기
+            </button>
             <button className="ghost" onClick={() => startDecor()}>
-              🛋️ 꾸미기
+              🛋️ 가구 배치
             </button>
             <button className="primary" onClick={() => setShop('furniture')}>
               🛒 아이템 상점
@@ -829,21 +804,22 @@ export function Office({
             </>
           )}
           <button className="o-memo-link" onClick={() => setShop('memento')}>
-            🏆 기념품 {earned.size}/{MEMENTOS.length} · 프로젝트 성과와 팀워크로 받아요
+            🏆 기념품 {earned.size}/{MEMENTOS.length} · 프로젝트 성과와 공동 목표로 받아요
           </button>
         </section>
       )}
 
       {decor && decorPanel}
 
-      {teamOpen && (
-        <TeamSheet
+      {editSeat && (
+        <MateEditor
           progress={progress}
-          onClose={() => setTeamOpen(false)}
-          onSave={(ids) => {
-            setProgress(setTeam(progress, ids))
-            setTeamOpen(false)
-            say('팀 구성을 바꿨어요')
+          initialSeat={editSeat}
+          onClose={() => setEditSeat(null)}
+          onSave={(next) => {
+            setProgress(next)
+            setEditSeat(null)
+            say('동료의 새 모습을 저장했어요')
           }}
         />
       )}
@@ -852,18 +828,33 @@ export function Office({
       {f && sel && (
         <>
           <div className="o-dim" onClick={closePanel} />
-          <div className="o-sheet" ref={sheetRef} role="dialog" aria-label={`${CHARS[sel].name} 프로필`}>
+          <div className="o-sheet" ref={sheetRef} role="dialog" aria-label={`${chars[sel].name} 프로필`}>
             <button className="o-grip" onClick={closePanel} aria-label="닫기" />
             <div className="o-prof">
-              <div className="o-portrait">
-                <Sprite cfg={CHARS[sel]} talking={typing} className="o-portrait-spr" />
+              <div key={fx?.key} className={`o-portrait ${fx ? 'got' : ''}`}>
+                <Sprite cfg={chars[sel]} talking={typing} className="o-portrait-spr" />
               </div>
+              {fx && (
+                <div key={`fx${fx.key}`} className={`g-fx ${fx.like ? 'like' : ''}`} aria-hidden="true">
+                  <b>{fx.emoji}</b>
+                  {(fx.like ? ['✨', '🎉', '⭐', '✨', '🎊', '⭐', '✨', '🎉'] : ['✨', '⭐', '✨', '⭐']).map((e, i, all) => (
+                    <i key={i} style={{ '--a': `${(360 / all.length) * i}deg` } as React.CSSProperties}>
+                      <span>{e}</span>
+                    </i>
+                  ))}
+                </div>
+              )}
               <div className="o-prof-text">
                 <div className="o-prof-name">
-                  <b>{CHARS[sel].name}</b>
+                  <b>{chars[sel].name}</b>
                   <span className="o-stage">{bond.name}</span>
+                  <button className="me-open" onClick={() => (closePanel(), setEditSeat(sel))}>
+                    ✏️ 꾸미기
+                  </button>
                 </div>
-                <small>{CHARS[sel].role}</small>
+                <small>
+                  {seatLabel(sel)} · {personaOf(f.id)?.label}
+                </small>
                 <small className="o-spec">전문 분야 · {f.specialty}</small>
                 <div className="o-tw">
                   <div className="o-tw-bar">
@@ -878,7 +869,7 @@ export function Office({
             </div>
 
             <div className="o-bubble" onClick={tapBubble}>
-              <span className="o-who">{line?.who === 'me' ? '나' : CHARS[line?.who ?? sel]?.name}</span>
+              <span className="o-who">{line?.who === 'me' ? '나' : chars[line?.who ?? sel]?.name}</span>
               <p>{text.slice(0, shown)}</p>
               {bubble && !typing && bubble.i + 1 < bubble.lines.length && <i className="o-next">▼</i>}
               {pop && (
@@ -888,13 +879,6 @@ export function Office({
               )}
             </div>
 
-            {opened && (
-              <button className="o-ep-open" onClick={() => onEpisode(sel, opened)}>
-                <span>🎬 동료 에피소드가 열렸어요</span>
-                <b>「{opened.title}」 지금 보기 →</b>
-              </button>
-            )}
-
             <div className="o-acts two">
               <button className="o-act chat" onClick={talk}>
                 <span className="o-act-ico">💬</span>
@@ -902,146 +886,34 @@ export function Office({
               </button>
               <button
                 className={`o-act gift ${mode === 'gift' ? 'on' : ''}`}
-                onClick={() => {
-                  setSnack(null)
-                  setMode(mode === 'gift' ? 'main' : 'gift')
-                }}
+                onClick={() => setMode(mode === 'gift' ? 'main' : 'gift')}
               >
                 <span className="o-act-ico">🎁</span>
                 <b>선물</b>
               </button>
             </div>
 
-            {mode === 'gift' && (
-              <>
-                {[
-                  { title: '🍪 간식', items: SNACKS, cls: 'o-snacks o-gifts' },
-                  { title: '🎁 특별한 선물', items: PRESENTS, cls: 'o-snacks o-gifts' },
-                ].map((sec) => (
-                  <div key={sec.title} className="o-gift-sec">
-                    <h4 className="o-gift-h">{sec.title}</h4>
-                    <ul className={sec.cls}>
-                      {sec.items.map((g) => {
-                        const like = g.gift ? presentTaste(f.id).likes.includes(g.id) : f.likes.includes(g.id)
-                        return (
-                          <li key={g.id}>
-                            <button className={`o-snack ${snack?.id === g.id ? 'on' : ''}`} onClick={() => setSnack(g)}>
-                              {g.id === 'sports' ? (
-                                <span className="o-strawberry-latte" aria-hidden="true" />
-                              ) : (
-                                <span className="o-snack-emoji">{g.emoji}</span>
-                              )}
-                              <b>{g.name}</b>
-                              <small className={balance < g.price ? 'poor' : ''}>
-                                {fmt(g.price)}
-                                {GOLD}
-                              </small>
-                              {like && bond.idx >= 1 && <i className="o-like">좋아함</i>}
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                ))}
-                <button className="o-share sticky" disabled={!snack || balance < snack.price} onClick={share}>
-                  {!snack
-                    ? '줄 선물을 고르세요'
-                    : balance < snack.price
-                      ? `골드가 ${fmt(snack.price - balance)}${GOLD} 부족해요`
-                      : `🎁 ${fmt(snack.price)}${GOLD}로 선물하기`}
-                </button>
-                {PREVIEW_LINES && (
-                  <div className="o-preview-lines">
-                    <h4 className="o-gift-h">🔓 미리보기 전용 · 반응 대사 전체 (누르면 말풍선으로 재생, 골드 안 씀)</h4>
-                    <ul>
-                      {[...SNACKS, ...PRESENTS].map((g) => {
-                        const taste = presentTaste(f.id)
-                        const like = g.gift ? taste.likes.includes(g.id) : f.likes.includes(g.id)
-                        const dislike = !g.gift && f.dislikes.includes(g.id)
-                        const sp = g.gift ? taste.special[g.id] : f.special?.[g.id]
-                        const lines = like && sp ? [sp] : g.gift ? taste.normal : f.react[like ? 'like' : dislike ? 'dislike' : 'normal']
-                        return (
-                          <li key={g.id}>
-                            <button
-                              onClick={() => {
-                                setBubble({ lines: lines.map((text) => ({ who: f.id, text })), i: 0 })
-                                toTop()
-                              }}
-                            >
-                              <b>
-                                {g.emoji} {g.name} {like ? '❤️' : dislike ? '💧' : ''}
-                                {like && sp ? ' · 전용 대사' : ''}
-                              </b>
-                              {lines.map((t) => (
-                                <span key={t}>{t}</span>
-                              ))}
-                            </button>
-                          </li>
-                        )
-                      })}
-                    </ul>
-                  </div>
-                )}
-                <p className="o-hint2">
-                  💡 {f.hint}
-                  {presentTaste(f.id).hint && (
-                    <>
-                      <br />
-                      💡 {presentTaste(f.id).hint}
-                    </>
-                  )}
-                  <br />
-                  팀워크는 가격에 맞춰 올라요(10G당 1). 좋아하는 간식은 +10, 좋아하는 선물은 +20 더 올라요.
-                </p>
-              </>
-            )}
+            {mode === 'gift' && <GiftPanel key={sel} progress={progress} seat={sel} friend={f} balance={balance} showLikes={bond.idx >= 1} onGive={give} />}
 
             {mode === 'main' && (
               <>
-                <h3 className="o-h3">{f.episodes.length || MEMENTOS.some((m) => m.friend === sel) ? '관계 보상' : '팀워크 단계'}</h3>
-                <ol className="o-track">
-                  {BONDS.slice(1).map((b, i) => {
-                    const ep = f.episodes[i]
-                    const ok = pts >= b.min
-                    const prop = b.min === RELATION_PROP_NEED ? MEMENTOS.find((m) => m.friend === sel && !m.episode) : undefined
-                    return (
-                      <li key={b.name} className={ok ? 'ok' : ''}>
-                        <div className="o-track-head">
-                          <span className="o-stage small">{b.name}</span>
-                          <small>팀워크 {b.min}</small>
-                        </div>
-                        {ep && (
-                          <button className={`o-ep ${seen.has(ep.id) ? 'done' : ''}`} disabled={!ok && !seen.has(ep.id)} onClick={() => onEpisode(sel, ep)}>
-                            <span className="o-ep-main">
-                              <b>🎬 {ok || seen.has(ep.id) ? ep.title : '동료 에피소드'}</b>
-                              <small>
-                                {ep.topic} · 보상: {ep.reward.kind} 「{ep.reward.name}」
-                              </small>
-                            </span>
-                            <PixelArt name={ep.reward.art} className={`o-ep-art ${seen.has(ep.id) ? '' : 'dim'}`} />
-                            <small className="o-ep-state">{seen.has(ep.id) ? '✓ 다시 보기' : ok ? 'NEW' : '🔒'}</small>
-                          </button>
-                        )}
-                        {prop && (
-                          <div className="o-prop">
-                            <PixelArt name={prop.art} className="o-prop-art" />
-                            <span>
-                              사무실 소품 · {prop.name}
-                              {!ok && ' 🔒'}
-                            </span>
-                          </div>
-                        )}
-                        {b.min === RELATION_PROP_NEED && ORIGINAL_TEAM.includes(sel) && (
-                          <div className="o-prop">
-                            <PixelArt name="team_photo" className="o-prop-art" />
-                            <span>케이·변의주·니콜라스 모두 이 단계면 팀 사진 액자{earned.has('team_photo') ? '' : ' 🔒'}</span>
-                          </div>
-                        )}
-                      </li>
-                    )
-                  })}
-                </ol>
+                <h3 className="o-h3">공동 기념품</h3>
+                <ul className="o-track">
+                  {MEMENTOS.filter((m) => m.team).map((m) => (
+                    <li key={m.id} className={earned.has(m.id) ? 'ok' : ''}>
+                      <div className="o-prop">
+                        <PixelArt name={m.art} className="o-prop-art" />
+                        <span>
+                          <b>{m.name}</b>
+                          <br />
+                          {m.how}
+                        </span>
+                        <small className="o-prop-state">{earned.has(m.id) ? '✓ 받음' : '🔒'}</small>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+                <p className="o-hint2">팀워크 단계: {BONDS.map((b) => `${b.name} ${b.min}`).join(' · ')}</p>
                 <p className="o-hint2">
                   팀워크 올리기: 이야기하기(동료별 하루 1번 +{TALK_POINTS}) · 함께한 프로젝트 완료(+{PROJECT_POINTS}) · 선물하기(가격 10G당 1, 좋아하는 것은 추가 보너스)
                   <br />
@@ -1112,7 +984,7 @@ export function Office({
               ))}
             {shop === 'memento' && (
               <>
-                <p className="muted small-note">기념품은 살 수 없어요. 프로젝트 성과와 동료 팀워크로 받고, 꾸미기에서 선반 위에 전시해요.</p>
+                <p className="muted small-note">기념품은 살 수 없어요. 프로젝트 성과와 세 동료가 함께 이루는 공동 목표로 받고, 꾸미기에서 선반 위에 전시해요.</p>
                 <ul className="o-pick">
                   {MEMENTOS.map((m) => {
                     const got = earned.has(m.id)
@@ -1121,7 +993,10 @@ export function Office({
                         <div className={`o-tile ${got ? '' : 'locked'}`}>
                           <PixelArt name={m.art} className="o-tile-art" />
                           <b>{got ? m.name : '???'}</b>
-                          <small>{m.how}</small>
+                          <small>
+                            {m.team && '공동 · '}
+                            {m.how}
+                          </small>
                           {got && layout[m.id] && <i className="o-tag">전시 중</i>}
                         </div>
                       </li>
@@ -1174,110 +1049,5 @@ export function Office({
 
       {toast && <div className="toast">{toast}</div>}
     </div>
-  )
-}
-
-export function EpisodeHeader({ title, name, onBack }: { title: string; name: string; onBack: () => void }) {
-  return (
-    <header className="play-head">
-      <button className="ghost small" onClick={onBack}>
-        ← 사무실로
-      </button>
-      <div className="play-title">
-        <small>{name} 동료 에피소드</small>
-        <b>{title}</b>
-      </div>
-    </header>
-  )
-}
-
-/** 팀 구성: 사무실·라운지에 함께 있을 동료 3명. 팀장·선배·동기 교체 인물은 프로젝트에도 나온다 */
-function TeamSheet({ progress, onClose, onSave }: { progress: Progress; onClose: () => void; onSave: (ids: string[]) => void }) {
-  const [pick, setPick] = useState<string[]>(() => teamOf(progress))
-  const seen = new Set(progress.seenEpisodes ?? [])
-  const seatLabel = (id: string) => SEATS.find((s) => s.id === seatOf(id))?.label
-  const toggle = (id: string) =>
-    setPick((cur) => {
-      if (cur.includes(id)) return cur.filter((x) => x !== id)
-      // 같은 자리(팀장·선배·동기) 사람이 이미 있으면 그 사람과 바꾼다
-      const seat = seatOf(id)
-      const same = seat ? cur.findIndex((x) => seatOf(x) === seat) : -1
-      if (same >= 0) return cur.map((x, i) => (i === same ? id : x))
-      return cur.length >= TEAM_SIZE ? cur : [...cur, id]
-    })
-  // 기본 멤버는 항상 보이고, 나머지 동료는 3명씩 묶어 접어 둔다
-  const baseFriends = FRIENDS.filter((fr) => DEFAULT_TEAM.includes(fr.id))
-  const others = FRIENDS.filter((fr) => !DEFAULT_TEAM.includes(fr.id))
-  const groups: (typeof FRIENDS)[] = []
-  for (let i = 0; i < others.length; i += 3) groups.push(others.slice(i, i + 3))
-  const [openGroups, setOpenGroups] = useState<number[]>([])
-  const toggleGroup = (gi: number) => setOpenGroups((cur) => (cur.includes(gi) ? cur.filter((x) => x !== gi) : [...cur, gi]))
-  const renderCard = (fr: (typeof FRIENDS)[number]) => {
-    const c = CHARS[fr.id]
-    const b = bondOf(teamwork(progress, fr.id))
-    const eps = fr.episodes.filter((e) => seen.has(e.id)).length
-    const order = pick.indexOf(fr.id)
-    const seat = seatLabel(fr.id)
-    return (
-      <li key={fr.id}>
-        <button className={`team-card ${order >= 0 ? 'on' : ''}`} onClick={() => toggle(fr.id)} aria-pressed={order >= 0}>
-          <span className="team-spr">
-            <Sprite cfg={c} talking={false} className="team-sprite" />
-          </span>
-          <span className="team-text">
-            <b>
-              {c.name}
-              {seat && <em className="team-seat-tag">{seat} 자리</em>}
-            </b>
-            <small>{c.role}</small>
-            <small className="team-meta">
-              {BONDS[b.idx].name}{fr.episodes.length > 0 && <> · 에피소드 {eps}/{fr.episodes.length}</>}
-            </small>
-          </span>
-          <i className="team-check">{order >= 0 ? order + 1 : ''}</i>
-        </button>
-      </li>
-    )
-  }
-  const cur = teamOf(progress)
-  const unchanged = pick.length === cur.length && pick.every((x, i) => x === cur[i])
-  return (
-    <>
-      <div className="o-dim" onClick={onClose} />
-      <div className="o-sheet team-sheet" role="dialog" aria-label="팀 구성">
-        <button className="o-grip" onClick={onClose} aria-label="닫기" />
-        <div className="o-sheet-head">
-          <b>
-            팀 구성 {pick.length}/{TEAM_SIZE}
-          </b>
-          <small>사무실과 라운지에 함께 있을 동료 {TEAM_SIZE}명을 골라요. 팀장·선배·동기 자리는 한 명씩이고, 고른 사람이 프로젝트 대화에도 나와요.</small>
-        </div>
-        <ul className="team-list">{baseFriends.map(renderCard)}</ul>
-        {groups.map((g, gi) => {
-          const open = openGroups.includes(gi)
-          const picked = g.filter((fr) => pick.includes(fr.id)).length
-          return (
-            <div key={gi} className={`team-group ${open ? 'open' : ''}`}>
-              <button className="team-group-head" onClick={() => toggleGroup(gi)} aria-expanded={open}>
-                <b>그룹 {gi + 1}</b>
-                <small>{g.map((fr) => CHARS[fr.id].name).join(' · ')}</small>
-                {picked > 0 && <em className="team-group-badge">{picked}명 선택</em>}
-                <i className="team-group-arrow">{open ? '▴' : '▾'}</i>
-              </button>
-              {open && <ul className="team-list">{g.map(renderCard)}</ul>}
-            </div>
-          )
-        })}
-        <small className="o-sub">팀에서 빠진 동료의 팀워크와 에피소드 기록은 그대로 남아요.</small>
-        <div className="o-btns">
-          <button className="ghost" onClick={() => onSave([...DEFAULT_TEAM])}>
-            기본 멤버로 변경
-          </button>
-          <button className="primary" disabled={pick.length !== TEAM_SIZE || unchanged} onClick={() => onSave(pick)}>
-            {pick.length === TEAM_SIZE ? '이 팀으로 하기' : `${TEAM_SIZE - pick.length}명 더 고르기`}
-          </button>
-        </div>
-      </div>
-    </>
   )
 }

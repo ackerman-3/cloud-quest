@@ -1,28 +1,27 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Home } from './components/Home'
 import { Play } from './components/Play'
 import { Sprite } from './components/Sprite'
-import { Office, EpisodeHeader, PixelArt } from './components/Office'
-import { Talk } from './components/Talk'
+import { Office, PixelArt } from './components/Office'
+import { CharsContext } from './components/chars'
 import { Study } from './components/Study'
 import { Ranking } from './components/Ranking'
 import { InquiryBoard } from './components/InquiryBoard'
 import { castProject } from './data/cast'
-import { ATTEND_GOLD, episodeLines, FRIENDS, GOLD, PRACTICE_RATE, type Episode } from './data/rewards'
+import { ATTEND_GOLD, GOLD, PRACTICE_RATE } from './data/rewards'
 import { PROJECTS, LEVELS } from './data/projects'
 import { titleName } from './data/ranking'
 import { CHARS } from './data/characters'
+import { charsOf } from './data/mates'
 import { STUDY_URL } from './data/links'
 import { KEY_PREFIX } from './env'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
 import { clearPushParam, openedFromPush } from './messagePush'
 import { callMessageRpc, demoMode, initCloud, MESSAGE_READ_EVENT, noteLocalChange, syncNow, useCloud, watchDirectMessages } from './cloud'
 import {
-  affinity,
   checkIn,
   completionGold,
   goldBalance,
-  markEpisodeSeen,
   loadProgress,
   loadSession,
   ownedTitles,
@@ -38,8 +37,8 @@ import {
   type PracticeKind,
   type Progress,
   type Session,
-  teamOf,
-  castOf,
+  matesOf,
+  emptyProgress,
 } from './store'
 
 type Tab = 'home' | 'projects' | 'study' | 'office' | 'records'
@@ -49,7 +48,6 @@ type View =
   | { v: 'play'; id: string; resume?: Session | null; only?: PracticeKind }
   | { v: 'practiceResult'; id: string; x: Practice }
   | { v: 'result'; id: string; c: Completion; levelUp: number | null; newTitles: string[] }
-  | { v: 'episode'; friend: string; ep: Episode }
   | { v: 'ranking'; openMessages?: boolean; key?: number }
   | { v: 'board' }
 
@@ -107,7 +105,7 @@ export default function App() {
   const [notice, setNotice] = useState<string | null>(null)
   // 새 기능 공지(사무실 꾸미기 개편): 아래 메뉴 '사무실' 위에 말풍선으로 띄운다. 닫거나 누르면 이 기기에서는 다시 안 보임
   // 공지 내용을 바꿀 때는 키도 바꿔서, 예전 공지를 닫은 사람에게도 보이게 한다
-  const NOTICE_KEY = KEY_PREFIX + 'cloud-quest-notice-office-2026-12'
+  const NOTICE_KEY = KEY_PREFIX + 'cloud-quest-notice-mates-2026-12'
   const [newsOpen, setNewsOpen] = useState(() => {
     try {
       return localStorage.getItem(NOTICE_KEY) !== '1'
@@ -124,9 +122,7 @@ export default function App() {
     }
   }
   const [tab, setTab] = useState<Tab>('home')
-  const [officeFriend, setOfficeFriend] = useState<string | undefined>()
   const goTab = (t: Tab) => {
-    if (t !== 'office') setOfficeFriend(undefined)
     setTab(t)
     setView({ v: 'home' })
     window.scrollTo(0, 0)
@@ -190,7 +186,9 @@ export default function App() {
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
-  const busy = view.v === 'play' || view.v === 'episode'
+  const mates = useMemo(() => matesOf(progress), [progress])
+  const mateChars = useMemo(() => charsOf(mates), [mates])
+  const busy = view.v === 'play'
   useEffect(() => {
     if (newVersion && !busy) applyUpdate(newVersion)
   }, [newVersion, busy])
@@ -256,73 +254,48 @@ export default function App() {
     )
   }
 
-  if (view.v === 'episode') {
-    const back = () => {
-      setOfficeFriend(view.friend)
-      goTab('office')
-    }
-    // 끝까지 보면 완료로 기록하고 보상(소품·사진·액자)을 알린다. 중간에 돌아가면 기록하지 않는다
-    const done = () => {
-      const first = !(progress.seenEpisodes ?? []).includes(view.ep.id)
-      setProgress(markEpisodeSeen(progress, view.ep.id))
-      setNotice(first ? `🎁 ${view.ep.reward.kind} 「${view.ep.reward.name}」을(를) 받았어요. 사무실 선반에 전시해 보세요.` : `「${view.ep.title}」 다시 보기를 마쳤어요.`)
-      back()
-    }
-    return (
-      <div className="play episode">
-        <EpisodeHeader title={view.ep.title} name={CHARS[view.friend].name} onBack={back} />
-        <Talk
-          key={view.ep.id}
-          scene={view.ep.scene}
-          lines={episodeLines(view.ep, teamOf(progress))}
-          onDone={done}
-          noSkip
-          playerListener={view.friend}
-        />
-      </div>
-    )
-  }
-
   if (view.v === 'play') {
     const project = PROJECTS.find((p) => p.id === view.id)!
     return (
-      <Play
-        key={playRun}
-        project={castProject(project, castOf(progress))}
-        resume={view.resume}
-        only={view.only}
-        onExit={() => {
-          setSession(loadSession())
-          goTab(view.only ? 'projects' : 'home')
-        }}
-        onQuit={(again) => {
-          saveSession(null)
-          setSession(null)
-          if (again) {
-            setPlayRun((n) => n + 1)
-            setView({ v: 'play', id: project.id, resume: null })
-            window.scrollTo(0, 0)
-          } else goTab('home')
-        }}
-        onFinish={({ stars, peeked }) => {
-          if (view.only) {
-            const { next, practice: x } = recordPractice(progress, project.id, view.only, peeked)
+      <CharsContext value={mateChars}>
+        <Play
+          key={playRun}
+          project={castProject(project, mates)}
+          resume={view.resume}
+          only={view.only}
+          onExit={() => {
+            setSession(loadSession())
+            goTab(view.only ? 'projects' : 'home')
+          }}
+          onQuit={(again) => {
+            saveSession(null)
+            setSession(null)
+            if (again) {
+              setPlayRun((n) => n + 1)
+              setView({ v: 'play', id: project.id, resume: null })
+              window.scrollTo(0, 0)
+            } else goTab('home')
+          }}
+          onFinish={({ stars, peeked }) => {
+            if (view.only) {
+              const { next, practice: x } = recordPractice(progress, project.id, view.only, peeked)
+              setProgress(next)
+              setView({ v: 'practiceResult', id: project.id, x })
+              window.scrollTo(0, 0)
+              return
+            }
+            const before = unlockedLevel(progress)
+            const { next, completion } = recordCompletion(progress, project.id, stars, peeked)
+            const previousTitles = ownedTitles(progress)
+            const newTitles = [...ownedTitles(next)].filter((id) => !previousTitles.has(id))
             setProgress(next)
-            setView({ v: 'practiceResult', id: project.id, x })
+            setSession(null)
+            const after = unlockedLevel(next)
+            setView({ v: 'result', id: project.id, c: completion, levelUp: after > before ? after : null, newTitles })
             window.scrollTo(0, 0)
-            return
-          }
-          const before = unlockedLevel(progress)
-          const { next, completion } = recordCompletion(progress, project.id, stars, peeked)
-          const previousTitles = ownedTitles(progress)
-          const newTitles = [...ownedTitles(next)].filter((id) => !previousTitles.has(id))
-          setProgress(next)
-          setSession(null)
-          const after = unlockedLevel(next)
-          setView({ v: 'result', id: project.id, c: completion, levelUp: after > before ? after : null, newTitles })
-          window.scrollTo(0, 0)
-        }}
-      />
+          }}
+        />
+      </CharsContext>
     )
   }
 
@@ -399,7 +372,6 @@ export default function App() {
     )
   }
 
-  const newEp = FRIENDS.filter((f) => teamOf(progress).includes(f.id)).some((f) => f.episodes.some((e) => affinity(progress, f.id) >= e.need && !(progress.seenEpisodes ?? []).includes(e.id)))
   return (
     <div className="with-nav">
       {toast}
@@ -415,16 +387,7 @@ export default function App() {
           unreadByPeer={unreadByPeer}
         />
       ) : tab === 'office' ? (
-        <Office
-          key={officeFriend}
-          progress={progress}
-          setProgress={setProgress}
-          initialFriend={officeFriend}
-          onEpisode={(friend, ep) => {
-            setView({ v: 'episode', friend, ep })
-            window.scrollTo(0, 0)
-          }}
-        />
+        <Office progress={progress} setProgress={setProgress} />
       ) : tab === 'study' ? (
         <Study onStart={start} unlocked={unlockedLevel(progress)} />
       ) : (
@@ -451,7 +414,7 @@ export default function App() {
           onReset={() => {
             saveSession(null)
             setSession(null)
-            setProgress({ version: 1, completions: [], dailyGoal: progress.dailyGoal }, { replace: true })
+            setProgress({ ...emptyProgress(), dailyGoal: progress.dailyGoal }, { replace: true })
           }}
         />
       )}
@@ -467,8 +430,8 @@ export default function App() {
               }}
             >
               <em>NEW</em>
-              <b>사무실 꾸미기가 새로워졌어요!</b>
-              <small>가구와 동료를 꾹 눌러 옮겨 보세요</small>
+              <b>이제 동료를 직접 꾸밀 수 있어요!</b>
+              <small>성격·머리·옷을 골라 보세요</small>
             </button>
             <button type="button" className="lobby-notice-close" onClick={closeNotice} aria-label="공지 닫기">
               ✕
@@ -487,7 +450,6 @@ export default function App() {
           <button key={id} className={`${tab === id ? 'on' : ''} ${id === 'home' ? 'bn-center' : ''}`} onClick={() => goTab(id)} aria-current={tab === id ? 'page' : undefined}>
             <span className="bn-icon">{icon === 'desk' ? <PixelArt name="icon_desk" className="bn-pix" /> : icon}</span>
             <span>{label}</span>
-            {id === 'office' && newEp && <i className="bn-dot" />}
           </button>
         ))}
       </nav>

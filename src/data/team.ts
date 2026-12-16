@@ -1,4 +1,4 @@
-/** 신규 시작·팀 구성 초기화에서 사용하는 세 명. 저장된 기존 팀은 그대로 유지한다. */
+/** 신규 시작의 세 동료(성격 id). 예전 팀 선택(Progress.team)을 새 동료 설정으로 옮길 때도 쓴다 */
 export const DEFAULT_TEAM = ['boan', 'server', 'coding']
 export const DEFAULT_CAST = { lead: 'boan', senior: 'server', peer: 'coding' }
 

@@ -1,12 +1,13 @@
 import { PROJECTS, LEVELS } from './data/projects'
 import { KEY_PREFIX } from './env'
-import { ATTEND_GOLD, FRIENDS, ORIGINAL_TEAM, LEVEL_GOLD, PRACTICE_PEEK_RATE, PRACTICE_RATE, PROJECT_POINTS, REVIEW_RATE, STAR_BONUS, TALK_POINTS } from './data/rewards'
-import { DEFAULT_PLACED, FURNITURE, MEMENTOS, RELATION_PROP_NEED, SLOTS } from './data/office'
-import { DESK, DESK_ID, isHost, layoutFromLegacy, type Layout, type Place } from './data/officeLayout'
+import { ATTEND_GOLD, BONDS, FRIENDS, LEVEL_GOLD, PRACTICE_PEEK_RATE, PRACTICE_RATE, PROJECT_POINTS, REVIEW_RATE, STAR_BONUS, TALK_POINTS } from './data/rewards'
+import { DEFAULT_PLACED, FURNITURE, GIFT_KINDS_NEED, MEMENTOS, SLOTS } from './data/office'
+import { DESK, DESK_ID, isHost, isMate, layoutFromLegacy, MATE_PREFIX, type Layout, type Place } from './data/officeLayout'
 import type { Design } from './types'
 import { TITLES } from './data/ranking'
-import { seatOf, type Cast } from './data/cast'
-import { DEFAULT_CAST, DEFAULT_TEAM, LEGACY_TEAM } from './data/team'
+import { seatOf, type SeatId } from './data/cast'
+import { buildMates, SEAT_IDS, type Mate, type Mates } from './data/mates'
+import { DEFAULT_TEAM, LEGACY_TEAM } from './data/team'
 
 // ⚠️ 저장 키 이름과 형식을 바꾸면 기존 기록이 사라질 수 있습니다.
 export const PROGRESS_KEY = KEY_PREFIX + 'cloud-quest-progress-v1'
@@ -39,14 +40,16 @@ export interface Progress {
   placed?: Record<string, string | null>
   /** 사무실 자유 배치(2026-12~): 물건 id → 위치. 없으면 예전 placed 기록에서 만든다. 여기 없는 보유 물건은 보관함에 있다 */
   layout?: Layout
-  /** 배치 형식 판. 2부터는 업무 책상도 배치에 저장된다(없으면 보관함에 넣은 것) */
+  /** 배치 형식 판. 2부터는 업무 책상도 저장되고(없으면 보관한 것), 3부터는 동료 위치를 자리 id(lead·senior·peer)로 저장한다 */
   layoutVer?: number
-  /** 끝까지 본 동료 에피소드 id(예전 '특별 에피소드' 기록을 그대로 이어서 씀) */
+  /** 예전 동료 에피소드를 본 기록. 에피소드는 2026-12-16에 없앴고, 화면에서는 쓰지 않지만 기록은 지우지 않는다 */
   seenEpisodes?: string[]
   /** 클리어한 프로젝트의 퀴즈·구성도만 다시 한 기록(완료 수·별·승급에는 반영 안 함) */
   practices?: Practice[]
-  /** 사무실·라운지 동료 3명. 없는 옛 기록은 케이·변의주·니콜라스로 해석한다. */
+  /** 예전 팀 선택(성격 id 3개). 꾸민 적 없는 자리의 처음 모습을 정할 때만 쓴다. 없으면 케이·변의주·니콜라스 */
   team?: string[]
+  /** 동료 꾸미기: 자리별 이름·성별·성격·외모. 꾸민 자리만 저장한다 */
+  mates?: Partial<Record<SeatId, Mate>>
 }
 
 export type PracticeKind = 'quiz' | 'design'
@@ -324,6 +327,7 @@ export function checkIn(p: Progress): Progress | null {
 }
 
 // ── 사무실: 팀워크 ──
+// 자리(팀장·선배·동기)마다 쌓인다. 예전에 같은 자리의 여러 동료에게 쌓은 간식·대화 기록도 그 자리로 합친다.
 // 팀워크 = 간식 나누기 점수 + 이야기하기(동료별 하루 1번) + 함께한 프로젝트 완료(완료 수에 반영된 1회마다)
 // 예전 호감도(간식 점수)는 그대로 이어지고, 단계 구간은 rewards.ts의 BONDS(0·50·150·300)를 따른다.
 
@@ -350,31 +354,27 @@ export function projectFriends(projectId: string) {
   return s
 }
 
-export function teamworkParts(p: Progress, charId: string) {
-  const snack = (p.gifts ?? []).filter((g) => g.to === charId).reduce((s, g) => s + g.points, 0)
-  const talkDays = new Set((p.talks ?? []).filter((t) => t.to === charId).map((t) => t.date)).size
-  // 교체 인물은 자기 자리(팀장·선배·동기)가 나오는 프로젝트를 함께한 것으로 친다
-  const seat = seatOf(charId) ?? charId
+export function teamworkParts(p: Progress, seat: SeatId) {
+  const snack = (p.gifts ?? []).filter((g) => seatOf(g.to) === seat).reduce((s, g) => s + g.points, 0)
+  const talkDays = new Set((p.talks ?? []).filter((t) => seatOf(t.to) === seat).map((t) => t.date)).size
   const projects = p.completions.filter((c) => c.counted && projectFriends(c.projectId).has(seat)).length
   return { snack, talk: talkDays * TALK_POINTS, project: projects * PROJECT_POINTS }
 }
 
-export function teamwork(p: Progress, charId: string) {
-  const x = teamworkParts(p, charId)
+export function teamwork(p: Progress, seat: SeatId) {
+  const x = teamworkParts(p, seat)
   return x.snack + x.talk + x.project
 }
-/** 예전 이름 */
-export const affinity = teamwork
 
-export function talkedToday(p: Progress, charId: string) {
+export function talkedToday(p: Progress, seat: SeatId) {
   const d = today()
-  return (p.talks ?? []).some((t) => t.to === charId && t.date === d)
+  return (p.talks ?? []).some((t) => seatOf(t.to) === seat && t.date === d)
 }
-export function talkCount(p: Progress, charId: string) {
-  return (p.talks ?? []).filter((t) => t.to === charId).length
+export function talkCount(p: Progress, seat: SeatId) {
+  return (p.talks ?? []).filter((t) => seatOf(t.to) === seat).length
 }
 /** 이야기하기 기록. 오늘 첫 대화면 팀워크가 오른다 */
-export function logTalk(p: Progress, to: string) {
+export function logTalk(p: Progress, to: SeatId) {
   const gained = talkedToday(p, to) ? 0 : TALK_POINTS
   return { next: { ...p, talks: [...(p.talks ?? []), { ts: Date.now(), to, date: today() }] }, gained }
 }
@@ -391,12 +391,7 @@ export function buyItem(p: Progress, id: string, cost: number): Progress {
 }
 
 export function placedMap(p: Progress): Record<string, string | null> {
-  const placed = { ...DEFAULT_PLACED, ...(p.placed ?? {}) }
-  // 제거한 기본 멤버 에피소드 보상은 옛 배치 기록에 남아 있어도 전시하지 않는다.
-  for (const [slot, id] of Object.entries(placed)) {
-    if (id && /^ep_(boan|server|coding)[1-3]$/.test(id)) placed[slot] = null
-  }
-  return placed
+  return { ...DEFAULT_PLACED, ...(p.placed ?? {}) }
 }
 
 /** 자리에 배치. 기념품을 다른 전시 자리에서 옮겨 오면 원래 자리는 비운다 */
@@ -412,7 +407,17 @@ export function placeItem(p: Progress, slot: string, item: string | null): Progr
 export function layoutOf(p: Progress): Layout {
   const raw = p.layout ?? layoutFromLegacy(placedMap(p))
   const out: Layout = {}
-  for (const [id, pl] of Object.entries(raw)) if (id.startsWith('mate:') || ownsItem(p, id)) out[id] = pl.host === 'desk' ? { ...pl, host: DESK_ID } : pl
+  const team = teamOf(p)
+  for (const [key, pl] of Object.entries(raw)) {
+    let id = key
+    if (isMate(key)) {
+      const who = key.slice(MATE_PREFIX.length)
+      // 판 3 전에는 동료별로 위치를 저장했다 → 그때 팀에 있던 사람의 위치만 그 자리로 옮긴다
+      if ((p.layoutVer ?? 1) < 3 ? !team.includes(who) : seatOf(who) !== who) continue
+      id = MATE_PREFIX + seatOf(who)
+    } else if (!ownsItem(p, id)) continue
+    out[id] = pl.host === 'desk' ? { ...pl, host: DESK_ID } : pl
+  }
   // 책상이 고정 가구였던 때(판 1) 저장한 배치에는 책상이 없다 → 예전 자리에 둔다. 판 2부터 없으면 사용자가 보관한 것
   if ((p.layoutVer ?? 1) < 2 && !out[DESK_ID]) out[DESK_ID] = { x: DESK.x, y: DESK.y }
   for (const [id, pl] of Object.entries(out)) if (pl.host && !out[pl.host]) delete out[id]
@@ -427,7 +432,7 @@ export function setPlacement(p: Progress, id: string, place: Place | null): Prog
     delete next[id]
     if (isHost(id)) for (const [k, v] of Object.entries(next)) if (v.host === id) delete next[k]
   }
-  return { ...p, layout: next, layoutVer: 2 }
+  return { ...p, layout: next, layoutVer: 3 }
 }
 
 function longestStreak(p: Progress) {
@@ -447,17 +452,11 @@ function longestStreak(p: Progress) {
   return best
 }
 
-/** 성과·관계로 받은 기념품 id */
+/** 성과·공동 목표로 받은 기념품 id */
 export function earnedMementos(p: Progress) {
   const done = doneProjects(p).length
   const lv = unlockedLevel(p)
-  const tw = Object.fromEntries(FRIENDS.map((f) => [f.id, teamwork(p, f.id)]))
-  const seen = new Set(p.seenEpisodes ?? [])
-  // 관계 소품은 두 번째 에피소드와 같은 단계. 기준을 올리기 전에 이미 그 에피소드를 본 사람은 그대로 인정한다
-  const relationReached = (id: string) => {
-    const ep = FRIENDS.find((f) => f.id === id)?.episodes[1]
-    return (tw[id] ?? 0) >= RELATION_PROP_NEED || (!!ep && seen.has(ep.id))
-  }
+  const lowest = Math.min(...SEAT_IDS.map((s) => teamwork(p, s)))
   const ok: Record<string, boolean> = {
     m_first: p.completions.length > 0,
     m_star: p.completions.some((c) => c.stars >= 3),
@@ -466,21 +465,19 @@ export function earnedMementos(p: Progress) {
     m_junior: lv >= 2,
     m_senior: lv >= 3,
     m_all: done >= PROJECTS.length,
-    r_lead: relationReached('lead'),
-    r_senior: relationReached('senior'),
-    r_peer: relationReached('peer'),
-    team_photo: ORIGINAL_TEAM.every(relationReached),
+    t_drip: lowest >= BONDS[1].min,
+    t_plant: giftKinds(p).size >= GIFT_KINDS_NEED,
+    team_photo: lowest >= BONDS[2].min,
+    t_flag: lowest >= BONDS[3].min,
   }
-  return new Set(MEMENTOS.filter((m) => (m.episode ? seen.has(m.episode) : ok[m.id])).map((m) => m.id))
+  return new Set(MEMENTOS.filter((m) => ok[m.id]).map((m) => m.id))
 }
 
-export function giveGift(p: Progress, to: string, item: string, cost: number, points: number): Progress {
+/** 지금까지 나눈 간식·선물 종류(선물 도감) */
+export const giftKinds = (p: Progress) => new Set((p.gifts ?? []).map((g) => g.item))
+
+export function giveGift(p: Progress, to: SeatId, item: string, cost: number, points: number): Progress {
   return { ...p, gifts: [...(p.gifts ?? []), { ts: Date.now(), to, item, cost, points }] }
-}
-
-export function markEpisodeSeen(p: Progress, id: string): Progress {
-  if (p.seenEpisodes?.includes(id)) return p
-  return { ...p, seenEpisodes: [...(p.seenEpisodes ?? []), id] }
 }
 
 // ── 랭킹 ──
@@ -490,7 +487,7 @@ export function rankStats(p: Progress) {
   const projects = new Set(p.completions.filter((c) => c.stars === 3).map((c) => `${c.projectId}|${c.date}`)).size
   const bought = new Set((p.purchases ?? []).map((x) => x.item)).size
   const office = bought + earnedMementos(p).size
-  const teamworkSum = FRIENDS.reduce((s, f) => s + teamwork(p, f.id), 0)
+  const teamworkSum = SEAT_IDS.reduce((s, seat) => s + teamwork(p, seat), 0)
   return { projects, office, teamwork: teamworkSum }
 }
 
@@ -540,27 +537,28 @@ export function ownedTitles(p: Progress) {
   return new Set(TITLES.filter((t) => has[t.id]).map((t) => t.id))
 }
 
-// ── 팀 구성: 사무실 3명. 그 안의 팀장·선배·동기 교체 인물이 프로젝트 대화에도 나온다 ──
-export const TEAM_SIZE = 3
+// ── 동료 3명: 팀장·선배·동기 한 명씩. 꾸민 모습·성격이 프로젝트 대화에도 나온다 ──
+const TEAM_SIZE = 3
 /** 같은 자리(팀장·선배·동기) 사람은 한 명만, 서로 다른 동료 3명이어야 유효 */
-export function validTeam(ids: string[]) {
+function validTeam(ids: string[]) {
   if (ids.length !== TEAM_SIZE || new Set(ids).size !== TEAM_SIZE) return false
   if (!ids.every((id) => FRIENDS.some((f) => f.id === id))) return false
   const seats = ids.map(seatOf).filter((x) => x)
   return new Set(seats).size === seats.length
 }
+/** 예전 팀 선택(옛 기록 이어받기용) */
 export const teamOf = (p: Progress): string[] => (p.team && validTeam(p.team) ? [...p.team] : [...LEGACY_TEAM])
-/** 프로젝트 대화의 자리별 동료. 빠진 자리는 기본 멤버가 맡는다. */
-export function castOf(p: Progress): Cast {
-  const c: Cast = { ...DEFAULT_CAST }
-  for (const id of teamOf(p)) {
-    const seat = seatOf(id)
-    if (seat) c[seat] = id
+/** 지금 세 동료의 이름·성격·외모 */
+export const matesOf = (p: Progress): Mates => buildMates(p.mates, teamOf(p))
+/** 동료 꾸미기 저장(바꾼 자리만) */
+export function setMates(p: Progress, changed: Partial<Record<SeatId, Mate>>): Progress {
+  const at = Date.now()
+  const next = { ...p.mates }
+  for (const s of SEAT_IDS) {
+    const m = changed[s]
+    if (m) next[s] = { ...m, at }
   }
-  return c
-}
-export function setTeam(p: Progress, ids: string[]): Progress {
-  return { ...p, team: ids }
+  return { ...p, mates: next }
 }
 
 /** 출석이 가장 길게 이어진 일수 */

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { Quiz, SceneName } from '../types'
-import { CHARS } from '../data/characters'
+import { useChars } from './chars'
 import { Stage } from './Talk'
 
 type Phase = 'ask' | 'wrong' | 'right' | 'peek'
@@ -9,7 +9,7 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
   const [pick, setPick] = useState<string | null>(null)
   const [phase, setPhase] = useState<Phase>('ask')
   const [tries, setTries] = useState(0)
-  const asker = CHARS[quiz.who]
+  const asker = useChars()[quiz.who]
   const correct = quiz.options.find((o) => o.id === quiz.answer)!
 
   const submit = () => {

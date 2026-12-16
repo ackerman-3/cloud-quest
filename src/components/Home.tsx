@@ -2,14 +2,15 @@ import { IS_TEST } from '../env'
 import { AccountCard } from './Account'
 import { fetchRanking, useCloud } from '../cloud'
 import { CATEGORIES } from '../data/ranking'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
 import { LEVELS, PROJECTS } from '../data/projects'
 import { CHARS } from '../data/characters'
+import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
 import { STUDY_URL } from '../data/links'
-import { FRIENDS, GOLD } from '../data/rewards'
+import { GOLD } from '../data/rewards'
 import { PixelArt } from './Office'
 import { AnimalAvatar } from './AnimalAvatar'
 import { ProfileEditor } from './ProfileEditor'
@@ -29,7 +30,6 @@ const LOBBY_SEATS: { x: number; y: number; flip?: boolean }[] = [
   { x: 70, y: 19, flip: true },
 ]
 import {
-  affinity,
   bestStars,
   earnedMementos,
   completionGold,
@@ -48,7 +48,8 @@ import {
   ownedTitles,
   type Progress,
   type Session,
-  teamOf,
+  matesOf,
+  talkedToday,
 } from '../store'
 
 function Calendar({ p }: { p: Progress }) {
@@ -290,21 +291,16 @@ export function Home({
 
   const streakDays = streak(progress)
   const xpPct = nextL ? Math.min(100, (doneProjects(progress, unlocked).length / nextL.need) * 100) : 100
-  const team = teamOf(progress)
-  const lobby = team.map((id, i) => ({ id, ...LOBBY_SEATS[i] }))
-  const talkedFriends = team.filter((id) => (progress.talks ?? []).some((t) => t.to === id && t.date === today())).length
+  const mateChars = useMemo(() => charsOf(matesOf(progress)), [progress])
+  const lobby = SEAT_IDS.map((id, i) => ({ id, ...LOBBY_SEATS[i] }))
+  const talkedFriends = SEAT_IDS.filter((id) => talkedToday(progress, id)).length
   const quests: { label: string; count: string; done: boolean; go?: () => void }[] = [
     { label: '출석하기', count: progress.attendance?.includes(today()) ? '1/1' : '0/1', done: !!progress.attendance?.includes(today()) },
     { label: `프로젝트 ${goal}건 완료`, count: `${Math.min(tCount, goal)}/${goal}`, done: tCount >= goal, go: () => (nextRec ? onStart(nextRec.id) : onTab('projects')) },
-    { label: '동료와 이야기하기', count: `${talkedFriends}/${team.length}`, done: talkedFriends >= team.length, go: onGift },
+    { label: '동료와 이야기하기', count: `${talkedFriends}/${SEAT_IDS.length}`, done: talkedFriends >= SEAT_IDS.length, go: onGift },
   ]
   const questsDone = quests.filter((q) => q.done).length
   const mission = sessionProject ?? nextRec
-  const newEpOf = (id: string) => {
-    const f = FRIENDS.find((x) => x.id === id)
-    return !!f?.episodes.some((e) => affinity(progress, id) >= e.need && !(progress.seenEpisodes ?? []).includes(e.id))
-  }
-
 
   const daysSinceBackup = progress.lastBackup ? Math.floor((Date.now() - progress.lastBackup) / 86400000) : null
 
@@ -392,9 +388,8 @@ export function Home({
             <span><b>문의 게시판</b></span>
           </button>
           {lobby.map((m) => (
-            <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={onGift} aria-label={`${CHARS[m.id].name} — 사무실로 가기`}>
-              {newEpOf(m.id) && <i className="lobby-new">!</i>}
-              <Sprite cfg={CHARS[m.id]} flip={m.flip} className="lobby-sprite" />
+            <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={onGift} aria-label={`${mateChars[m.id].name} — 사무실로 가기`}>
+              <Sprite cfg={mateChars[m.id]} flip={m.flip} className="lobby-sprite" />
             </button>
           ))}
         </div>

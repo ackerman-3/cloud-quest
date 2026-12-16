@@ -130,17 +130,7 @@ export type SceneName = 'office' | 'meeting' | 'lounge'
 export interface Line {
   who: string // 캐릭터 id, 'me'(나), 'narr'(지문)
   text: string
-  /** 지문에서 이 줄에 등장하는 동료의 캐릭터 ID */
-  enters?: string
 }
-
-/** 대화 중 선택지: 고른 쪽의 대사가 이어진 뒤 원래 대화로 돌아온다(어느 쪽을 골라도 끝까지 볼 수 있음) */
-export interface Choice {
-  choice: { label: string; lines: Line[] }[]
-}
-
-export type TalkItem = Line | Choice
-export const isChoice = (x: TalkItem): x is Choice => 'choice' in x
 
 export type Step =
   | { t: 'talk'; scene: SceneName; lines: Line[] }

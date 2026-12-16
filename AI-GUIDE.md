@@ -159,6 +159,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 사무실 머리글은 body가 이미 안전 영역 여백을 주므로 추가 여백 없이 10px만.
 
 ## 12. 동료 에피소드 개편 (2026-11-27, 예전 "특별 에피소드")
+> 2026-12-16에 바뀜: 지금 구조는 20절을 보세요. 아래는 예전 기록입니다.
 - 동료별 3편(케이·변의주·니콜라스, 총 9편). id(lead-1 등)와 해금 조건(팀워크 50·150·300 = 익숙한 동료·믿음직한 동료·최고의 파트너)은 예전 그대로라 기존 해금·시청 기록이 이어짐.
 - 주제: 신입 시절·프로젝트 경험·실수담·회사 일상·동료의 취미·팀의 성장(Episode.topic). 한 편 2~3분, 선택지 2개.
 - 플레이어(나) 대사는 한 편에 0~2줄로 최소화. 선택지 버튼 문구가 곧 내 말이므로 고른 뒤 같은 말을 대사로 반복하지 않고 동료 반응부터 이어 감.
@@ -229,6 +230,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 새 화면에 남색 머리글을 만들면 같은 규칙을 따를 것.
 
 ## 17. 팀 구성·교체 인물·연속 출석 칭호 (2026-11-27)
+> 2026-12-16에 바뀜: 지금 구조는 20절을 보세요. 아래는 예전 기록입니다.
 - 사무실·라운지 팀은 3명(`Progress.team`, `teamOf`/`setTeam`/`validTeam` in store.ts). 원년 멤버(lead·senior·peer) + 교체 인물 + 추가 동료 중에서 고름.
   - 팀장·선배·동기 자리(`cast.ts`의 `SEATS`)는 팀에 한 명씩만. 같은 자리 사람을 고르면 기존 사람과 바뀜.
   - `castOf(p)`: 팀 안의 교체 인물이 그 자리를 맡고, 팀에 없는 자리는 차보안·한서버·이코딩 중 해당 자리의 기본 멤버. App이 `castProject(project, castOf(progress))`로 넘겨 프로젝트 대화·퀴즈의 화자·말투가 바뀜. 대사 속 원년 멤버 이름도 지금 그 자리 사람 이름으로 바뀜. 동료 에피소드는 바꾸지 않음.
@@ -249,6 +251,7 @@ scripts/check-answers.ts  정답 자동 점검
 
 
 ## 18. 기본 멤버 변경 (2026-11-27)
+> 2026-12-16에 바뀜: 지금 구조는 20절을 보세요. 아래는 예전 기록입니다.
 - 기본 멤버: 차보안(`boan`, 여자 팀장) · 한서버(`server`, 남자 선배) · 이코딩(`coding`, 여자 동기).
 - 이름·성별·IT 개그 만화 분위기·배지 없음은 사용자 확정 사항. 차분한 확인 담당 / 그림으로 설명하는 선배 / 체크리스트 동기로 개성을 구분.
 - 신규 `emptyProgress()`는 `DEFAULT_TEAM`을 명시적으로 저장한다. `src/data/team.ts`가 기본 팀·자리의 단일 기준.
@@ -290,3 +293,20 @@ scripts/check-answers.ts  정답 자동 점검
 - 러그 크기 24×28 → 36×44. 상품 20종 추가(선인장, 스탠드 조명, 미니 냉장고, 음료 자판기, 서버 랙, 키 큰 책장, 카페 테이블, 2인 소파, 안마의자, 라벤더·원형 러그, 벽 달력, 세계 지도, 모니터링 대시보드, 미니 선인장, 책 더미, 러버덕, 탁상 선풍기). 새 가구의 바닥 크기는 officeLayout.ts FOOT.
 - 2026-12-06 추가: 업무 책상도 옮기기·돌리기·삭제(보관함) 가능(물건 id desk_main). 예전 'desk' 호스트 기록은 desk_main으로 바꿔 읽는다. Progress.layoutVer가 2 미만인 배치에 책상이 없으면 예전 자리(8,38)에 넣고, 2부터는 없으면 보관한 것으로 본다(setPlacement가 2로 저장). 키 큰 책장·미니 냉장고 위에도 소품을 올릴 수 있다.
 - 2026-12-06 크리스마스: src/data/season.ts의 SEASON='christmas'면 홈 라운지가 assets/lounge-xmas.webp(scripts/xmas-lounge.py가 원본 위에 트리·선물·전구·리스·창밖 눈을 덧그림) + CSS 눈(.lobby-snow). 원본 lounge.webp는 그대로이며 SEASON='none'으로 바꾸면 원래대로. 책상 소품 러버덕은 상품에서 뺐고, 대신 바닥 가구 '크리스마스 트리'(xmas_tree, 식물 묶음, 350G)를 넣음(mini_tree·rubber_duck 그림은 남아 있지만 쓰지 않음).
+
+
+## 20. 동료 3명 고정·꾸미기·선물 개편 (2026-12-16) — 12·17·18절의 팀 구성·그룹·에피소드 내용보다 우선
+- 동료는 팀장(`lead`)·선배(`senior`)·동기(`peer`) 자리마다 1명. 팀 구성 시트와 그룹, 동료 에피소드 27편, 에피소드·동료 소품 기념품을 없앰.
+- `src/data/mates.ts`: 자리별 성격 4가지(`PERSONAS`, id는 예전 인물 id 그대로), 머리 19종·옷 9종·색·눈매·소품 목록, 저장값 검사(`cleanLook`·`buildMates`).
+  - 저장: `Progress.mates[자리] = { name, gender, persona, look, at }`. 없으면 예전 `team`에 있던 사람이 첫 모습(기록이 전혀 없으면 차보안·한서버·이코딩). 두 기기 합치기는 자리별로 `at`이 나중인 쪽(merge.ts).
+  - 예전 인물의 `characters.ts` 외형, `voice-*.ts` 말투, `friends*.ts` 대화·취향은 성격 데이터로 계속 쓴다.
+- 화면: `components/MateEditor.tsx`(사무실 "👥 동료 꾸미기", 동료 패널 "✏️ 꾸미기"). 저장하기를 눌러야 반영.
+- 프로젝트 대화: `castProject(project, mates)`가 성격의 말투와 정한 이름으로 바꿈. `who`는 자리 id 그대로, 외형은 `components/chars.ts`의 `CharsContext`.
+- 팀워크: 자리 기준. 예전 같은 자리 사람들의 선물·대화 기록을 합쳐 계산하므로 성격·외모를 바꿔도 줄지 않음.
+- 선물: `components/GiftPanel.tsx`. 오늘 먹고 싶은 간식(`wishOf`, 날짜·성격으로 정해짐)을 주면 +10, 좋아하는 간식 +10·선물 +20, 감점 없음. 간식·선물 합계 27종, 선물 도감.
+- 공동 기념품(office.ts `team: true`): `t_drip`(셋 다 50), `t_plant`(8종류 나누기), `team_photo`(셋 다 150), `t_flag`(셋 다 300).
+  - 기념품 총수는 11개를 넘기지 말 것. 서버 SQL의 사무실 점수 상한이 "구매 가구+본 에피소드+11"이라 넘기려면 SQL도 고쳐야 함.
+- `seenEpisodes`·`team`은 예전 기록을 읽기 위해 남겨 둠(지우지 않음).
+- 성격 추가: characters.ts 외형 → voice 파일 → cast.ts ALTS → friends2.ts → presents.ts 취향 → mates.ts PERSONAS.
+- 검사: `npx tsx scripts/test-mates.ts`(예전 test-default-team.ts 대체, GitHub Actions에도 연결).
+- 바꾸기 전 원본: `unused/character-groups-backup-20261216/`. `scripts/office-art.py`는 officeArt.ts와 같게 고쳤지만 이 PC에 파이썬이 없어 실행해 보지 못함.

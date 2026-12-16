@@ -317,13 +317,6 @@ def r_senior():
     cv.rect(2,8,8,5,'x'); cv.hline(1,8,10,'X'); cv.vline(8,9,4,'X')
     cv.outline(); save('r_senior',cv)
 
-def r_peer():
-    cv=Cv(14,13)
-    for (y,c,d) in ((1,'p','P'),(7,'B','b')):
-        x=1 if y==1 else 2
-        cv.rect(x,y,3,5,c); cv.vline(x+2,y,5,d); cv.rect(x+3,y+2,5,1,'S'); cv.rect(x+8,y,3,5,c); cv.vline(x+10,y,5,d)
-    cv.outline(); save('r_peer',cv)
-
 def team_photo():
     cv=Cv(16,14)
     cv.rect(0,0,16,13,'O'); cv.rect(1,1,14,11,'o'); cv.rect(2,2,12,9,'j'); cv.rect(2,8,12,3,'a')
@@ -331,6 +324,26 @@ def team_photo():
         cv.rect(x,4,2,2,'C'); cv.hline(x,3,2,hair); cv.rect(x-0,6,2,3,top)
     cv.rect(6,13,4,1,'d')
     cv.outline(); save('team_photo',cv)
+
+def t_flag():
+    # 공동 기념품: 우리 팀 우승 깃발(별 무늬)
+    rows=["kk............",
+          "kykkkkkkkkk...",
+          "kobbbbbbbbbkk.",
+          "kobbbzzbbbbbbk",
+          "kobbzyyzbbbbk.",
+          "kozzyyyyzzbk..",
+          "kobzyyyyzbk...",
+          "kobbyyyybbbk..",
+          "kobzybbyzbbbk.",
+          "kobbbbbbbbbbbk",
+          "kokkkkkkkkkkk.",
+          "ko............",
+          "ko............",
+          "ko............",
+          "kkkk..........",
+          "kddk.........."]
+    ART['t_flag']=rows
 
 def icon_desk():
     cv=Cv(16,16)
@@ -340,7 +353,7 @@ def icon_desk():
     save('icon_desk',cv)
 
 for f in (plant_basic,monstera,olive,palm,lamp_basic,lamp_brass,lamp_mint,coffee_basic,coffee_capsule,coffee_espresso,coffee_tea,
-          shelf_basic,shelf_wood,shelf_glass,whiteboard,beanbag,arcade,m_mug,m_star,m_medal,m_cloud,m_cal,r_lead,r_senior,r_peer,team_photo,icon_desk):
+          shelf_basic,shelf_wood,shelf_glass,whiteboard,beanbag,arcade,m_mug,m_star,m_medal,m_cloud,m_cal,r_lead,r_senior,team_photo,t_flag,icon_desk):
     f()
 rug('rug_navy','n','B',navy_pat); rug('rug_mint','m','t',stripes); rug('rug_check','B','b',checks)
 trophy('m_silver','s','S','i'); trophy('m_gold','y','Y','z')
@@ -402,141 +415,6 @@ for n,f in (('i_home',i_home),('i_laptop',i_laptop),('i_book',i_book),('i_chart'
     icon(n,f)
 icon('i_cloud',i_cloud,19,14); icon('i_coin',i_coin,13,13)
 
-
-# ── 동료 에피소드 보상(사진·소품·액자) ──
-def photo(name, frame, bg, ground, draw):
-    cv=Cv(16,14); cv.rect(0,0,16,13,frame); cv.rect(1,1,14,11,bg); cv.rect(1,8,14,4,ground); draw(cv)
-    cv.rect(6,13,4,1,'d'); cv.outline(); save(name,cv)
-def fig(cv,x,y,hair,top):
-    cv.rect(x,y,2,2,'C'); cv.hline(x,y-1,2,hair); cv.rect(x,y+2,2,3,top)
-def ep_lead1(cv):     # 마감 전날 밤의 커피: 밤 창문 + 커피잔 세 개
-    cv.rect(1,1,14,7,'n'); cv.set(4,3,'z'); cv.set(11,2,'z'); cv.set(8,4,'i')
-    for (x,c) in ((2,'w'),(6,'B'),(10,'p')):
-        cv.rect(x,8,3,3,c); cv.set(x+3,9,c); cv.hline(x,8,3,'c')
-    cv.set(3,6,'g'); cv.set(7,5,'g'); cv.set(11,6,'g')
-def ep_senior1(cv):   # 점심 산책길: 남산 타워 + 길
-    cv.ell(10,8,5,3,'a'); cv.vline(10,2,5,'S'); cv.rect(9,4,3,1,'S'); cv.line(3,12,6,8,'o'); cv.line(4,12,7,8,'o')
-    fig(cv,3,5,'c','g')
-def ep_peer1(cv):     # 점심 봇의 첫 국밥: 팀 넷 + 김 나는 국밥
-    for (x,h,t) in ((2,'K','B'),(5,'c','g'),(9,'p','e'),(12,'q','n')): fig(cv,x,3,h,t)
-    cv.rect(5,9,6,2,'c'); cv.hline(4,9,8,'X'); cv.hline(6,8,4,'C'); cv.set(6,7,'i'); cv.set(9,6,'i')
-def cert(name, seal, body):
-    cv=Cv(16,14); cv.rect(0,0,16,13,'n'); cv.rect(1,1,14,11,'w'); body(cv)
-    cv.ell(12.5,9.5,2,2,seal); cv.set(12,9,'z'); cv.rect(6,13,4,1,'d'); cv.outline(); save(name,cv)
-def b_check(cv):
-    for y in (3,6,9): cv.set(3,y,'m'); cv.set(4,y+1,'m'); cv.set(5,y,'m'); cv.hline(7,y,5,'G')
-def b_title(cv):
-    cv.hline(3,3,10,'n'); cv.hline(4,5,8,'G'); cv.hline(4,7,6,'G')
-def notebook(name, cover, band, sticker):
-    cv=Cv(14,14); cv.rect(1,1,11,12,cover); cv.vline(1,1,12,band); cv.vline(2,1,12,band)
-    cv.rect(12,2,1,10,'w'); cv.rect(5,4,5,3,'w'); cv.hline(6,5,3,'G'); sticker(cv); cv.outline(); save(name,cv)
-def st_coffee(cv): cv.rect(6,9,3,3,'C'); cv.set(9,10,'C'); cv.hline(6,9,3,'c')
-def st_succ(cv): cv.ell(7.5,10,2,1.6,'a','A','M'); cv.rect(6,11,3,2,'x')
-def badge(name):
-    cv=Cv(12,15); cv.line(3,0,5,5,'p'); cv.line(4,0,6,5,'p'); cv.line(8,0,6,5,'B'); cv.line(7,0,5,5,'B')
-    cv.ell(6,9.5,5,5,'p'); cv.rect(6,5,5,10,'.')
-    for j in range(5,15):
-        for i in range(6,12):
-            if ((i+.5-6)/5)**2+((j+.5-9.5)/5)**2<=1: cv.set(i,j,'B')
-    cv.ell(6,9.5,2.6,2.6,'w'); cv.set(5,9,'r'); cv.set(6,9,'r'); cv.set(6,10,'r'); cv.set(7,9,'y')
-    cv.outline(); save(name,cv)
-photo('ep_lead1','O','C','W',ep_lead1); photo('ep_senior1','O','j','l',ep_senior1); photo('ep_peer1','n','M','W',ep_peer1)
-cert('ep_lead2','m',b_check); cert('ep_senior3','y',b_title); cert('ep_peer3','p',b_title)
-notebook('ep_lead3','c','D',st_coffee); notebook('ep_senior2','m','t',st_succ); badge('ep_peer2')
-
-
-# ── 리바희 에피소드 보상 ──
-def ep_bahee1(cv):    # 반짝이는 팀 책상: 깨끗한 책상 + 컵받침 위 검정 머그 + 반짝임
-    cv.rect(1,7,14,2,'o'); cv.hline(1,7,14,'h'); cv.vline(3,9,3,'d'); cv.vline(12,9,3,'d')
-    cv.rect(7,4,3,3,'k'); cv.hline(7,4,3,'q'); cv.set(10,5,'k'); cv.hline(6,7,5,'g')
-    for (x,y) in ((3,3),(12,2),(13,5)): cv.set(x,y,'i')
-    cv.set(2,2,'z'); cv.set(11,4,'z')
-photo('ep_bahee1','n','j','W',ep_bahee1)
-def ep_bahee2():      # "확인했나?" 검정 머그
-    cv=Cv(14,13); cv.rect(2,2,8,10,'k'); cv.hline(2,2,8,'q'); cv.vline(2,3,8,'E')
-    cv.rect(10,4,2,1,'k'); cv.rect(11,5,1,3,'k'); cv.rect(10,8,2,1,'k')
-    cv.hline(4,6,4,'w'); cv.set(5,8,'w'); cv.set(7,8,'w'); cv.hline(3,12,6,'E')
-    cv.outline(); save('ep_bahee2',cv)
-ep_bahee2()
-cert('ep_bahee3','m',b_check)
-
-# ── 한지애 에피소드 보상 ──
-def ep_jiae1(cv):     # 센서 꽂은 화분
-    cv.rect(6,9,5,3,'O'); cv.hline(6,9,5,'d'); cv.ell(8.5,6,3,2.4,'l','L'); cv.vline(8,3,2,'v'); cv.set(10,4,'l')
-    cv.vline(11,5,4,'S'); cv.set(11,4,'m'); cv.set(12,3,'z'); cv.set(13,2,'z')
-photo('ep_jiae1','n','M','W',ep_jiae1)
-def ep_jiae2():       # "할당량 확인!" 스티커
-    cv=Cv(14,12); cv.ell(6.5,5.5,6,5,'y','Y'); cv.hline(3,4,7,'n'); cv.hline(3,6,5,'n'); cv.set(10,6,'r'); cv.set(10,7,'r')
-    cv.outline(); save('ep_jiae2',cv)
-ep_jiae2()
-cert('ep_jiae3','y',b_title)
-
-# ── 이예거 에피소드 보상 ──
-def ep_yeager1(cv):   # 번개 스티커 노트북
-    cv.rect(3,3,10,6,'n'); cv.rect(4,4,8,4,'B'); cv.hline(4,4,8,'j'); cv.rect(2,9,12,2,'g'); cv.hline(2,9,12,'S')
-    cv.set(11,5,'y'); cv.set(10,6,'y'); cv.set(11,6,'y'); cv.set(10,7,'y')
-photo('ep_yeager1','O','C','W',ep_yeager1)
-def ep_yeager2():     # "배포 전 3초" 체크 카드
-    cv=Cv(14,10); cv.rect(0,0,14,10,'w'); cv.rect(0,0,14,2,'x'); cv.hline(2,4,2,'m'); cv.hline(5,4,6,'G'); cv.hline(2,6,2,'m'); cv.hline(5,6,5,'G')
-    cv.set(11,7,'y'); cv.set(10,8,'y')
-    cv.outline(); save('ep_yeager2',cv)
-ep_yeager2()
-cert('ep_yeager3','x',b_check)
-
-# ── 제이크 에피소드 보상 ──
-def ep_jake1(cv):     # 사내 탁구 대회 단체 사진: 탁구대 + 라켓 + 공 + 다섯 명
-    for (x,h,t) in ((2,'K','b'),(5,'c','g'),(8,'p','x'),(11,'q','m')): fig(cv,x,3,h,t)
-    cv.rect(2,9,12,2,'t'); cv.hline(2,9,12,'m'); cv.vline(8,8,3,'i'); cv.vline(3,11,1,'d'); cv.vline(12,11,1,'d')
-    cv.ell(14,5,1.3,1.3,'r'); cv.set(14,7,'D'); cv.set(13,2,'i')
-photo('ep_jake1','b','j','W',ep_jake1)
-def ep_jake2():       # 레고 멀티 AZ 모형: 받침판 두 칸 위에 서버·DB 블록 두 벌
-    cv=Cv(16,12); cv.rect(0,9,16,3,'L'); cv.hline(0,9,16,'l')
-    for x in (1,3,5,9,11,13): cv.set(x,8,'l')
-    for (ox,db) in ((1,'b'),(9,'y')):
-        cv.rect(ox,5,2,4,'g'); cv.set(ox,4,'W'); cv.rect(ox+3,5,2,4,'g'); cv.set(ox+3,4,'W')
-        cv.rect(ox+1,2,3,2,db); cv.hline(ox+1,1,3,'i' if db=='y' else 'B')
-    cv.vline(8,4,5,'w')
-    cv.outline(); save('ep_jake2',cv)
-ep_jake2()
-def b_next(cv):       # "다음 판" 회고 보드: 제목 줄 + 체크 두 개 + 위로 향한 화살표
-    cv.hline(3,3,7,'b'); cv.hline(3,4,5,'b')
-    for y in (6,9): cv.set(3,y,'m'); cv.set(4,y+1,'m'); cv.set(5,y,'m'); cv.hline(7,y,3,'G')
-    cv.vline(12,4,4,'r'); cv.set(11,5,'r'); cv.set(13,5,'r')
-cert('ep_jake3','b',b_next)
-
-# ── 정원 에피소드 보상 ──
-def ep_jungwon1(cv):  # 비 오는 창가: 창틀 + 빗줄기 + 기대 놓은 우산 두 개
-    cv.rect(1,1,14,7,'G'); cv.vline(8,1,7,'w')
-    for (x,y) in ((3,2),(5,4),(11,2),(13,5),(10,4),(3,6)): cv.set(x,y,'j'); cv.set(x,y+1,'B')
-    cv.ell(5,9,2.4,1.2,'u','U'); cv.vline(5,10,2,'k')
-    cv.ell(11,9,2.4,1.2,'m','t'); cv.vline(11,10,2,'k'); cv.set(12,11,'k')
-photo('ep_jungwon1','n','W','g',ep_jungwon1)
-def ep_jungwon2():    # "담당: 정원" 이름표: 클립 + 흰 카드 + 초록 띠
-    cv=Cv(14,12); cv.rect(5,0,4,2,'S'); cv.rect(1,2,12,9,'w'); cv.rect(1,2,12,2,'L')
-    cv.hline(3,6,4,'n'); cv.hline(3,8,7,'G'); cv.set(10,6,'u'); cv.set(11,6,'u')
-    cv.outline(); save('ep_jungwon2',cv)
-ep_jungwon2()
-def b_agree(cv):      # 합의 회의록: 세 줄 + 악수 표시
-    for y in (3,6,9): cv.set(3,y,'L'); cv.hline(5,y,6,'G')
-    cv.hline(11,8,2,'o'); cv.hline(11,9,2,'C')
-cert('ep_jungwon3','u',b_agree)
-
-# ── 선우 에피소드 보상 ──
-def ep_sunwoo1(cv):   # 팀 단체 셀카: 앞줄 얼굴 넷 + 브이 손 + 반짝임
-    for (x,h,t) in ((2,'K','w'),(5,'c','n'),(9,'K','o'),(12,'o','w')): fig(cv,x,4,h,t)
-    cv.set(14,3,'C'); cv.set(15,2,'C'); cv.set(13,2,'C')
-    cv.set(2,2,'z'); cv.set(8,2,'p')
-photo('ep_sunwoo1','p','B','j',ep_sunwoo1)
-def ep_sunwoo2():     # 공포 영화 팝콘 통: 빨강·흰 줄무늬 통 + 팝콘
-    cv=Cv(12,14); 
-    for x in range(1,11): cv.vline(x,5,8,'r' if (x//2)%2==0 else 'w')
-    cv.hline(1,13,10,'R')
-    for (x,y) in ((2,3),(4,2),(6,3),(8,2),(9,4),(3,4),(5,4),(7,4)): cv.ell(x,y,1.2,1.2,'z','y')
-    cv.outline(); save('ep_sunwoo2',cv)
-ep_sunwoo2()
-def b_notes(cv):      # 피드백 메모: 색색 포스트잇 네 장
-    for (x,y,c) in ((2,2,'y'),(7,2,'p'),(2,7,'M'),(7,7,'B')): cv.rect(x,y,4,4,c); cv.hline(x+1,y+2,2,'G')
-cert('ep_sunwoo3','p',b_notes)
 
 used=set(''.join(''.join(r) for r in ART.values()))-{'.'}
 out=['// 자동 생성 파일: scripts/office-art.py 를 고친 뒤 python3 scripts/office-art.py 로 다시 만드세요.',
