@@ -143,6 +143,8 @@ export const PROPS: { id: string; label: string; on: (l: Look) => boolean; set: 
   { id: 'lips', label: '립 컬러', on: (l) => !!l.lips, set: { lips: '#c4687a' }, off: { lips: undefined } },
   { id: 'beard', label: '수염', on: (l) => !!l.beard, set: { beard: true }, off: { beard: undefined } },
 ]
+/** 얼굴·머리 탭에서 고르는 것(나머지는 소품 탭) */
+export const FACE_PROPS = ['blush', 'smirk', 'lips', 'beard']
 
 /** 성별 바꾸기: 어울리는 기본 머리로 바꿔 준다. 그 뒤에는 어떤 머리·옷이든 고를 수 있다 */
 export function withGender(m: Mate, gender: Gender): Mate {

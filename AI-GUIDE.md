@@ -297,7 +297,7 @@ scripts/check-answers.ts  정답 자동 점검
 
 ## 20. 동료 3명 고정·꾸미기·선물 개편 (2026-12-16) — 12·17·18절의 팀 구성·그룹·에피소드 내용보다 우선
 - 동료는 팀장(`lead`)·선배(`senior`)·동기(`peer`) 자리마다 1명. 팀 구성 시트와 그룹, 동료 에피소드 27편, 에피소드·동료 소품 기념품을 없앰.
-- `src/data/mates.ts`: 자리별 성격 4가지(`PERSONAS`, id는 예전 인물 id 그대로), 머리 19종·옷 9종·색·눈매·소품 목록, 저장값 검사(`cleanLook`·`buildMates`).
+- `src/data/mates.ts`: 자리별 성격 4가지(`PERSONAS`, id는 예전 인물 id 그대로), 머리 19종·옷 9종·색·눈매·볼터치·소품 목록, 저장값 검사(`cleanLook`·`buildMates`).
   - 저장: `Progress.mates[자리] = { name, gender, persona, look, at }`. 없으면 예전 팀 선택과 상관없이 차보안(여자)·한서버·이코딩이 기본(2026-12-17). 팀장 성격 `lead`는 커피 애호가형에서 칭찬 스티커형으로 바뀜(id 유지). 두 기기 합치기는 자리별로 `at`이 나중인 쪽(merge.ts).
   - 예전 인물의 `characters.ts` 외형, `voice-*.ts` 말투, `friends*.ts` 대화·취향은 성격 데이터로 계속 쓴다.
 - 화면: `components/MateEditor.tsx`(사무실 "👥 동료 꾸미기", 동료 패널 "✏️ 꾸미기"). 저장하기를 눌러야 반영.

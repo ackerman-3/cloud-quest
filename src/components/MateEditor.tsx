@@ -7,6 +7,7 @@ import {
   defaultMate,
   EYES,
   eyeOf,
+  FACE_PROPS,
   HAIR_COLORS,
   HAIRS,
   hasInner,
@@ -147,6 +148,17 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
         {tab === 'hair' && (
           <>
             <div className="me-row">
+              <h4>볼터치</h4>
+              <div className="me-seg" role="group" aria-label="볼터치">
+                <button className={!l.blush ? 'on' : ''} aria-pressed={!l.blush} onClick={() => setLook({ ...l, blush: undefined })}>
+                  없음
+                </button>
+                <button className={l.blush ? 'on' : ''} aria-pressed={!!l.blush} onClick={() => setLook({ ...l, blush: true })}>
+                  있음
+                </button>
+              </div>
+            </div>
+            <div className="me-row">
               <h4>머리 모양</h4>
               <ul className="me-hairs">
                 {hairs.map((h) => (
@@ -169,6 +181,16 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
                 {EYES.map((e) => (
                   <button key={e.id} className={eyeOf(l) === e.id ? 'on' : ''} onClick={() => setLook({ ...l, ...e.set })}>
                     {e.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="me-row">
+              <h4>입·수염</h4>
+              <div className="me-chips">
+                {PROPS.filter((x) => x.id !== 'blush' && FACE_PROPS.includes(x.id)).map((x) => (
+                  <button key={x.id} className={x.on(l) ? 'on' : ''} aria-pressed={x.on(l)} onClick={() => setLook({ ...l, ...(x.on(l) ? x.off : x.set) })}>
+                    {x.label}
                   </button>
                 ))}
               </div>
@@ -207,9 +229,9 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
 
         {tab === 'prop' && (
           <div className="me-row">
-            <h4>소품·표정 (여러 개 고를 수 있어요)</h4>
+            <h4>소품 (여러 개 고를 수 있어요)</h4>
             <div className="me-chips">
-              {PROPS.map((x) => (
+              {PROPS.filter((x) => !FACE_PROPS.includes(x.id)).map((x) => (
                 <button key={x.id} className={x.on(l) ? 'on' : ''} aria-pressed={x.on(l)} onClick={() => setLook({ ...l, ...(x.on(l) ? x.off : x.set) })}>
                   {x.label}
                 </button>
