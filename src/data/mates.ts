@@ -1,7 +1,7 @@
 // 동료 3명(팀장·선배·동기): 성격은 말투·취향만, 외모·성별·이름은 따로 저장한다.
 // 어떤 성격에 어떤 모습이든 쓸 수 있고, 모습이나 성격을 바꿔도 팀워크는 자리에 남는다.
 import type { Hair, Look } from '../pixel'
-import { seatOf, SEATS, type SeatId } from './cast'
+import { SEATS, type SeatId } from './cast'
 import { CHARS, type CharCfg } from './characters'
 import { DEFAULT_CAST } from './team'
 
@@ -28,7 +28,7 @@ const SEAT_ROLE: Record<SeatId, string> = {
 /** 고를 수 있는 성격(자리마다 4가지). 프로젝트 말투는 cast.ts의 voice, 사무실 대화·취향은 FRIENDS */
 export const PERSONAS: { id: string; seat: SeatId; emoji: string; label: string; desc: string; gender: Gender }[] = [
   { id: 'boan', seat: 'lead', emoji: '🗂️', label: '차분한 확인형', desc: '믿고 맡기되 마지막 확인은 꼭 하는 존댓말 팀장', gender: 'f' },
-  { id: 'lead', seat: 'lead', emoji: '☕', label: '커피 애호가형', desc: '칭찬에 인색하지 않고 커피 이야기가 길어지는 팀장', gender: 'm' },
+  { id: 'lead', seat: 'lead', emoji: '🌟', label: '칭찬 스티커형', desc: '잘한 일을 콕 집어 칭찬하고 스티커까지 붙여 주는 팀장', gender: 'm' },
   { id: 'bahee', seat: 'lead', emoji: '🧹', label: '무뚝뚝한 챙김형', desc: '짧은 반말에 깐깐하지만 은근히 챙겨 주는 팀장', gender: 'm' },
   { id: 'jake', seat: 'lead', emoji: '🏓', label: '밝은 승부사형', desc: '영어를 섞어 쓰고 장난기와 승부욕이 많은 팀장', gender: 'm' },
   { id: 'server', seat: 'senior', emoji: '✏️', label: '그림 설명형', desc: '질문을 반기고 보드에 그려서 알려 주는 선배', gender: 'm' },
@@ -207,10 +207,10 @@ export function mateFrom(id: string): Mate {
 }
 export const defaultMate = (seat: SeatId) => mateFrom(DEFAULT_CAST[seat])
 
-/** 저장된 동료 설정 + 예전 팀 선택(team) → 지금 세 동료 */
-export function buildMates(saved: Partial<Record<SeatId, Mate>> | undefined, legacyTeam: string[]): Mates {
+/** 저장된 동료 설정 → 지금 세 동료. 꾸민 적 없는 자리는 차보안·한서버·이코딩 */
+export function buildMates(saved: Partial<Record<SeatId, Mate>> | undefined): Mates {
   const one = (seat: SeatId): Mate => {
-    const base = mateFrom(legacyTeam.find((id) => seatOf(id) === seat) ?? DEFAULT_CAST[seat])
+    const base = defaultMate(seat)
     const m = saved?.[seat]
     if (!m || typeof m !== 'object') return base
     return {

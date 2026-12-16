@@ -23,7 +23,7 @@ const names = (p: Progress) => SEAT_IDS.map((s) => matesOf(p)[s].name)
 assert.deepEqual(personas(loadProgress()), ['boan', 'server', 'coding'], '신규 시작')
 const legacy: Progress = { version: 1, completions: [], dailyGoal: 2 }
 storage.set(PROGRESS_KEY, JSON.stringify(legacy))
-assert.deepEqual(personas(loadProgress()), ['lead', 'senior', 'peer'], '팀 선택이 없던 옛 기록')
+assert.deepEqual(personas(loadProgress()), ['boan', 'server', 'coding'], '팀 선택이 없던 옛 기록도 새 기본 동료')
 const old: Progress = {
   ...legacy,
   team: ['yeager', 'bahee', 'jiae'],
@@ -41,7 +41,7 @@ const old: Progress = {
   layout: { 'mate:bahee': { x: 30, y: 60 }, 'mate:lead': { x: 80, y: 80 }, ep_lead1: { host: 'shelf_basic', spot: 0 }, r_lead: { host: 'shelf_basic', spot: 1 }, shelf_basic: { x: 48, y: 5 } },
   layoutVer: 2,
 }
-assert.deepEqual(names(importJson(JSON.stringify({ progress: old }))!), ['리바희', '한지애', '이예거'], '예전 팀이 첫 모습')
+assert.deepEqual(names(importJson(JSON.stringify({ progress: old }))!), ['차보안', '한서버', '이코딩'], '예전 팀을 골랐어도 새 기본 동료로 시작')
 assert.equal(teamwork(old, 'lead'), 75 + 2 * 3, '같은 자리 간식·대화를 합침(같은 날 대화는 1번)')
 assert.equal(teamwork(old, 'peer'), 20)
 const lay = layoutOf(old)
@@ -51,6 +51,8 @@ const moved = setPlacement(old, 'mate:lead', { x: 40, y: 70 })
 assert.deepEqual(layoutOf(moved)['mate:lead'], { x: 40, y: 70 }, '옮긴 위치 저장')
 assert.equal(rankStats(old).teamwork, 81 + 20)
 console.log('OK 처음 모습·옛 팀·팀워크·배치 이어받기')
+
+assert.equal(matesOf(old).lead.gender, 'f', '기본 팀장은 여자')
 
 // ── 꾸미기 저장·합치기·망가진 값 ──
 const mine = setMates(old, { lead: { ...matesOf(old).lead, name: '김팀장', persona: 'jake' } })
@@ -67,7 +69,7 @@ const b = at(setMates(old, { lead: { ...defaultMate('lead'), name: '나중' } })
 assert.equal(matesOf(mergeProgress(a, b)).lead.name, '나중')
 assert.equal(matesOf(mergeProgress(b, a)).lead.name, '나중', '나중에 꾸민 쪽이 남음')
 const broken = { ...old, mates: { lead: { name: '  ', gender: 'x', persona: 'coding', look: { hair: 'red', hairStyle: 'none', top: '#12' } }, senior: 3 } } as unknown as Progress
-assert.deepEqual(personas(broken), ['bahee', 'jiae', 'yeager'], '망가진 값은 원래대로')
+assert.deepEqual(personas(broken), ['boan', 'server', 'coding'], '망가진 값은 기본으로')
 for (const s of SEAT_IDS) drawLook(matesOf(broken)[s].look)
 console.log('OK 꾸미기 저장·두 기기 합치기·망가진 값')
 

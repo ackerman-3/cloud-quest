@@ -549,7 +549,7 @@ function validTeam(ids: string[]) {
 /** 예전 팀 선택(옛 기록 이어받기용) */
 export const teamOf = (p: Progress): string[] => (p.team && validTeam(p.team) ? [...p.team] : [...LEGACY_TEAM])
 /** 지금 세 동료의 이름·성격·외모 */
-export const matesOf = (p: Progress): Mates => buildMates(p.mates, teamOf(p))
+export const matesOf = (p: Progress): Mates => buildMates(p.mates)
 /** 동료 꾸미기 저장(바꾼 자리만) */
 export function setMates(p: Progress, changed: Partial<Record<SeatId, Mate>>): Progress {
   const at = Date.now()
