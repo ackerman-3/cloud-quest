@@ -79,6 +79,25 @@ type Grid = (string | null)[][]
 type Part = 'hair' | 'skin' | 'cloth' | 'shoe' | 'face' | 'acc'
 
 export function drawLook(c: Look, blink = false, talk = false): Grid {
+  return drawParts(c, blink, talk).grid
+}
+
+/** 매끈하게 다듬을 때 쓰는 그림: 칸마다 힘(power)을 함께 준다. 눈·안경처럼 작은 무늬는 크게, 외곽선은 작게(가늘게) */
+export function drawFine(c: Look, blink = false, talk = false): { grid: Grid; power: number[][] } {
+  const { grid, parts } = drawParts(c, blink, talk)
+  const power = grid.map((row, y) =>
+    row.map((col, x) => {
+      const part = parts[y][x]
+      if (!part) return 0.85
+      // 눈(10~12줄)은 가장 또렷하게, 눈썹·입은 조금만
+      if (part === 'face') return col === '#ffffff' ? 2.4 : y >= 10 && y <= 11 ? 2 : 1.31
+      return part === 'acc' ? 1.2 : 1
+    }),
+  )
+  return { grid, power }
+}
+
+function drawParts(c: Look, blink: boolean, talk: boolean): { grid: Grid; parts: (Part | null)[][] } {
   const g: Grid = Array.from({ length: H }, () => Array(W).fill(null))
   const p: (Part | null)[][] = Array.from({ length: H }, () => Array(W).fill(null))
   const set = (x: number, y: number, col: string, part: Part) => {
@@ -732,5 +751,5 @@ export function drawLook(c: Look, blink = false, talk = false): Grid {
   for (let y = 1; y < H; y++)
     for (let x = 0; x < W; x++)
       if (p[y][x] === 'skin' && p[y - 1][x] === 'hair' && y < 12) out[y][x] = tone(c.skin, -0.3)
-  return out
+  return { grid: out, parts: p }
 }

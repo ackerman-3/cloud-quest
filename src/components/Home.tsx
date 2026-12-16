@@ -328,7 +328,7 @@ export function Home({
             </b>
             <span className="hud-xp">
               <i style={{ width: `${xpPct}%` }} />
-              <small>{nextL ? `${nextL.name.split(' ')[0]}까지 ${Math.max(0, nextNeed)}건` : '최고 직급'}</small>
+              <small>{nextL ? `${nextL.name.split(' ')[0]}까지 ${lvl.diff} ${Math.max(0, nextNeed)}건` : '최고 직급'}</small>
             </span>
           </span>
         </button>

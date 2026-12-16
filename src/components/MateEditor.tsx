@@ -64,8 +64,6 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
   const setLook = (look: Look) => set({ ...m, look })
   const edited = SEAT_IDS.filter((s) => draft[s])
   const changed = edited.length > 0
-  const noName = edited.find((s) => !cleanName(draft[s]!.name))
-  const others = edited.length > 1
 
   const close = () => {
     if (changed && !confirm(`저장하지 않은 변경이 있어요(${edited.map(seatLabel).join(', ')}). 닫을까요?`)) return
@@ -243,17 +241,12 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
           </div>
         )}
 
-        <div className={`o-btns me-save ${others ? 'three' : ''}`}>
+        <div className="o-btns me-save">
           <button className="ghost" onClick={close}>
             닫기
           </button>
-          {others && (
-            <button className="ghost" disabled={!!noName} onClick={() => save(edited)}>
-              {noName ? `${seatLabel(noName)} 이름 필요` : `${edited.length}명 저장`}
-            </button>
-          )}
           <button className="primary" disabled={!draft[seat] || !cleanName(m.name)} onClick={() => save([seat])}>
-            {draft[seat] && !cleanName(m.name) ? '이름을 적어 주세요' : `${seatLabel(seat)}만 저장`}
+            {draft[seat] && !cleanName(m.name) ? '이름을 적어 주세요' : '저장'}
           </button>
         </div>
       </div>

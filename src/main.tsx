@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-// 폰트: 본문 Pretendard(OFL, 화면에 나온 글자 조각만 불러옴), 짧은 제목·숫자 Galmuri11 Bold(OFL, index.css @font-face)
+// 폰트(둘 다 OFL, 화면에 나온 글자 조각만 불러옴): 본문 Pretendard, 제목·숫자·버튼 Wanted Sans
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
+import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css'
 import './index.css'
 import App from './App.tsx'
 import { installDemoServer } from './demoServer'

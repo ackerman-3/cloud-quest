@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import roomBg from '../assets/office/room.png'
+import roomBg from '../assets/office-smooth/room.png'
 import { ART, ART_PAL } from '../data/officeArt'
 import { DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, furniture, memento, type Furniture } from '../data/office'
 import { anchorOf, artBox, artOf, canPlace, depthOf, findFree, isFixed, isMate, kindOf, MATE_PREFIX, placeFromScreen, proj, type Layout, type Place } from '../data/officeLayout'
@@ -27,46 +27,23 @@ import {
 import type { Line } from '../types'
 import { GiftPanel } from './GiftPanel'
 import { MateEditor } from './MateEditor'
+import { SmoothArt } from './SmoothArt'
 import { Sprite } from './Sprite'
 import { useZoom, ZOOM_MAX } from './useZoom'
 
 const fmt = (n: number) => n.toLocaleString('ko-KR')
 const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
 
-/** officeArt.ts의 픽셀 아트를 SVG로 그린다(같은 색이 이어지는 칸은 한 사각형으로) */
+/** officeArt.ts의 픽셀 아트를 매끈하게 다듬어 그린다 */
 export function PixelArt({ name, className, title }: { name: string; className?: string; title?: string }) {
   const rows = ART[name]
-  const rects = useMemo(() => {
-    const out: { x: number; y: number; w: number; c: string }[] = []
-    rows?.forEach((row, y) => {
-      let x = 0
-      while (x < row.length) {
-        const ch = row[x]
-        if (ch === '.') {
-          x++
-          continue
-        }
-        let w = 1
-        while (row[x + w] === ch) w++
-        out.push({ x, y, w, c: ART_PAL[ch] })
-        x += w
-      }
-    })
-    return out
-  }, [rows])
   if (!rows) return null
-  return (
-    <svg className={className} viewBox={`0 0 ${rows[0].length} ${rows.length}`} shapeRendering="crispEdges" role={title ? 'img' : undefined} aria-label={title}>
-      {rects.map((r, i) => (
-        <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.c} />
-      ))}
-    </svg>
-  )
+  return <SmoothArt rows={rows} pal={ART_PAL} className={className} role={title ? 'img' : undefined} label={title} />
 }
 
 // 아이소메트릭 가구 그림(scripts/office-room.py가 만든 PNG)
 const FURN_IMG = Object.fromEntries(
-  Object.entries(import.meta.glob('../assets/office/*.png', { eager: true, query: '?url', import: 'default' })).map(([k, v]) => [
+  Object.entries(import.meta.glob('../assets/office-smooth/*.png', { eager: true, query: '?url', import: 'default' })).map(([k, v]) => [
     k.split('/').pop()!.replace('.png', ''),
     v as string,
   ]),

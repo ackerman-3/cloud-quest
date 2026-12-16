@@ -1,26 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { Look } from '../pixel'
 
-import { drawLook, W, H } from '../pixel'
-
-function toRects(grid: (string | null)[][]) {
-  const rects: { x: number; y: number; w: number; c: string }[] = []
-  grid.forEach((row, y) => {
-    let x = 0
-    while (x < W) {
-      const c = row[x]
-      if (!c) {
-        x++
-        continue
-      }
-      let w = 1
-      while (x + w < W && row[x + w] === c) w++
-      rects.push({ x, y, w, c })
-      x += w
-    }
-  })
-  return rects
-}
+import { drawFine, W, H } from '../pixel'
+import { smoothImage } from '../smooth'
 
 export function Sprite({ cfg, talking, className, flip }: { cfg: Look & { name?: string }; talking?: boolean; className?: string; flip?: boolean }) {
   const [blink, setBlink] = useState(false)
@@ -48,18 +30,18 @@ export function Sprite({ cfg, talking, className, flip }: { cfg: Look & { name?:
     return () => clearInterval(id)
   }, [talking])
 
-  const rects = useMemo(() => toRects(drawLook(cfg, blink, mouth)), [cfg, blink, mouth])
+  const url = useMemo(() => {
+    const { grid, power } = drawFine(cfg, blink, mouth)
+    return smoothImage(grid, power)
+  }, [cfg, blink, mouth])
   return (
     <svg
       className={className}
       viewBox={`0 0 ${W} ${H}`}
-      shapeRendering="crispEdges"
       style={flip ? { transform: 'scaleX(-1)' } : undefined}
       aria-label={cfg.name}
     >
-      {rects.map((r, i) => (
-        <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.c} />
-      ))}
+      <image href={url} width={W} height={H} />
     </svg>
   )
 }

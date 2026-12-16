@@ -219,6 +219,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 랜덤 닉네임: `src/data/nicknames.ts`(꾸밈말 20 × 이름 20, 12자 이하). 프로필 설정과 가입 화면 닉네임 칸 옆 "🎲 랜덤" 버튼, 가입 화면은 처음부터 랜덤 닉네임이 채워져 있음.
 
 ## 15. 폰트 (2026-11-27)
+> 2026-12-17에 바뀜: Galmuri는 쓰지 않습니다. 21절을 보세요.
 - 본문: Pretendard Variable(OFL). `src/main.tsx`에서 `pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css`를 불러옴 → 화면에 나온 글자의 조각 파일(woff2 92개)만 받음.
 - 포인트: Galmuri11 Bold(OFL, 픽셀 폰트) `src/assets/fonts/Galmuri11-Bold.woff2`, CSS 변수 `--font-pixel`. 짧은 제목·숫자·버튼에만 적용(index.css 맨 아래 "픽셀 포인트 폰트를 쓰는 곳" 선택자 목록). 긴 글(대화·퀴즈·노트)은 Pretendard.
 - 라이선스 문서: `src/assets/fonts/OFL-Pretendard.txt`, `OFL-Galmuri.md`.
@@ -300,7 +301,7 @@ scripts/check-answers.ts  정답 자동 점검
 - `src/data/mates.ts`: 자리별 성격 4가지(`PERSONAS`, id는 예전 인물 id 그대로), 머리 19종·옷 9종·색·눈매·볼터치·소품 목록, 저장값 검사(`cleanLook`·`buildMates`).
   - 저장: `Progress.mates[자리] = { name, gender, persona, look, at }`. 없으면 예전 팀 선택과 상관없이 차보안(여자)·한서버·이코딩이 기본(2026-12-17). 팀장 성격 `lead`는 커피 애호가형에서 칭찬 스티커형으로 바뀜(id 유지). 두 기기 합치기는 자리별로 `at`이 나중인 쪽(merge.ts).
   - 예전 인물의 `characters.ts` 외형, `voice-*.ts` 말투, `friends*.ts` 대화·취향은 성격 데이터로 계속 쓴다.
-- 화면: `components/MateEditor.tsx`(사무실 "👥 동료 꾸미기", 동료 패널 "✏️ 꾸미기"). "팀장만 저장"처럼 한 명씩 저장하고(창은 열린 채), 다른 동료도 바꿨으면 "n명 저장"으로 한꺼번에 저장.
+- 화면: `components/MateEditor.tsx`(사무실 "👥 동료 꾸미기", 동료 패널 "✏️ 꾸미기"). 아래 "저장"은 지금 고른 자리 한 명만 저장하고 창은 열린 채로 둔다(저장 안 한 자리에는 •, 한꺼번에 저장은 없음).
 - 프로젝트 대화: `castProject(project, mates)`가 성격의 말투와 정한 이름으로 바꿈. `who`는 자리 id 그대로, 외형은 `components/chars.ts`의 `CharsContext`.
 - 팀워크: 자리 기준. 예전 같은 자리 사람들의 선물·대화 기록을 합쳐 계산하므로 성격·외모를 바꿔도 줄지 않음.
 - 선물: `components/GiftPanel.tsx`. 오늘 먹고 싶은 간식(`wishOf`, 날짜·성격으로 정해짐)을 주면 +10, 좋아하는 간식 +10·선물 +20, 감점 없음. 간식·선물 합계 27종, 선물 도감.
@@ -310,3 +311,13 @@ scripts/check-answers.ts  정답 자동 점검
 - 성격 추가: characters.ts 외형 → voice 파일 → cast.ts ALTS → friends2.ts → presents.ts 취향 → mates.ts PERSONAS.
 - 검사: `npx tsx scripts/test-mates.ts`(예전 test-default-team.ts 대체, GitHub Actions에도 연결).
 - 바꾸기 전 원본: `unused/character-groups-backup-20261216/`. `scripts/office-art.py`는 officeArt.ts와 같게 고쳤지만 이 PC에 파이썬이 없어 실행해 보지 못함.
+
+## 21. 화면 다듬기: 폰트·매끈한 그림 (2026-12-17) — 15절의 Galmuri 내용보다 우선
+- 배치와 기능은 그대로 두고 폰트, 색, 테두리, 그림자, 그림 테두리만 바꿈.
+- 폰트: 본문 Pretendard, 제목·숫자·버튼 Wanted Sans Variable(OFL, npm `wanted-sans`, 글자 조각만 불러옴). CSS 변수 `--font-title`(예전 `--font-pixel`). 쓰는 곳은 index.css "제목 폰트를 쓰는 곳". 라이선스 `src/assets/fonts/OFL-WantedSans.txt`.
+- 그림: 도트 원본 데이터(pixel.ts, animalArt.ts, officeArt.ts)는 그대로이고, 보여 줄 때만 `src/smoothCore.ts` 계산으로 계단 테두리를 둥글린다.
+  - 캐릭터: `Sprite.tsx` → `pixel.ts`의 `drawFine`(눈·안경은 또렷하게, 외곽선은 가늘게) → `smooth.ts`(같은 그림은 한 번만 계산).
+  - 동물 프로필·기념품: `components/SmoothArt.tsx`.
+  - 사무실 방·가구: 원본 `src/assets/office/`를 고치면 `npx tsx scripts/smooth-office.ts`를 실행해 `src/assets/office-smooth/`(앱이 쓰는 그림)를 다시 만든다.
+- 마무리 스타일은 index.css 맨 끝 "세련된 마무리(2026-12-17)" 구역에 모아 둠.
+- 바꾸기 전 원본: `unused/polish-backup-20261217/`(Galmuri 폰트 포함).
