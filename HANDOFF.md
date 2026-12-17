@@ -155,4 +155,4 @@
 ## 16. 채팅 → 공지사항, 사무실 탭만 갈색 (2026-12-18)
 - 자세한 내용은 AI-GUIDE.md 26절. **사용자가 `supabase/notices.sql`을 SQL Editor에서 실행해야 공지가 동작함**(실행 전에는 "공지사항을 준비 중이에요"로 보임).
 - 가짜 서버로 등록·삭제와 일반 계정에서 쓰기 버튼이 안 보이는 것까지 확인함. 실제 서버 권한은 테스트 페이지에서 확인 필요.
-- TestFlight는 앱 수정을 마친 뒤 올리기로 함. 실제 번들 ID를 받아 `capacitor.config.json`·`project.pbxproj`·TESTFLIGHT-SETUP.md를 바꿔야 함.
+- TestFlight는 앱 수정을 마친 뒤 올리기로 함. 번들 ID는 사용자가 알려 준 `com.planetxsoft.cloudquest`로 맞춤.

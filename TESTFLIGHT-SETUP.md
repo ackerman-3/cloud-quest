@@ -6,7 +6,7 @@ Windows PC에서는 아이폰 앱을 만들 수 없어서, GitHub의 Mac 서버�
 ## 1. 앱 ID 등록
 1. https://developer.apple.com/account/resources/identifiers/list 에서 **+** 를 누릅니다.
 2. **App IDs** → **App** 을 고릅니다.
-3. Description은 `Cloud Quest`, Bundle ID는 **Explicit** 을 고르고 `com.ackerman3.cloudquest` 를 적습니다.
+3. Description은 `Cloud Quest`, Bundle ID는 **Explicit** 을 고르고 `com.planetxsoft.cloudquest` 를 적습니다.
 4. 아래 기능(Capabilities)은 아무것도 켜지 않고 Continue → Register.
 
 > 앱을 한 번 올린 뒤에는 Bundle ID를 바꿀 수 없습니다. 다른 이름을 원하면 등록하기 **전에** `capacitor.config.json`의 `appId`와 `ios/App/App.xcodeproj/project.pbxproj`의 `PRODUCT_BUNDLE_IDENTIFIER` 두 곳을 같이 바꿔야 합니다.

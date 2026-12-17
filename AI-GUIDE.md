@@ -347,7 +347,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 사무실 "추천 가구": 사용자가 아직 없는 상품 중 가격대(180G까지 / 300G까지 / 그 위)마다 하나씩 무작위 3개. 사무실에 들어올 때마다 바뀌고, 어떤 가격대를 다 샀으면 남은 상품으로 채움(`office.ts` `recommendFurniture`, 검사는 test-mates.ts).
 
 ## 25. 아이폰 앱(TestFlight) (2026-12-18)
-- Capacitor 8로 `dist`를 감싼다. 설정 `capacitor.config.json`, Xcode 프로젝트 `ios/`(Bundle ID `com.ackerman3.cloudquest`, 아이폰 전용·세로 고정). 사용자 안내는 `TESTFLIGHT-SETUP.md`.
+- Capacitor 8로 `dist`를 감싼다. 설정 `capacitor.config.json`, Xcode 프로젝트 `ios/`(Bundle ID `com.planetxsoft.cloudquest`, 아이폰 전용·세로 고정). 사용자 안내는 `TESTFLIGHT-SETUP.md`.
 - 빌드·업로드: `.github/workflows/testflight.yml`(수동 실행만, macos-26). 서명 없이 archive한 뒤 `-exportArchive`에서 App Store Connect API 키로 클라우드 서명·업로드. 키는 GitHub Secrets에만 둔다. **아직 실제로 실행해 보지 않음.**
 - Capacitor 9는 Xcode 27이 필요해 8을 씀.
 - 앱 안인지 구분: `env.ts` `IS_APP`(주소가 `capacitor:`). 백업은 내려받기 대신 공유 창, 자동 새로고침(update.ts)은 동작하지 않음, 웹 푸시는 지원 안 됨.

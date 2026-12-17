@@ -39,5 +39,5 @@
 - 사무실 탭 색(2026-12-18): 사무실 탭만 따뜻한 갈색(원목) 분위기, 나머지 화면은 파란 분위기.
 
 ## 진행 중
-- TestFlight 올리기(앱 수정을 마친 뒤). 실제 번들 ID는 `com.ackerman3.cloudquest`가 아님. 사용자에게 받아서 바꿔야 함.
+- TestFlight 올리기(앱 수정을 마친 뒤). 번들 ID는 `com.planetxsoft.cloudquest`(App Store Connect에 등록된 값).
 - 학습용 AWS 백엔드 실습(Supabase를 실제로 이전하지는 않음).

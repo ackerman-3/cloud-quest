@@ -68,11 +68,12 @@ const ICONS: Record<string, (s: Scene) => void> = {
   // 공지 종(홈 라운지)
   notice: (s) => {
     const gold = '#ffd65c'
-    s.ball(1.2, 1.2, 1, 1.1, 1.1, 1.5, C.coral)
-    s.cyl(0, 0, 1.9, 2.95, 1.5, gold, { round: 0.5 })
-    s.cyl(0, 0, 3.2, 2.45, 4.4, gold, { r2: 1.9 })
-    s.ball(0, 0, 7.6, 1.95, 1.95, 3.2, gold)
-    s.cyl(0, 0, 10.5, 0.6, 1.6, C.coral, { round: 0.5 })
+    // 동글동글한 몸통 + 도톰한 테두리 + 빨간 리본
+    s.ball(0.6, 0.6, -0.6, 1.15, 1.15, 1.15, '#d98f35')
+    s.ball(0, 0, 5.2, 2.3, 2.3, 2.4, gold, { cutZ: 2.4 })
+    s.cyl(0, 0, 1.6, 3.05, 1.7, '#ffc94a', { round: 0.3 })
+    for (const k of [-1, 1]) s.ball(0.95 * k, -0.95 * k, 11.8, 0.95, 0.95, 0.75, C.coral)
+    s.ball(0.4, 0.4, 11.9, 0.6, 0.6, 0.6, '#ffb3a4')
   },
   // 랭킹 트로피(홈 라운지)
   rank: (s) => {
