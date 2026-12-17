@@ -2648,9 +2648,9 @@ details summary {
 .rank-rewards li.next { border-color: #2f6bff; background: #f2f6ff; }
 .rank-rewards li.got { border-color: #a8e6d3; background: #f1fbf7; }
 .rr-art { flex: none; width: 52px; height: 52px; display: grid; place-items: center; background: #fff; border-radius: 12px; border: 1.5px solid #e3e8f2; }
-.rr-art svg { width: 36px; height: 36px; }
-.rank-rewards li:not(.got) .rr-art svg { filter: grayscale(0.6) opacity(0.55); }
-.rank-rewards li.next .rr-art svg { filter: none; }
+.rr-art svg, .rr-art img { width: 36px; height: 36px; object-fit: contain; }
+.rank-rewards li:not(.got) .rr-art :is(svg, img) { filter: grayscale(0.6) opacity(0.55); }
+.rank-rewards li.next .rr-art :is(svg, img) { filter: none; }
 .rr-text { flex: 1; min-width: 0; display: grid; gap: 2px; }
 .rr-text b { font-size: 15px; color: #13213c; }
 .rr-text small { color: #5d6b7e; font-size: 12px; }
@@ -3390,3 +3390,10 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .pix, .hero-bg, .stage-bg, .o-scene, .o-scene img, .o-world, .o-reco-art, .o-tile-art, .lobby-bg, .lobby-sprite, .mission-client-sprite,
 .hud-avatar svg, .hud-coin, .lobby-rank-art, .rk-seat-pet, .rk-pet, .rk-empty-pet, .rk-p-pet, .rk-p-icon,
 .rk-avatars svg, .account-avatar.pet svg { image-rendering: pixelated; }
+
+/* 사무실 그림(2026-12-18): PNG가 도트 하나를 3×3으로 담고 있어서, 브라우저가 줄일 때만 고르게 섞으면 도트 굵기가 일정하게 보인다 */
+.o-scene, .o-scene img, .o-world, .o-reco-art, .o-tile-art { image-rendering: auto; }
+.o-mate { min-width: 0; min-height: 0; }
+.o-mate::before { left: -18%; right: -18%; }
+.o-mate::after { left: 20%; right: 20%; bottom: -1%; height: 8%; background: rgba(60, 34, 58, 0.26); }
+.o-scene { background-color: #f6efe5; }

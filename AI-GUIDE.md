@@ -143,6 +143,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 니콜라스(동기)는 "야"라고 부르지 않음("동기야" 등으로).
 
 ### 10-1. 아이소메트릭 방으로 변경 (2026-11-27)
+> 2026-12-18에 바뀜: 그림은 `scripts/office-room.ts`로 만듭니다. 22절을 보세요.
 - 사무실 장면을 단순한 아이소메트릭 픽셀 방으로 교체(요소가 많은 사진풍 배경에서는 배치가 잘 안 보인다는 피드백).
 - `scripts/office-room.py`가 방(`src/assets/office/room.png`)과 가구 아이소 그림(`src/assets/office/<가구id>.png`), 크기·기준점(`src/data/officeSprites.ts`)을 만든다. 방·가구를 고치면 이 스크립트만 다시 실행.
 - 좌표: 바닥 (x, y, z) → 그림 픽셀 (OX + 2x − 2y, OY + x + y − z). x는 오른쪽 벽 방향, y는 왼쪽(창문) 벽 방향. 방 크기 64×76, 벽 높이 56.
@@ -284,6 +285,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 원본 폴더 쓰기 제한으로 별도 작업본에 작성. 변경 파일 ZIP의 apply-update.bat을 사용자가 실행해야 원본에 반영됨. AI는 push하지 않음.
 
 ## 2026-12-06 사무실 자유 배치
+> 그림 만드는 방법은 2026-12-18에 바뀜(22절).
 - 방을 넓혔습니다(바닥 64×76 → 100×108, 벽 높이 56 → 60). `scripts/office-room.py`가 방·가구·벽 장식 그림과 `officeSprites.ts`를 만듭니다.
 - 정해진 자리에서 바꾸던 방식 → 물건마다 위치를 저장하는 자유 배치. 저장 키는 그대로이고 `Progress.layout`(물건 id → 위치)이 추가됐습니다. `layout`이 없는 옛 기록은 `placed`에서 자동으로 옮깁니다(`officeLayout.ts` `layoutFromLegacy`).
 - 물건 종류(`office.ts` `kind`): 바닥 가구(floor), 러그(rug), 벽 장식(wall), 책상·선반 위 소품(small: 스탠드·기념품). 겹침·범위 판정과 끌기 좌표 변환은 `src/data/officeLayout.ts`.
@@ -318,3 +320,13 @@ scripts/check-answers.ts  정답 자동 점검
 - 그림: 매끈하게 다듬던 것은 사용자 요청으로 되돌림. 캐릭터(pixel.ts)·동물·기념품·사무실 그림(`src/assets/office/`)은 원래 도트 그대로 또렷하게 보여 준다. 다듬기 코드는 `unused/smooth-art-20261217/`에 보관.
 - 마무리 스타일은 index.css 맨 끝 "세련된 마무리(2026-12-17)" 구역에 모아 둠.
 - 바꾸기 전 원본: `unused/polish-backup-20261217/`(Galmuri 폰트 포함).
+
+## 22. 사무실 그림 새로 그리기 (2026-12-18) — 10-1절의 그림 생성 내용보다 우선
+- 콘셉트 "따뜻한 원목 스튜디오": 크림색 벽, 밝은 원목 바닥, 둥근 가구, 새 캐릭터와 같은 자줏빛 어두운 외곽선과 4~5단 명암. 방·가구·벽 장식·기념품 57개를 모두 새로 그림. 물건 id·가격·바닥 크기·저장 형식은 그대로.
+- 생성: `npx tsx scripts/office-room.ts [미리보기.png]` → `src/assets/office/*.png`와 `src/data/officeSprites.ts`(직접 고치지 않음). 파이썬은 필요 없음.
+  - `scripts/office/engine.ts`(입체 도형을 도트로 바꾸는 부분), `furniture.ts`(바닥 가구·소품·기념품), `wall.ts`(벽 장식).
+  - 방 좌표 1칸 = 도트 2개, PNG에는 도트 하나를 3×3으로 저장. 그래서 사무실 그림만 CSS `image-rendering: auto`를 쓴다(index.css 맨 끝). `pixelated`로 바꾸면 줄어들 때 도트 굵기가 들쭉날쭉해진다.
+- 동료 크기: Office.tsx `mateBox`. 휴대폰 폭 375에서 키 44 → 50px, PC에서는 약 1.25배. 기본 자리는 office.ts `DESK_SEATS`.
+- 기념품은 사무실·상점·공동 기념품·홈 승급 보상에서 새 그림(`ItemArt`). officeArt.ts 그림(`PixelArt`)은 메뉴·골드·랭킹 아이콘에만 쓴다.
+- 얼굴 "한쪽 미소": `Look.sideSmile`(mates.ts PROPS, art/avatar.ts). 기존 미소(`smirk`)와 둘 중 하나만 고를 수 있음.
+- 예전 그림·생성 스크립트: `unused/office-art-backup-20261218/`.

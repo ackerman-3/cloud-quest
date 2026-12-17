@@ -120,6 +120,9 @@ function face(g: Raster, c: Look, talk: boolean, partedFringe: boolean) {
   const lip = c.lips ?? mix(rim,'#64182d',0.68)
   if (talk) {
     g.map(27,37,['.kkkk.','kiiiik','kittik','.kttk.','..kk..'],{ k:lip,i:'#8d354a',t:'#fc9189' })
+  } else if (c.sideSmile) {
+    // 화면 오른쪽 입꼬리만 한 칸 올라간다
+    g.map(27, 37, ['....kk', 'kkkk..'], { k: lip })
   } else if (c.smirk) {
     g.map(27, 37, ['s....s', 'tkkkkt'], { k: lip, s: mix(lip, skin, 0.4), t: mix(lip, skin, 0.6) })
   } else g.rect(28,38,lip,4,c.lips ? 2 : 1)

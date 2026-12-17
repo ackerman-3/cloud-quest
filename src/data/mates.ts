@@ -164,13 +164,14 @@ export const PROPS: { id: string; label: string; on: (l: Look) => boolean; set: 
   { id: 'badge', label: '사원증', on: (l) => !!l.badge, set: { badge: '#3b6fd8' }, off: { badge: undefined } },
   { id: 'headset', label: '헤드셋', on: (l) => !!l.headset, set: { headset: true }, off: { headset: undefined } },
   { id: 'mug', label: '머그컵', on: (l) => !!l.mug, set: { mug: '#26272c' }, off: { mug: undefined } },
-  { id: 'smirk', label: '미소', on: (l) => !!l.smirk, set: { smirk: true }, off: { smirk: undefined } },
+  { id: 'smirk', label: '미소', on: (l) => !!l.smirk, set: { smirk: true, sideSmile: undefined }, off: { smirk: undefined } },
+  { id: 'sideSmile', label: '한쪽 미소', on: (l) => !!l.sideSmile, set: { sideSmile: true, smirk: undefined }, off: { sideSmile: undefined } },
   { id: 'blush', label: '볼터치', on: (l) => !!l.blush, set: { blush: true }, off: { blush: undefined } },
   { id: 'lips', label: '립 컬러', on: (l) => !!l.lips, set: { lips: '#c4687a' }, off: { lips: undefined } },
   { id: 'beard', label: '수염', on: (l) => !!l.beard, set: { beard: true }, off: { beard: undefined } },
 ]
 /** 얼굴·머리 탭에서 고르는 것(나머지는 소품 탭) */
-export const FACE_PROPS = ['blush', 'smirk', 'lips', 'beard']
+export const FACE_PROPS = ['blush', 'smirk', 'sideSmile', 'lips', 'beard']
 
 /** 성별 바꾸기: 어울리는 기본 머리로 바꿔 준다. 그 뒤에는 어떤 머리·옷이든 고를 수 있다 */
 export function withGender(m: Mate, gender: Gender): Mate {
@@ -219,7 +220,7 @@ const retiredHair = new Map<string, Hair>([
   ['braid', 'half-up'], ['soft-crop', 'twoblock'], ['parted', 'side'], ['curtain', 'volume-part'],
 ])
 const COLOR_OPT = ['jacket', 'tie', 'legs', 'glasses', 'badge', 'lips', 'watch', 'mug', 'vneck', 'belt'] as const
-const FLAGS = ['hoodie', 'skirt', 'beard', 'earring', 'headset', 'blush', 'sharp', 'roundFace', 'small', 'shirt', 'chain', 'print', 'rolled', 'tired', 'brow', 'narrow', 'smirk', 'softGlasses', 'starEyes', 'lashes', 'flats'] as const
+const FLAGS = ['hoodie', 'skirt', 'beard', 'earring', 'headset', 'blush', 'sharp', 'roundFace', 'small', 'shirt', 'chain', 'print', 'rolled', 'tired', 'brow', 'narrow', 'smirk', 'sideSmile', 'softGlasses', 'starEyes', 'lashes', 'flats'] as const
 const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
 /** 저장된 외형에서 그릴 수 있는 값만 남긴다(망가진 값은 base로) */
 export function cleanLook(raw: unknown, base: Look): Look {

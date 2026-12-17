@@ -66,7 +66,8 @@ export interface Look {
   brow?: boolean // 한쪽 눈썹을 살짝 올린 표정
   browStyle?: BrowStyle
   narrow?: boolean // 가늘고 긴 눈
-  smirk?: boolean // 미소
+  smirk?: boolean // 미소(양쪽 입꼬리)
+  sideSmile?: boolean // 한쪽 입꼬리만 올린 미소
   softGlasses?: boolean // 얇은 반투명 둥근 사각 안경테
   vneck?: string // 셔츠(top) 위에 입은 브이넥 니트 색: 목의 V·밑단·소매 끝으로 셔츠가 보임
   belt?: string // 바지 허리 벨트 색(버클은 은색)

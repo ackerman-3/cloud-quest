@@ -11,7 +11,7 @@ import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
 import { STUDY_URL } from '../data/links'
 import { GOLD } from '../data/rewards'
-import { PixelArt } from './Office'
+import { ItemArt, PixelArt } from './Office'
 import { AnimalAvatar } from './AnimalAvatar'
 import { ProfileEditor } from './ProfileEditor'
 import loungeBase from '../assets/lounge.webp'
@@ -151,7 +151,7 @@ function RankRewards({ progress, onOpen }: { progress: Progress; onOpen: () => v
           return (
             <li key={r.m} className={`${got ? 'got' : ''} ${i === nextIdx ? 'next' : ''}`}>
               <span className="rr-art">
-                <PixelArt name={m.art} />
+                <ItemArt name={m.art} />
               </span>
               <span className="rr-text">
                 <small>{r.title}</small>

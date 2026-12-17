@@ -7,7 +7,6 @@ import { ROOM, SPRITES } from '../data/officeSprites'
 import { renameMates, type SeatId } from '../data/cast'
 import { charsOf, personaOf, SEAT_IDS, seatLabel } from '../data/mates'
 import { BONDS, friend, GOLD, TALK_POINTS, PROJECT_POINTS, bondOf, giftPoints, giftReplies, likesItem, type GiftItem } from '../data/rewards'
-import { W as SPR_W, H as SPR_H } from '../pixel'
 import {
   buyItem,
   earnedMementos,
@@ -64,7 +63,7 @@ export function PixelArt({ name, className, title }: { name: string; className?:
   )
 }
 
-// 아이소메트릭 가구 그림(scripts/office-room.py가 만든 PNG)
+// 아이소메트릭 가구 그림(scripts/office-room.ts가 만든 PNG)
 const FURN_IMG = Object.fromEntries(
   Object.entries(import.meta.glob('../assets/office/*.png', { eager: true, query: '?url', import: 'default' })).map(([k, v]) => [
     k.split('/').pop()!.replace('.png', ''),
@@ -72,9 +71,9 @@ const FURN_IMG = Object.fromEntries(
   ]),
 )
 
-/** 가구는 아이소 PNG, 기념품은 픽셀 아트 */
+/** 가구·기념품은 아이소 PNG, 나머지는 픽셀 아트 */
 export function ItemArt({ name, className, title }: { name: string; className?: string; title?: string }) {
-  if (FURN_IMG[name] && SPRITES[name]) return <img src={FURN_IMG[name]} className={`pix ${className ?? ''}`} alt={title ?? ''} draggable={false} />
+  if (FURN_IMG[name] && SPRITES[name]) return <img src={FURN_IMG[name]} className={className} alt={title ?? ''} draggable={false} />
   return <PixelArt name={name} className={className} title={title} />
 }
 
@@ -92,7 +91,15 @@ const footBox = (x: number, y: number, m: { w: number; h: number; ax: number; ay
 }
 const itemName = (id: string) => furniture(id)?.name ?? memento(id)?.name ?? id
 const itemArt = artOf
-const MATE_BOX = { w: SPR_W, h: SPR_H, ax: SPR_W / 2, ay: SPR_H - 1 }
+/**
+ * 동료 크기(방 좌표 단위). 캐릭터 도트(60×86)가 가구 도트와 1:1이 되는 크기가 기본이고,
+ * 휴대폰처럼 방이 작게 보일 때는 화면에서 50px보다 작아지지 않게 키운다
+ */
+const mateBox = (sceneWidth: number) => {
+  const h = Math.max(43, sceneWidth ? (50 * ROOM.W) / sceneWidth : 0)
+  const w = (h * 60) / 86
+  return { w, h, ax: w / 2, ay: h - 1 }
+}
 /** 벽 기울기(가로 2칸에 세로 1칸) */
 const SKEW = (Math.atan(0.5) * 180) / Math.PI
 
@@ -161,7 +168,7 @@ export function OfficeMini({ progress, onOpen }: { progress: Progress; onOpen: (
       key: m.id,
       y: m.x + m.y,
       node: (
-        <div key={m.id} className="o-mate mini" style={footBox(m.x, m.y, MATE_BOX)}>
+        <div key={m.id} className="o-mate mini" style={footBox(m.x, m.y, mateBox(0))}>
           <Sprite cfg={chars[m.id]} flip={m.flip} className="o-sprite" />
         </div>
       ),
@@ -236,6 +243,7 @@ export function Office({
     },
   }
   const zs = zoom.view.s
+  const mateSize = mateBox(zoom.base.w)
   const toTop = () => sheetRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
 
   const balance = goldBalance(progress)
@@ -555,7 +563,7 @@ export function Office({
         key={id}
         data-id={key}
         className={`o-mate ${sel === id ? 'on' : ''} ${decor && pick === key ? 'picked' : ''} ${lifted === key ? 'lifted' : ''} ${decor && pick === key && dragBad ? 'bad' : ''}`}
-        style={footBox(m.x!, m.y!, MATE_BOX)}
+        style={footBox(m.x!, m.y!, mateSize)}
         onClick={() => openFriend(id)}
         aria-label={`${c.name}와 이야기하기`}
       >
@@ -707,7 +715,7 @@ export function Office({
               k === 'mate'
                 ? (() => {
                     const q = proj(base[pick].x!, base[pick].y!)
-                    return { left: q.sx - MATE_BOX.ax, top: q.sy - MATE_BOX.ay - 9, w: MATE_BOX.w, h: MATE_BOX.h }
+                    return { left: q.sx - mateSize.ax, top: q.sy - mateSize.ay - 9, w: mateSize.w, h: mateSize.h }
                   })()
                 : artBox(base, pick, base[pick])
             const isTrial = trial?.id === pick
@@ -748,7 +756,7 @@ export function Office({
 
       {decor && (
         <div className="o-decor-bar out">
-          <span>{trial ? '구매 전 미리보기 · 끌어서 자리를 정해 보세요' : pick ? `${itemName(pick)} · 꾹 눌러 끌어서 옮겨요` : '물건을 꾹 눌러 옮기거나 아래에서 꺼내요'}</span>
+          <span>{trial ? '구매 전 미리보기 · 끌어서 자리를 정해 보세요' : pick ? `${nameOf(pick)} · 꾹 눌러 끌어서 옮겨요` : '물건을 꾹 눌러 옮기거나 아래에서 꺼내요'}</span>
           <button className="primary small" onClick={endDecor}>
             꾸미기 끝
           </button>
@@ -901,7 +909,7 @@ export function Office({
                   {MEMENTOS.filter((m) => m.team).map((m) => (
                     <li key={m.id} className={earned.has(m.id) ? 'ok' : ''}>
                       <div className="o-prop">
-                        <PixelArt name={m.art} className="o-prop-art" />
+                        <ItemArt name={m.art} className="o-prop-art" />
                         <span>
                           <b>{m.name}</b>
                           <br />
@@ -990,7 +998,7 @@ export function Office({
                     return (
                       <li key={m.id}>
                         <div className={`o-tile ${got ? '' : 'locked'}`}>
-                          <PixelArt name={m.art} className="o-tile-art" />
+                          <ItemArt name={m.art} className="o-tile-art" />
                           <b>{got ? m.name : '???'}</b>
                           <small>
                             {m.team && '공동 · '}

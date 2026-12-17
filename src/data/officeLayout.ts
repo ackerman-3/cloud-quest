@@ -1,5 +1,5 @@
 // 사무실 자유 배치(2026-12): 물건마다 바닥 좌표·벽 위치·올려 둔 자리를 저장한다.
-// 좌표계는 scripts/office-room.py와 같다: 바닥 위 점(x, y, z) → 그림 위 (OX + 2x − 2y, OY + x + y − z)
+// 좌표계는 scripts/office-room.ts와 같다: 바닥 위 점(x, y, z) → 그림 위 (OX + 2x − 2y, OY + x + y − z)
 //  - x: 오른쪽 벽을 따라 앞으로, y: 왼쪽 벽을 따라 앞으로, z: 높이
 //  - 왼쪽 벽은 x = 0 평면(벽 위 위치 u = y), 오른쪽 벽은 y = 0 평면(u = x)
 import { ROOM, SPRITES } from './officeSprites'

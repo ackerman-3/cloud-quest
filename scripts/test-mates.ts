@@ -127,6 +127,14 @@ const smilePixels = drawAvatar(smiling).data
 assert.deepEqual(Array.from(smilePixels.keys()).filter(i => smilePixels[i] !== calmPixels[i]),
   [37 * WIDTH + 27, 37 * WIDTH + 32, 38 * WIDTH + 27, 38 * WIDTH + 32])
 assert.deepEqual(drawAvatar(neutral, false, true).data, drawAvatar(smiling, false, true).data)
+// 한쪽 미소: 저장되고, 기본 입·양쪽 미소와 다르며, 좌우가 다르다. 두 미소는 함께 켜지지 않는다.
+const side = { ...template, smirk: undefined, sideSmile: true }
+assert.equal(uniqueFrames([neutral, smiling, side]), 3)
+assert.equal(cleanLook(side, template).sideSmile, true)
+assert.deepEqual(drawAvatar(neutral, false, true).data, drawAvatar(side, false, true).data)
+const prop = (id: string) => PROPS.find((x) => x.id === id)!
+assert.equal({ ...smiling, ...prop('sideSmile').set }.smirk, undefined)
+assert.equal({ ...side, ...prop('smirk').set }.sideSmile, undefined)
 assert.equal(uniqueFrames(EYE_COLORS.map(eye => ({ ...template, eye }))), EYE_COLORS.length)
 assert.equal(cleanLook({ ...template, browStyle: 'unknown' }, template).browStyle, undefined)
 assert.equal(eyeOf({ ...template, sharp: true, narrow: false }), 'sharp')

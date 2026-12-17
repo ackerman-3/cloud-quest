@@ -89,7 +89,7 @@ src/
 scripts/
   check-answers.ts   정답 자동 점검
   office-art.py      사무실 기념품 픽셀 아트 생성
-  office-room.py     사무실 방·가구 아이소메트릭 그림 생성
+  office-room.ts     사무실 방·가구 아이소메트릭 그림 생성
 ```
 
 ## 참고
