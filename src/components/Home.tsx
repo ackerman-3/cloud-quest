@@ -10,15 +10,15 @@ import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
 import { GOLD } from '../data/rewards'
+import rankArt from '../assets/nav/rank.png'
 import { ItemArt, PixelArt } from './Office'
 import { ProfileAvatar } from './AnimalAvatar'
 import { ProfileEditor } from './ProfileEditor'
-import loungeBase from '../assets/lounge.webp'
-import loungeXmas from '../assets/lounge-xmas.webp'
+import loungeImg from '../assets/lounge.webp'
+import xmasDecor from '../assets/xmas/decor.png'
+import xmasLightsA from '../assets/xmas/lights-a.png'
+import xmasLightsB from '../assets/xmas/lights-b.png'
 import { SEASON } from '../data/season'
-
-/** 계절에 맞는 라운지 그림(원본은 lounge.webp 그대로) */
-const loungeImg = SEASON === 'christmas' ? loungeXmas : loungeBase
 import { memento } from '../data/office'
 
 const PAGE_SIZE = 5
@@ -344,7 +344,14 @@ export function Home({
       <section className="lobby">
         <div className="lobby-scene">
           <img src={loungeImg} alt="" className="lobby-bg" />
-          {SEASON === 'christmas' && <div className="lobby-snow" aria-hidden="true" />}
+          {SEASON === 'christmas' && (
+            <div className="lobby-xmas" aria-hidden="true">
+              <img src={xmasDecor} alt="" className="lobby-bg" />
+              <img src={xmasLightsA} alt="" className="lobby-bg lobby-led" />
+              <img src={xmasLightsB} alt="" className="lobby-bg lobby-led b" />
+              <div className="lobby-snow" />
+            </div>
+          )}
           <div className="lobby-shortcuts">
             <div className="lobby-goal" aria-label={`오늘의 목표 프로젝트 ${Math.min(tCount, goal)}/${goal}건`}>
               <span>오늘의 목표</span>
@@ -371,7 +378,7 @@ export function Home({
             )}
           </div>
           <button className="lobby-rank" onClick={onRanking}>
-            <PixelArt name="m_gold" className="lobby-rank-art" />
+            <img src={rankArt} alt="" className="lobby-rank-art" draggable={false} />
             <span>
               <b>랭킹</b>
               <small>{cloud.signedIn ? myRank ?? '내 순위 보기' : '참여자 순위'}</small>

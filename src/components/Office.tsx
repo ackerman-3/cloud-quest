@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import roomBg from '../assets/office/room.png'
 import { ART, ART_PAL } from '../data/officeArt'
-import { DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, furniture, memento, type Furniture } from '../data/office'
+import { DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, furniture, memento, recommendFurniture, rollDice, type Furniture } from '../data/office'
 import { anchorOf, artBox, artOf, canPlace, depthOf, findFree, isFixed, isMate, kindOf, MATE_PREFIX, placeFromScreen, proj, type Layout, type Place } from '../data/officeLayout'
 import { ROOM, SPRITES } from '../data/officeSprites'
 import { renameMates, type SeatId } from '../data/cast'
@@ -210,6 +210,7 @@ export function Office({
   const [shop, setShop] = useState<null | 'furniture' | 'memento'>(null)
   const [ask, setAsk] = useState<Furniture | null>(null)
   const [bought, setBought] = useState<Furniture | null>(null)
+  const [dice] = useState(rollDice)
   const [toast, setToast] = useState<string | null>(null)
   const sheetRef = useRef<HTMLDivElement>(null)
   // 아래 패널(꾸미기·상점)을 끌어내려 접으면 사무실 장면이 남은 화면을 가득 채운다
@@ -547,9 +548,7 @@ export function Office({
     setBought(ask)
     setAsk(null)
   }
-  const recommend = FURNITURE.filter((x) => x.price > 0 && !ownsItem(progress, x.id))
-    .sort((a, b) => a.price - b.price)
-    .slice(0, 3)
+  const recommend = recommendFurniture((id) => ownsItem(progress, id), dice)
 
   // 그리기 순서: 벽 장식 → 러그 → (앞으로 올수록 나중에) 가구·동료
   const layers = roomItems(shownLayout, { movable: true, pick: decor ? pick : null, lifted, bad: dragBad, trial: trial?.id })

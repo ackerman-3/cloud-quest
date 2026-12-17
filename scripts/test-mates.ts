@@ -4,7 +4,7 @@ import { ALTS, castProject, lineKey, seatOf, type SeatId } from '../src/data/cas
 import { CHARS } from '../src/data/characters'
 import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIRS, mateFrom, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
 import { decodeFace, encodeFace } from '../src/data/face'
-import { FURNITURE, MEMENTOS } from '../src/data/office'
+import { FURNITURE, MEMENTOS, recommendFurniture, rollDice } from '../src/data/office'
 import { ART } from '../src/data/officeArt'
 import { EXTRA_LIKES, PRESENT_TASTES } from '../src/data/presents'
 import { PROJECTS } from '../src/data/projects'
@@ -271,4 +271,23 @@ console.log('OK 공동 기념품 4개')
   const golden = decodeFace('f1_10l0358008v95w6h79ogu')!
   assert.deepEqual([golden.hairStyle, golden.hair, golden.browStyle, golden.vneck, golden.sideSmile], ['comma', '#5b3a28', 'arch', '#a9c6ac', true])
   console.log('OK 프로필 캐릭터 얼굴 저장·읽기')
+}
+
+// ── 추천 가구: 없는 상품만, 가격대별 하나씩 ──
+{
+  const paid = FURNITURE.filter((x) => x.price > 0)
+  const seen = new Set<string>()
+  for (let i = 0; i < 200; i++) {
+    const owned = new Set(paid.filter(() => Math.random() < (i % 10) / 10).map((x) => x.id))
+    const r = recommendFurniture((id) => owned.has(id), rollDice())
+    assert.equal(r.length, Math.min(3, paid.length - owned.size), '남은 상품이 있으면 3개')
+    assert.equal(new Set(r.map((x) => x.id)).size, r.length, '겹치지 않음')
+    assert.ok(r.every((x) => x.price > 0 && !owned.has(x.id)), '산 가구·기본 가구는 안 나옴')
+    if (!owned.size) {
+      assert.ok(r[0].price <= 180 && r[1].price > 180 && r[1].price <= 300 && r[2].price > 300, '가격대마다 하나씩')
+      r.forEach((x) => seen.add(x.id))
+    }
+  }
+  assert.ok(seen.size > 6, '매번 다른 상품이 나옴')
+  console.log('OK 추천 가구')
 }

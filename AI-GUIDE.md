@@ -295,7 +295,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 2026-12-06 추가: 동료도 꾹 눌러 옮길 수 있음(배치에 'mate:<동료id>' 키로 저장, 옮긴 적 없으면 DESK_SEATS 기본 자리). 동료는 돌리기만 되고 삭제는 없음. 짧게 누르면 예전처럼 대화 패널.
 - 러그 크기 24×28 → 36×44. 상품 20종 추가(선인장, 스탠드 조명, 미니 냉장고, 음료 자판기, 서버 랙, 키 큰 책장, 카페 테이블, 2인 소파, 안마의자, 라벤더·원형 러그, 벽 달력, 세계 지도, 모니터링 대시보드, 미니 선인장, 책 더미, 러버덕, 탁상 선풍기). 새 가구의 바닥 크기는 officeLayout.ts FOOT.
 - 2026-12-06 추가: 업무 책상도 옮기기·돌리기·삭제(보관함) 가능(물건 id desk_main). 예전 'desk' 호스트 기록은 desk_main으로 바꿔 읽는다. Progress.layoutVer가 2 미만인 배치에 책상이 없으면 예전 자리(8,38)에 넣고, 2부터는 없으면 보관한 것으로 본다(setPlacement가 2로 저장). 키 큰 책장·미니 냉장고 위에도 소품을 올릴 수 있다.
-- 2026-12-06 크리스마스: src/data/season.ts의 SEASON='christmas'면 홈 라운지가 assets/lounge-xmas.webp(scripts/xmas-lounge.py가 원본 위에 트리·선물·전구·리스·창밖 눈을 덧그림) + CSS 눈(.lobby-snow). 원본 lounge.webp는 그대로이며 SEASON='none'으로 바꾸면 원래대로. 책상 소품 러버덕은 상품에서 뺐고, 대신 바닥 가구 '크리스마스 트리'(xmas_tree, 식물 묶음, 350G)를 넣음(mini_tree·rubber_duck 그림은 남아 있지만 쓰지 않음).
+- 2026-12-06 크리스마스(그림은 2026-12-18에 바뀜, 24절): src/data/season.ts의 SEASON='christmas'면 홈 라운지가 assets/lounge-xmas.webp(scripts/xmas-lounge.py가 원본 위에 트리·선물·전구·리스·창밖 눈을 덧그림) + CSS 눈(.lobby-snow). 원본 lounge.webp는 그대로이며 SEASON='none'으로 바꾸면 원래대로. 책상 소품 러버덕은 상품에서 뺐고, 대신 바닥 가구 '크리스마스 트리'(xmas_tree, 식물 묶음, 350G)를 넣음(mini_tree·rubber_duck 그림은 남아 있지만 쓰지 않음).
 
 
 ## 20. 동료 3명 고정·꾸미기·선물 개편 (2026-12-16) — 12·17·18절의 팀 구성·그룹·에피소드 내용보다 우선
@@ -336,6 +336,12 @@ scripts/check-answers.ts  정답 자동 점검
   - 저장: 서버 SQL은 바꾸지 않음. `profiles.avatar`에 `f1_`로 시작하는 24자 글자로 저장(`data/face.ts` `encodeFace`/`decodeFace`). 서버 제한이 24자라 항목을 더 늘릴 자리가 없음. `HAIRS`·`SKINS`·`EYES`·`BROWS`·`OUTFITS`는 뒤에만 추가할 것(순서가 바뀌면 저장된 얼굴이 달라짐, test-mates.ts가 검사).
   - 프로필 사진은 어디서나 `ProfileAvatar`(AnimalAvatar.tsx)로 보여 준다. 예전 버전 앱에서는 캐릭터 얼굴 대신 정해진 동물이 보임.
   - 머리·얼굴·상의 고르기는 `components/LookPanels.tsx`에 모아 동료 꾸미기와 함께 씀.
-- 화면 색: 남색 → 자줏빛 나무색(`--navy: #4a3543`, 이름은 그대로), 바탕 크림색, 강조색은 사무실 러그의 남보라(`--accent: #4c5aa0`). 상단 바·하단 메뉴는 index.css 끝 "사무실 분위기의 상단 바·하단 메뉴" 구역. 아이폰 상태바 글자가 흰색이라 상단 바는 어두운 색을 유지해야 함.
-- 하단 메뉴 아이콘: `npx tsx scripts/nav-icons.ts` → `src/assets/nav/*.png`.
-- 바꾸기 전 색: `unused/theme-backup-20261218/`.
+- 화면 색: 자줏빛 나무색으로 바꿨다가 같은 날 사용자 요청으로 파란 분위기로 되돌려 다듬음(`--navy: #1c2c57`, `--accent: #3563d9`, 바탕 연한 하늘빛). 상단 바·하단 메뉴는 index.css 끝 "상단 바·하단 메뉴(2026-12-18): 맑은 파랑" 구역. 아이폰 상태바 글자가 흰색이라 상단 바는 어두운 색을 유지해야 함.
+- 하단 메뉴·홈 랭킹 트로피 아이콘: `npx tsx scripts/nav-icons.ts` → `src/assets/nav/*.png`.
+- 바꾸기 전 색: `unused/theme-backup-20261218/`, 자줏빛 시안: `unused/theme-plum-20261218/`.
+
+## 24. 홈 크리스마스 장식·추천 가구 (2026-12-18)
+- 홈 장식(트리·선물·전구 줄·리스)을 사무실 가구와 같은 그림체로 새로 그림. `npx tsx scripts/xmas-lounge.ts` → `src/assets/xmas/decor.png`(장식), `lights-a/b.png`(번갈아 반짝이는 불빛).
+  - 예전처럼 라운지 그림에 합치지 않고, 같은 비율의 투명 그림을 `lounge.webp` 위에 겹친다(Home.tsx `.lobby-xmas`). 켜고 끄는 것은 그대로 `src/data/season.ts`의 `SEASON`.
+  - 예전 그림·스크립트: `unused/xmas-20261206/`.
+- 사무실 "추천 가구": 사용자가 아직 없는 상품 중 가격대(180G까지 / 300G까지 / 그 위)마다 하나씩 무작위 3개. 사무실에 들어올 때마다 바뀌고, 어떤 가격대를 다 샀으면 남은 상품으로 채움(`office.ts` `recommendFurniture`, 검사는 test-mates.ts).

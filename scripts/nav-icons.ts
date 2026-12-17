@@ -1,4 +1,4 @@
-// 하단 메뉴 아이콘 만들기(사무실 가구와 같은 그림 방식)
+// 하단 메뉴·랭킹 아이콘 만들기(사무실 가구와 같은 그림 방식)
 // 실행: npx tsx scripts/nav-icons.ts → src/assets/nav/*.png
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { blit, crop, png, Scene, type Sheet, type Tex } from './office/engine'
@@ -64,6 +64,28 @@ const ICONS: Record<string, (s: Scene) => void> = {
     s.box(-1.4, -0.8, 5.6, 0.8, 1.6, 2.4, C.metal)
     s.box(-1.6, -3.7, 7.4, 1, 7.4, 8, C.white, { r: 0.25, tex: (_x, y, z, n) => (n[0] > 0.8 && Math.abs(y) < 3 && z > 8.3 && z < 14.5 ? { flat: z > 13.3 ? C.sky : y > -2.2 && y < -0.3 && z > 9.6 && z < 12 ? C.yellow : y > 0.5 && y < 2.3 && z > 9.6 && z < 12 ? C.mint : '#54638f' } : null) })
     s.cyl(1.6, -3.4, 5.6, 0.6, 1.8, C.coral)
+  },
+  // 랭킹 트로피(홈 라운지)
+  rank: (s) => {
+    const gold = '#ffd65c'
+    s.box(-1.8, -1.8, 0, 3.6, 3.6, 2.4, C.navy, { r: 0.3 })
+    s.cyl(0, 0, 2.4, 1.3, 0.9, gold, { round: 0.3 })
+    s.cyl(0, 0, 3.2, 0.5, 3, gold)
+    for (const k of [-1, 1]) {
+      s.rod([1.5 * k, -1.5 * k, 14.6], [2.45 * k, -2.45 * k, 13.6], 0.34, gold)
+      s.rod([2.45 * k, -2.45 * k, 13.6], [2.2 * k, -2.2 * k, 10.6], 0.34, gold)
+      s.rod([2.2 * k, -2.2 * k, 10.6], [0.9 * k, -0.9 * k, 8.4], 0.34, gold)
+    }
+    // 컵 앞면의 별
+    const star: Tex = (x, y, z, n) => {
+      if (n[2] > 0.8) return '#d99a3c'
+      const u = (x - y) / 1.414
+      const v = (z - 11.4) / 2.83
+      const a = Math.atan2(u, v)
+      const t = Math.abs(((((a / 1.2566) % 1) + 1.5) % 1) - 0.5) * 2
+      return x + y > 0 && Math.hypot(u, v) < 0.5 + 0.75 * (1 - t) ? { flat: '#fff6d8' } : null
+    }
+    s.cyl(0, 0, 6, 1, 9.8, gold, { r2: 2.5, round: 0.4, tex: star })
   },
   // 달력
   records: (s) => {

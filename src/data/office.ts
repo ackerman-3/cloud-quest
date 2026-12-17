@@ -125,6 +125,21 @@ export const FURNITURE: Furniture[] = [
 
 export const furniture = (id: string) => FURNITURE.find((f) => f.id === id)
 
+/** 추천 가구 가격대: 180G까지 / 300G까지 / 그보다 비싼 것 */
+const RECOMMEND_BANDS = [180, 300, Infinity]
+/**
+ * 추천 가구 3개: 아직 없는 상품 중에서 가격대마다 하나씩 무작위로 고른다.
+ * 어떤 가격대를 다 샀으면 남은 상품으로 채운다. dice(상품 id → 0~1)가 같으면 결과도 같다
+ */
+export function recommendFurniture(owned: (id: string) => boolean, dice: Record<string, number>): Furniture[] {
+  const left = FURNITURE.filter((x) => x.price > 0 && !owned(x.id)).sort((a, b) => (dice[a.id] ?? 0) - (dice[b.id] ?? 0))
+  const picks = RECOMMEND_BANDS.flatMap((max, i) => left.find((x) => x.price <= max && x.price > (RECOMMEND_BANDS[i - 1] ?? 0)) ?? [])
+  const more = left.filter((x) => !picks.includes(x)).slice(0, 3 - picks.length)
+  return [...picks, ...more].sort((a, b) => a.price - b.price)
+}
+/** 추천 순서를 정하는 주사위(사무실에 들어올 때마다 새로 굴린다) */
+export const rollDice = (): Record<string, number> => Object.fromEntries(FURNITURE.map((x) => [x.id, Math.random()]))
+
 /** 처음 배치 상태 */
 export const DEFAULT_PLACED: Record<string, string | null> = {
   rug: null,
