@@ -13,6 +13,8 @@ import { CharsContext } from './components/chars'
 import { Study } from './components/Study'
 import { Ranking } from './components/Ranking'
 import { InquiryBoard } from './components/InquiryBoard'
+import { Notices } from './components/Notices'
+import { refreshNotices, useNotices } from './notices'
 import { castProject } from './data/cast'
 import { ATTEND_GOLD, GOLD, PRACTICE_RATE } from './data/rewards'
 import { PROJECTS, LEVELS } from './data/projects'
@@ -21,8 +23,7 @@ import { CHARS } from './data/characters'
 import { charsOf } from './data/mates'
 import { KEY_PREFIX } from './env'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
-import { clearPushParam, openedFromPush } from './messagePush'
-import { callMessageRpc, demoMode, initCloud, MESSAGE_READ_EVENT, noteLocalChange, syncNow, useCloud, watchDirectMessages } from './cloud'
+import { initCloud, noteLocalChange, syncNow, useCloud } from './cloud'
 import {
   checkIn,
   completionGold,
@@ -53,7 +54,8 @@ type View =
   | { v: 'play'; id: string; resume?: Session | null; only?: PracticeKind }
   | { v: 'practiceResult'; id: string; x: Practice }
   | { v: 'result'; id: string; c: Completion; levelUp: number | null; newTitles: string[] }
-  | { v: 'ranking'; openMessages?: boolean; key?: number }
+  | { v: 'ranking' }
+  | { v: 'notices' }
   | { v: 'board' }
 
 export default function App() {
@@ -63,49 +65,18 @@ export default function App() {
   const [playRun, setPlayRun] = useState(0)
   const [view, setView] = useState<View>({ v: 'home' })
   const { signedIn, userId } = useCloud()
-  const [unreadState, setUnreadState] = useState<{ account: string; counts: Record<string, number> }>()
-  const unreadByPeer = signedIn && unreadState?.account === userId ? unreadState?.counts : undefined
-  const unreadTotal = Object.values(unreadByPeer ?? {}).reduce((sum, count) => sum + count, 0)
+  const notices = useNotices()
+  // 공지사항: 앱을 열 때, 다시 화면에 돌아올 때, 계정이 바뀔 때 새로 불러온다
   useEffect(() => {
-    if (!signedIn || !userId || demoMode) return
-    let active = true
-    let request = 0
     const refresh = () => {
-      const revision = ++request
-      callMessageRpc<{ peer_id: string; unread_count: number }[]>('dm_unread').then((rows) => {
-        if (!active || revision !== request) return
-        setUnreadState({ account: userId, counts: Object.fromEntries(rows.map((row) => [row.peer_id, Number(row.unread_count)])) })
-      }).catch(() => { /* 채팅 서버 설정 전이나 일시적인 연결 실패 시 다음 갱신에서 다시 조회한다. */ })
+      if (document.visibilityState === 'visible') void refreshNotices()
     }
     refresh()
-    const stop = watchDirectMessages(userId, undefined, refresh, true)
-    window.addEventListener('focus', refresh)
-    window.addEventListener(MESSAGE_READ_EVENT, refresh)
-    return () => {
-      active = false
-      stop?.()
-      window.removeEventListener('focus', refresh)
-      window.removeEventListener(MESSAGE_READ_EVENT, refresh)
-    }
+    document.addEventListener('visibilitychange', refresh)
+    return () => document.removeEventListener('visibilitychange', refresh)
   }, [signedIn, userId])
   useEffect(() => {
     void retireMessageWorker()
-  }, [])
-  // 메시지 알림을 눌러 열었으면 대화 목록을 연다(앱이 닫혀 있을 땐 주소의 ?dm, 열려 있을 땐 서비스 워커 메시지)
-  const [pushOpen, setPushOpen] = useState(openedFromPush)
-  useEffect(() => {
-    if (!pushOpen || !signedIn || demoMode) return
-    clearPushParam()
-    setPushOpen(false)
-    setView({ v: 'ranking', openMessages: true, key: Date.now() })
-  }, [pushOpen, signedIn])
-  useEffect(() => {
-    if (!('serviceWorker' in navigator)) return
-    const onMsg = (e: MessageEvent) => {
-      if ((e.data as { type?: string } | null)?.type === 'open-dm') setPushOpen(true)
-    }
-    navigator.serviceWorker.addEventListener('message', onMsg)
-    return () => navigator.serviceWorker.removeEventListener('message', onMsg)
   }, [])
   const [notice, setNotice] = useState<string | null>(null)
   // 새 기능 공지(사무실 꾸미기 개편): 아래 메뉴 '사무실' 위에 말풍선으로 띄운다. 닫거나 누르면 이 기기에서는 다시 안 보임
@@ -378,14 +349,13 @@ export default function App() {
       {toast}
       {view.v === 'board' ? (
         <InquiryBoard onBack={() => goTab('home')} onLogin={() => goTab('records')} />
+      ) : view.v === 'notices' ? (
+        <Notices onBack={() => goTab('home')} />
       ) : view.v === 'ranking' ? (
         <Ranking
-          key={view.key}
           progress={progress}
           onBack={() => goTab('home')}
           onLogin={() => goTab('records')}
-          openMessages={view.openMessages}
-          unreadByPeer={unreadByPeer}
         />
       ) : tab === 'office' ? (
         <Office progress={progress} setProgress={setProgress} />
@@ -396,8 +366,15 @@ export default function App() {
           section={tab}
           onTab={goTab}
           onGift={() => goTab('office')}
-          unreadMessages={unreadTotal}
-          onMessages={!demoMode ? () => setView({ v: 'ranking', openMessages: true, key: Date.now() }) : undefined}
+          newNotices={notices.unseen}
+          onNotices={
+            notices.enabled
+              ? () => {
+                  setView({ v: 'notices' })
+                  window.scrollTo(0, 0)
+                }
+              : undefined
+          }
           onRanking={() => {
             setView({ v: 'ranking' })
             window.scrollTo(0, 0)

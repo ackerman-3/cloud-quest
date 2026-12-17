@@ -345,3 +345,17 @@ scripts/check-answers.ts  정답 자동 점검
   - 예전처럼 라운지 그림에 합치지 않고, 같은 비율의 투명 그림을 `lounge.webp` 위에 겹친다(Home.tsx `.lobby-xmas`). 켜고 끄는 것은 그대로 `src/data/season.ts`의 `SEASON`.
   - 예전 그림·스크립트: `unused/xmas-20261206/`.
 - 사무실 "추천 가구": 사용자가 아직 없는 상품 중 가격대(180G까지 / 300G까지 / 그 위)마다 하나씩 무작위 3개. 사무실에 들어올 때마다 바뀌고, 어떤 가격대를 다 샀으면 남은 상품으로 채움(`office.ts` `recommendFurniture`, 검사는 test-mates.ts).
+
+## 25. 아이폰 앱(TestFlight) (2026-12-18)
+- Capacitor 8로 `dist`를 감싼다. 설정 `capacitor.config.json`, Xcode 프로젝트 `ios/`(Bundle ID `com.ackerman3.cloudquest`, 아이폰 전용·세로 고정). 사용자 안내는 `TESTFLIGHT-SETUP.md`.
+- 빌드·업로드: `.github/workflows/testflight.yml`(수동 실행만, macos-26). 서명 없이 archive한 뒤 `-exportArchive`에서 App Store Connect API 키로 클라우드 서명·업로드. 키는 GitHub Secrets에만 둔다. **아직 실제로 실행해 보지 않음.**
+- Capacitor 9는 Xcode 27이 필요해 8을 씀.
+- 앱 안인지 구분: `env.ts` `IS_APP`(주소가 `capacitor:`). 백업은 내려받기 대신 공유 창, 자동 새로고침(update.ts)은 동작하지 않음, 웹 푸시는 지원 안 됨.
+
+## 26. 공지사항·사무실 갈색 (2026-12-18) — 23절의 사무실 색, 25절의 웹 푸시 내용보다 우선
+- 1:1 채팅과 메시지 푸시 알림을 없앰(코드·SQL·함수 원본은 `unused/chat-20261218/`). 서버의 채팅 테이블은 그대로 둠. 예전 기기에 남은 `push-worker.js`는 `update.ts` `retireMessageWorker`가 해제함.
+- 공지사항: 홈 라운지 왼쪽 위 종 모양 버튼 → App view `notices` → `components/Notices.tsx`. 안 본 공지 수를 빨간 숫자로 표시(본 공지 id는 이 기기 `cloud-quest-notices-seen-v1`).
+  - 서버: `supabase/notices.sql`(테이블 `notices`, 함수 `notice_list`·`notice_save`·`notice_delete`). 읽기는 로그인 전에도 가능, 쓰기는 `board_is_admin()`이 확인. 같은 파일이 로그인 아이디 `sooo`를 관리자로 등록.
+  - 앱: `src/notices.ts`(불러오기·등록), `src/data/notices.ts`(입력 검사), `cloud.ts` `callNoticeRpc`. 검사는 test-board.ts. 미리보기(데모 서버)에서는 아이디가 `sooo`인 계정이 관리자.
+  - CSS 주의: `.lobby-notice`는 하단 메뉴 위 말풍선(`bn-notice`)이 쓰는 이름이고, 홈 공지 버튼은 `.lobby-news`.
+- 사무실 탭만 갈색: `src/office-warm.css`. Office.tsx가 열려 있는 동안 `html.office-warm`을 붙임. 크기는 그대로 두고 색만 바꿈. 사무실 화면의 색을 고칠 때는 이 파일도 함께 볼 것.

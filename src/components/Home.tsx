@@ -10,6 +10,7 @@ import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
 import { GOLD } from '../data/rewards'
+import noticeArt from '../assets/nav/notice.png'
 import rankArt from '../assets/nav/rank.png'
 import { ItemArt, PixelArt } from './Office'
 import { ProfileAvatar } from './AnimalAvatar'
@@ -19,6 +20,7 @@ import xmasDecor from '../assets/xmas/decor.png'
 import xmasLightsA from '../assets/xmas/lights-a.png'
 import xmasLightsB from '../assets/xmas/lights-b.png'
 import { SEASON } from '../data/season'
+import { IS_APP } from '../env'
 import { memento } from '../data/office'
 
 const PAGE_SIZE = 5
@@ -187,8 +189,8 @@ export function Home({
   onResume,
   onReset,
   onGift,
-  unreadMessages,
-  onMessages,
+  newNotices,
+  onNotices,
   onRanking,
   onBoard,
   section,
@@ -202,8 +204,8 @@ export function Home({
   onResume: () => void
   onReset: () => void
   onGift: () => void
-  unreadMessages: number
-  onMessages?: () => void
+  newNotices: number
+  onNotices?: () => void
   onRanking: () => void
   onBoard: () => void
   section: 'home' | 'projects' | 'records'
@@ -261,8 +263,19 @@ export function Home({
   const doneIds = new Set(progress.completions.map((c) => c.projectId))
   const nextRec = [...PROJECTS].sort((a, b) => a.level - b.level).find((p) => p.level <= unlocked && !doneIds.has(p.id))
 
-  const download = () => {
+  const download = async () => {
     const blob = new Blob([exportJson(progress)], { type: 'application/json' })
+    if (IS_APP) {
+      // 아이폰 앱 안에서는 내려받기가 없어 공유 창으로 저장한다
+      try {
+        await navigator.share({ files: [new File([blob], `cloud-quest-backup-${today()}.json`, { type: 'application/json' })] })
+        setProgress({ ...progress, lastBackup: Date.now() })
+        setMsg('백업 파일을 내보냈어요.')
+      } catch (e) {
+        if ((e as Error).name !== 'AbortError') setMsg('파일로 내보내지 못했어요. "백업 내용 복사"를 이용해 주세요.')
+      }
+      return
+    }
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
     a.download = `cloud-quest-backup-${today()}.json`
@@ -362,18 +375,11 @@ export function Home({
                 <em style={{ width: `${Math.min(100, (tCount / goal) * 100)}%` }} />
               </i>
             </div>
-            {onMessages && (
-              <button
-                type="button"
-                className="lobby-messages"
-                onClick={onMessages}
-                aria-label={unreadMessages > 0 ? `대화 목록, 읽지 않은 메시지 ${unreadMessages}개` : '대화 목록'}
-              >
-                <span className="lobby-message-envelope" aria-hidden="true" />
-                <span className="lobby-message-mailbox" aria-hidden="true" />
-                {unreadMessages > 0 && (
-                  <span className="lobby-message-bubble" aria-hidden="true">새 메시지 <b>{unreadMessages > 99 ? '99+' : `${unreadMessages}개`}</b></span>
-                )}
+            {onNotices && (
+              <button type="button" className="lobby-news" onClick={onNotices} aria-label={newNotices > 0 ? `공지사항, 새 공지 ${newNotices}개` : '공지사항'}>
+                <img src={noticeArt} alt="" draggable={false} />
+                <b>공지사항</b>
+                {newNotices > 0 && <em aria-hidden="true">{newNotices > 9 ? '9+' : newNotices}</em>}
               </button>
             )}
           </div>

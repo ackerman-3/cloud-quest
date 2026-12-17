@@ -1,0 +1,66 @@
+# 아이폰 앱을 만들어 TestFlight에 올린다. Actions 탭에서 "Run workflow"를 누를 때만 실행된다.
+# 준비물(GitHub Secrets)과 순서는 TESTFLIGHT-SETUP.md
+name: TestFlight
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '앱 버전(예: 1.0, 1.1)'
+        default: '1.0'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: testflight
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APP_VERSION: ${{ inputs.version }}
+    steps:
+      - name: 준비물 확인
+        run: |
+          for k in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY_P8 APPLE_TEAM_ID; do
+            if [ -z "${!k}" ]; then echo "::error::GitHub Secrets에 $k 가 없어요. TESTFLIGHT-SETUP.md를 봐 주세요."; exit 1; fi
+          done
+          [[ "$APP_VERSION" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]] || { echo "::error::버전은 1.0 처럼 숫자와 점으로만 적어 주세요."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsx scripts/check-answers.ts
+      - run: npm run build
+      - run: npx cap sync ios
+      - name: 앱 만들기
+        # 서명은 다음 단계에서 Apple 서버의 배포 인증서로 한다
+        run: |
+          xcodebuild archive \
+            -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/App.xcarchive" \
+            MARKETING_VERSION="$APP_VERSION" CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d.%H%M)" \
+            CODE_SIGNING_ALLOWED=NO
+      - name: 서명하고 TestFlight에 올리기
+        run: |
+          KEY="$RUNNER_TEMP/asc.p8"
+          (umask 077; printf '%s\n' "$ASC_KEY_P8" > "$KEY")
+          cp ios/ExportOptions.plist "$RUNNER_TEMP/export.plist"
+          /usr/libexec/PlistBuddy -c "Add :teamID string $APPLE_TEAM_ID" "$RUNNER_TEMP/export.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/App.xcarchive" -exportPath "$RUNNER_TEMP/export" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -allowProvisioningUpdates \
+            -authenticationKeyPath "$KEY" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID"
+      - name: 키 파일 지우기
+        if: always()
+        run: rm -f "$RUNNER_TEMP/asc.p8"

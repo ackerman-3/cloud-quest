@@ -1,4 +1,5 @@
 // 미리보기 전용 가짜 서버 — 실제 Supabase 없이 가입·로그인·동기화 화면을 체험하기 위한 것.
+import type { Notice } from './data/notices'
 // VITE_DEMO_SERVER=1 로 빌드할 때만 켜진다. 데이터는 이 브라우저의 localStorage에만 저장된다.
 export const DEMO_URL = 'https://demo.supabase.invalid'
 export const DEMO_INVITE = 'demo'
@@ -13,6 +14,8 @@ interface DemoProfile {
 interface DemoState {
   profiles: Record<string, DemoProfile>
   pw: Record<string, string>
+  /** 공지사항 */
+  notices?: Notice[]
   progress: Record<string, { data: unknown; rev: number; stats?: Record<string, number | null> }>
 }
 const KEY = 'cloud-quest-demo-server-v3'
@@ -102,6 +105,21 @@ async function handle(url: URL, init: RequestInit, headers: Headers): Promise<Re
     return json(200, session(s, uid).user)
   }
   if (path === '/rest/v1/rpc/member_count') return json(200, Object.keys(s.profiles).length)
+  // 공지사항: 미리보기에서는 아이디가 sooo인 계정이 관리자
+  const admin = !!uid && s.profiles[uid]?.username === 'sooo'
+  const notices = s.notices ?? [
+    { id: 'demo-n1', title: '공지사항이 새로 생겼어요', body: '이제 새 소식을 여기에서 알려 드려요.\n\n이 글은 미리보기용 예시예요.', pinned: true, created_at: '2026-12-18T00:00:00Z', updated_at: null },
+  ]
+  const newest = (a: Notice, b: Notice) => Number(b.pinned) - Number(a.pinned) || b.created_at.localeCompare(a.created_at)
+  if (path === '/rest/v1/rpc/notice_list') return json(200, { is_admin: admin, notices: [...notices].sort(newest) })
+  if (path === '/rest/v1/rpc/notice_save' || path === '/rest/v1/rpc/notice_delete') {
+    if (!admin) return json(403, { code: '42501', message: 'admin only' })
+    if (path.endsWith('delete')) s.notices = notices.filter((n) => n.id !== body.p_id)
+    else if (body.p_id) s.notices = notices.map((n) => (n.id === body.p_id ? { ...n, title: body.p_title, body: body.p_body, pinned: body.p_pinned, updated_at: new Date().toISOString() } : n))
+    else s.notices = [...notices, { id: String(body.p_request_id), title: body.p_title, body: body.p_body, pinned: body.p_pinned, created_at: new Date().toISOString(), updated_at: null }]
+    save(s)
+    return json(200, path.endsWith('delete') ? null : (body.p_id ?? body.p_request_id))
+  }
   if (!uid) return json(401, { message: 'not signed in' })
   if (path === '/rest/v1/rpc/get_ranking') {
     return json(

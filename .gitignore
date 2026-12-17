@@ -8,3 +8,8 @@ unused/
 
 # 쓰지 않는 원본 폰트 파일
 fonts-src/
+
+# Apple 업로드 키(절대 올리지 않기)
+*.p8
+*.p12
+*.mobileprovision

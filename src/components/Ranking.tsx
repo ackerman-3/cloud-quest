@@ -6,7 +6,6 @@ import { ownedTitles, type Progress } from '../store'
 import { ProfileAvatar } from './AnimalAvatar'
 import { ProfileEditor } from './ProfileEditor'
 import { PixelArt } from './Office'
-import { DirectMessages } from './DirectMessages'
 
 type Ranked = RankRow & { rank: number | null; tie: boolean }
 
@@ -49,12 +48,10 @@ function Crown({ place }: { place: number }) {
   )
 }
 
-export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer }: {
+export function Ranking({ progress, onBack, onLogin }: {
   progress: Progress
   onBack: () => void
   onLogin: () => void
-  openMessages?: boolean
-  unreadByPeer?: Record<string, number>
 }) {
   const cloud = useCloud()
   const [cat, setCat] = useState<CategoryId>('projects')
@@ -62,11 +59,6 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
   const [err, setErr] = useState<string | null>(null)
   const [sel, setSel] = useState<string | null>(null)
   const [editing, setEditing] = useState(false)
-  const account = cloud.userId
-  const canMessage = cloud.signedIn && !!account && !demoMode
-  const [mailbox, setMailbox] = useState<{ account: string; peer?: string } | null>(
-    () => canMessage && openMessages ? { account } : null,
-  )
 
   const load = useCallback(() => {
     setErr(null)
@@ -96,7 +88,7 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
           <path d="M15 5 L8 12 L15 19" />
         </svg>
       </button>
-      <b>{openMessages && !cloud.signedIn ? '1:1 대화' : '랭킹'}</b>
+      <b>랭킹</b>
     </header>
   )
 
@@ -110,17 +102,8 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
               <ProfileAvatar key={a} name={a} className="rk-empty-pet" />
             ))}
           </div>
-          {openMessages ? (
-            <>
-              <h2>로그인하면 1:1 대화를 할 수 있어요</h2>
-              <p>랭킹에서 다른 참여자의 프로필을 눌러 대화를 시작해요.</p>
-            </>
-          ) : (
-            <>
-              <h2>로그인하면 랭킹에 참여할 수 있어요</h2>
-              <p>초대 코드로 가입한 참여자끼리 세 분야의 순위를 비교해요.</p>
-            </>
-          )}
+          <h2>로그인하면 랭킹에 참여할 수 있어요</h2>
+          <p>초대 코드로 가입한 참여자끼리 세 분야의 순위를 비교해요.</p>
           {cloud.enabled && (
             <button className="play-btn" onClick={onLogin}>
               로그인하러 가기
@@ -304,18 +287,9 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
                   프로필 설정
                 </button>
               )}
-              {!shown.is_me && canMessage && (
-                <button className="play-btn" onClick={() => {
-                  setSel(null)
-                  setMailbox({ account, peer: shown.user_id })
-                }}>1:1 대화하기</button>
-              )}
             </div>
           </div>
         </div>
-      )}
-      {canMessage && mailbox?.account === account && (
-        <DirectMessages key={account} account={account} users={rows ?? []} initialPeer={mailbox.peer} unreadByPeer={unreadByPeer} onClose={() => setMailbox(null)} />
       )}
 
       {editing && shown?.is_me && (

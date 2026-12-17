@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import '../office-warm.css'
 import roomBg from '../assets/office/room.png'
 import { ART, ART_PAL } from '../data/officeArt'
 import { DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, furniture, memento, recommendFurniture, rollDice, type Furniture } from '../data/office'
@@ -191,6 +192,11 @@ export function Office({
   progress: Progress
   setProgress: (p: Progress) => void
 }) {
+  // 사무실을 보는 동안만 따뜻한 원목 색(office-warm.css)
+  useLayoutEffect(() => {
+    document.documentElement.classList.add('office-warm')
+    return () => document.documentElement.classList.remove('office-warm')
+  }, [])
   const [sel, setSel] = useState<SeatId | null>(null)
   const [mode, setMode] = useState<'main' | 'gift'>('main')
   const [bubble, setBubble] = useState<Bubble>(null)

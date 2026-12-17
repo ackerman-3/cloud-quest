@@ -3,3 +3,6 @@
 // 테스트 모드에서는 모든 저장 키 앞에 'test:'를 붙여 실제 앱 기록과 섞이지 않게 한다.
 export const IS_TEST = typeof location !== 'undefined' && /-test\//.test(location.pathname)
 export const KEY_PREFIX = IS_TEST ? 'test:' : ''
+
+/** App Store·TestFlight용 아이폰 앱(Capacitor) 안에서 열렸는지. 웹사이트와 저장 공간이 따로다 */
+export const IS_APP = typeof location !== 'undefined' && location.protocol === 'capacitor:'

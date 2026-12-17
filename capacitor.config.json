@@ -1,0 +1,8 @@
+{
+  "appId": "com.ackerman3.cloudquest",
+  "appName": "클라우드퀘스트",
+  "webDir": "dist",
+  "backgroundColor": "#1c2c57",
+  "ios": { "contentInset": "never", "backgroundColor": "#1c2c57" },
+  "plugins": { "SystemBars": { "style": "DARK" } }
+}

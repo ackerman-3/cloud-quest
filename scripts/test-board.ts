@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
+import { unseenCount, validateNotice } from '../src/data/notices'
 import { BOARD_CATEGORIES, NOTE_COLORS, boardLength, validateComment, validatePost, type PostDraft } from '../src/data/board'
 
 const valid: PostDraft = { title: '새 기능 문의', body: '보고 싶은 기능이 있어요.\n두 번째 줄', category: 'idea', color: 'mint', is_secret: true }
@@ -51,3 +52,19 @@ assert.ok(component.includes('request !== detailRequest.current') || component.i
 const home = readFileSync(new URL('../src/components/Home.tsx',import.meta.url),'utf8')
 assert.ok(home.indexOf('className="lobby-inquiry"')>home.indexOf('className="lobby-rank"'))
 console.log('OK 홈 진입점·텍스트 렌더링·계정별 상태 분리·비밀글 로컬 저장 없음')
+
+// ── 공지사항 ──
+const okNotice = { id: null, title: ' 점검 안내 ', body: '첫 줄\r\n둘째 줄 ', pinned: true }
+assert.deepEqual(validateNotice(okNotice), { id: null, title: '점검 안내', body: '첫 줄\n둘째 줄', pinned: true })
+for (const title of ['', '  ', '가'.repeat(81), '두\n줄']) assert.throws(() => validateNotice({ ...okNotice, title }))
+for (const body of ['', ' \n ', '가'.repeat(3001), '\u0000']) assert.throws(() => validateNotice({ ...okNotice, body }))
+const row = (id: string) => ({ id, title: 't', body: 'b', pinned: false, created_at: '', updated_at: null })
+assert.equal(unseenCount([row('a'), row('b')], ['b', 'zz']), 1)
+const noticeSql = readFileSync(new URL('../supabase/notices.sql', import.meta.url), 'utf8')
+assert.equal((noticeSql.match(/security definer set search_path = ''/g) ?? []).length, 3)
+assert.equal((noticeSql.match(/if not public\.board_is_admin\(\) then raise exception/g) ?? []).length, 2, '등록·수정·삭제는 관리자만')
+assert.ok(noticeSql.includes('alter table public.notices enable row level security;'))
+assert.ok(noticeSql.includes('revoke all on public.notices from public, anon, authenticated;'))
+assert.ok(!/grant\s+(select|insert|update|delete|all)\s+on/i.test(noticeSql))
+assert.ok(!/grant execute on function public\.notice_(save|delete)[^;]*anon/.test(noticeSql))
+console.log('OK 공지사항 입력 검사·안 읽은 수·관리자만 쓰기(SQL 구성 검사, DB 실행 검사는 아님)')

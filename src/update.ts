@@ -14,9 +14,9 @@ export async function retireMessageWorker() {
     const scope = new URL('./', document.baseURI)
     const registration = await navigator.serviceWorker.getRegistration(scope.href)
     if (!registration || registration.scope !== scope.href) return
-    const workerUrl = new URL('message-push-worker.js', scope).href
+    const workerUrls = ['message-push-worker.js', 'push-worker.js'].map((f) => new URL(f, scope).href)
     const workers = [registration.active, registration.waiting, registration.installing].filter((worker) => worker !== null)
-    if (!workers.length || !workers.every((worker) => worker.scriptURL === workerUrl)) return
+    if (!workers.length || !workers.every((worker) => workerUrls.includes(worker.scriptURL))) return
     try {
       const subscription = await registration.pushManager?.getSubscription()
       await subscription?.unsubscribe()
