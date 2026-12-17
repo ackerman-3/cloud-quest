@@ -27,9 +27,13 @@ interface SpriteProps {
   className?: string
   flip?: boolean
   still?: boolean
+  /** 보이는 범위(얼굴만 보기 등). 없으면 전신 */
+  view?: string
 }
+/** 얼굴만 네모나게 보이는 범위 */
+export const FACE_VIEW = '5 2 50 50'
 
-export function Sprite({ cfg, talking, className, flip, still }: SpriteProps) {
+export function Sprite({ cfg, talking, className, flip, still, view }: SpriteProps) {
   const [blink, setBlink] = useState(false)
   const [mouthClosed, setMouthClosed] = useState(false)
 
@@ -54,7 +58,7 @@ export function Sprite({ cfg, talking, className, flip, still }: SpriteProps) {
   return (
     <svg
       className={className}
-      viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
+      viewBox={view ?? `0 0 ${WIDTH} ${HEIGHT}`}
       preserveAspectRatio="xMidYMax meet"
       shapeRendering="crispEdges"
       style={flip ? { transform: 'scaleX(-1)' } : undefined}

@@ -9,10 +9,9 @@ import { LEVELS, PROJECTS } from '../data/projects'
 import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
-import { STUDY_URL } from '../data/links'
 import { GOLD } from '../data/rewards'
 import { ItemArt, PixelArt } from './Office'
-import { AnimalAvatar } from './AnimalAvatar'
+import { ProfileAvatar } from './AnimalAvatar'
 import { ProfileEditor } from './ProfileEditor'
 import loungeBase from '../assets/lounge.webp'
 import loungeXmas from '../assets/lounge-xmas.webp'
@@ -320,7 +319,7 @@ export function Home({
         <>
       <header className="hud">
         <button className="hud-me" onClick={() => (cloud.signedIn ? setEditProfile(true) : onTab('records'))} aria-label={cloud.signedIn ? '프로필 설정' : '로그인하러 가기'}>
-          <span className={`hud-avatar ${cloud.signedIn ? 'pet' : ''}`}>{cloud.signedIn ? <AnimalAvatar name={cloud.avatar} seed={cloud.userId} /> : <PixelArt name="i_laptop" />}</span>
+          <span className={`hud-avatar ${cloud.signedIn ? 'pet' : ''}`}>{cloud.signedIn ? <ProfileAvatar name={cloud.avatar} seed={cloud.userId} /> : <PixelArt name="i_laptop" />}</span>
           <span className="hud-who">
             <b>
               {IS_TEST && <em className="test-badge">테스트</em>}
@@ -371,11 +370,6 @@ export function Home({
               </button>
             )}
           </div>
-          {STUDY_URL && (
-            <a className="lobby-study" href={STUDY_URL} target="_blank" rel="noopener noreferrer">
-              공부하러 가기 ↗
-            </a>
-          )}
           <button className="lobby-rank" onClick={onRanking}>
             <PixelArt name="m_gold" className="lobby-rank-art" />
             <span>

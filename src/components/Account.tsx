@@ -3,7 +3,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { titleName } from '../data/ranking'
 import { randomNickname } from '../data/nicknames'
 import { ownedTitles, type Progress } from '../store'
-import { AnimalAvatar } from './AnimalAvatar'
+import { ProfileAvatar } from './AnimalAvatar'
 import { NicknameInput, ProfileEditor } from './ProfileEditor'
 import { demoMode, changePassword, signIn, signOut, signUp, syncNow, useCloud, USERNAME_RE } from '../cloud'
 
@@ -56,7 +56,7 @@ export function AccountCard({ onMessage, progress }: { onMessage: (m: string) =>
         <>
           <button className="account-me" onClick={() => setEditing(true)} aria-label="프로필 설정">
             <span className="account-avatar pet" aria-hidden>
-              <AnimalAvatar name={c.avatar} seed={c.userId} />
+              <ProfileAvatar name={c.avatar} seed={c.userId} />
             </span>
             <span className="account-me-text">
               <b className="account-nick">{c.nickname ?? c.username}</b>

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { ALTS, castProject, lineKey, seatOf, type SeatId } from '../src/data/cast'
 import { CHARS } from '../src/data/characters'
 import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIRS, mateFrom, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
+import { decodeFace, encodeFace } from '../src/data/face'
 import { FURNITURE, MEMENTOS } from '../src/data/office'
 import { ART } from '../src/data/officeArt'
 import { EXTRA_LIKES, PRESENT_TASTES } from '../src/data/presents'
@@ -253,3 +254,21 @@ assert.ok(!earnedMementos({ ...emptyProgress(), seenEpisodes: ['lead-1'] }).size
 assert.equal(logTalk(logTalk(p, 'lead').next, 'lead').gained, 0)
 assert.ok(FURNITURE.length > 0)
 console.log('OK 공동 기념품 4개')
+
+// ── 프로필 캐릭터 얼굴: 저장 글자 ↔ 외형 ──
+{
+  const samples = [...PERSONAS.map((x) => mateFrom(x.id).look), ...HAIRS.map((h) => ({ ...randomLook('f'), hairStyle: h.id })), ...Array.from({ length: 300 }, (_, i) => randomLook(i % 2 ? 'm' : 'f'))]
+  for (const l of samples) {
+    const code = encodeFace(l)
+    assert.match(code, /^[a-z0-9_]{1,24}$/, '서버가 받는 프로필 글자')
+    const back = decodeFace(code)!
+    assert.ok(back, '다시 읽을 수 있음')
+    assert.equal(encodeFace(back), code, '다시 저장해도 같은 얼굴')
+    assert.deepEqual([back.hairStyle, eyeOf(back), outfitOf(back), !!back.sideSmile, !!back.glasses], [l.hairStyle, eyeOf(l), outfitOf(l), !!l.sideSmile, !!l.glasses])
+  }
+  for (const bad of ['a_cat', 'i_laptop', '', null, undefined, 'f1_', 'f1_' + 'z'.repeat(21)]) assert.equal(decodeFace(bad), null, '동물·잘못된 값은 얼굴이 아님')
+  // 이미 저장된 얼굴이 바뀌지 않았는지(목록 순서를 바꾸면 여기서 걸린다)
+  const golden = decodeFace('f1_10l0358008v95w6h79ogu')!
+  assert.deepEqual([golden.hairStyle, golden.hair, golden.browStyle, golden.vneck, golden.sideSmile], ['comma', '#5b3a28', 'arch', '#a9c6ac', true])
+  console.log('OK 프로필 캐릭터 얼굴 저장·읽기')
+}

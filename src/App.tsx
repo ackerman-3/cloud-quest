@@ -2,7 +2,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { Home } from './components/Home'
 import { Play } from './components/Play'
 import { Sprite } from './components/Sprite'
-import { Office, PixelArt } from './components/Office'
+import { Office } from './components/Office'
+// 하단 메뉴 아이콘: scripts/nav-icons.ts가 만든 그림
+import navHome from './assets/nav/home.png'
+import navOffice from './assets/nav/office.png'
+import navProjects from './assets/nav/projects.png'
+import navRecords from './assets/nav/records.png'
+import navStudy from './assets/nav/study.png'
 import { CharsContext } from './components/chars'
 import { Study } from './components/Study'
 import { Ranking } from './components/Ranking'
@@ -13,7 +19,6 @@ import { PROJECTS, LEVELS } from './data/projects'
 import { titleName } from './data/ranking'
 import { CHARS } from './data/characters'
 import { charsOf } from './data/mates'
-import { STUDY_URL } from './data/links'
 import { KEY_PREFIX } from './env'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
 import { clearPushParam, openedFromPush } from './messagePush'
@@ -362,17 +367,13 @@ export default function App() {
               </button>
             )}
           </div>
-          {STUDY_URL && (
-            <a className="study-link" href={STUDY_URL} target="_blank" rel="noopener noreferrer">
-              📚 공부하러 가기
-            </a>
-          )}
         </div>
       </div>
     )
   }
 
   return (
+    <CharsContext value={mateChars}>
     <div className="with-nav">
       {toast}
       {view.v === 'board' ? (
@@ -440,19 +441,22 @@ export default function App() {
         )}
         {(
           [
-            ['projects', '📋', '프로젝트'],
-            ['study', '📘', '학습'],
-            ['home', '🏠', '홈'],
-            ['office', 'desk', '사무실'],
-            ['records', '📅', '기록'],
+            ['projects', navProjects, '프로젝트'],
+            ['study', navStudy, '학습'],
+            ['home', navHome, '홈'],
+            ['office', navOffice, '사무실'],
+            ['records', navRecords, '기록'],
           ] as const
         ).map(([id, icon, label]) => (
           <button key={id} className={`${tab === id ? 'on' : ''} ${id === 'home' ? 'bn-center' : ''}`} onClick={() => goTab(id)} aria-current={tab === id ? 'page' : undefined}>
-            <span className="bn-icon">{icon === 'desk' ? <PixelArt name="icon_desk" className="bn-pix" /> : icon}</span>
+            <span className="bn-icon">
+              <img src={icon} alt="" draggable={false} />
+            </span>
             <span>{label}</span>
           </button>
         ))}
       </nav>
     </div>
+    </CharsContext>
   )
 }

@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { demoMode, fetchRanking, useCloud, type RankRow } from '../cloud'
 import { CATEGORIES, PERIOD_LABEL, QUESTIONS, titleName, type CategoryId } from '../data/ranking'
 import { ownedTitles, type Progress } from '../store'
-import { AnimalAvatar } from './AnimalAvatar'
+import { ProfileAvatar } from './AnimalAvatar'
 import { ProfileEditor } from './ProfileEditor'
 import { PixelArt } from './Office'
 import { DirectMessages } from './DirectMessages'
@@ -107,7 +107,7 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
         <section className="rk-empty">
           <div className="rk-empty-pets">
             {['a_cat', 'a_rabbit', 'a_bear'].map((a) => (
-              <AnimalAvatar key={a} name={a} className="rk-empty-pet" />
+              <ProfileAvatar key={a} name={a} className="rk-empty-pet" />
             ))}
           </div>
           {openMessages ? (
@@ -199,7 +199,7 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
                         <span>{r.status_msg}</span>
                       </span>
                     )}
-                    <AnimalAvatar name={r.avatar} seed={r.user_id} className="rk-seat-pet" />
+                    <ProfileAvatar name={r.avatar} seed={r.user_id} className="rk-seat-pet" />
                   </span>
                   <span className="rk-seat-name">{r.nickname}</span>
                   <b className="rk-seat-score">{scoreOf(r)}</b>
@@ -233,7 +233,7 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
                   {r.rank ?? '-'}
                   {r.tie && <small>공동</small>}
                 </span>
-                <AnimalAvatar name={r.avatar} seed={r.user_id} className="rk-pet" />
+                <ProfileAvatar name={r.avatar} seed={r.user_id} className="rk-pet" />
                 <span className="rk-who">
                   <span className="rk-line1">
                     <b>{r.nickname}</b>
@@ -255,7 +255,7 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
             {meRow.rank ?? '-'}
             {meRow.tie && <small>공동</small>}
           </span>
-          <AnimalAvatar name={meRow.avatar} seed={meRow.user_id} className="rk-pet" />
+          <ProfileAvatar name={meRow.avatar} seed={meRow.user_id} className="rk-pet" />
           <span className="rk-who">
             <b>나</b>
             <small>{meRow.nickname}</small>
@@ -275,7 +275,7 @@ export function Ranking({ progress, onBack, onLogin, openMessages, unreadByPeer 
             </header>
             <div className="sheet-body rk-profile">
               <div className="rk-p-top">
-                <AnimalAvatar name={shown.avatar} seed={shown.user_id} className="rk-p-pet" />
+                <ProfileAvatar name={shown.avatar} seed={shown.user_id} className="rk-p-pet" />
                 <b className="rk-p-name">
                   {shown.nickname}
                   {shown.is_me && <em className="rk-me">나</em>}

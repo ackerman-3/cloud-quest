@@ -1,10 +1,12 @@
-// 프로필 설정: 동물 프로필 사진 · 닉네임(랜덤) · 대표 칭호 · 상태메시지. 랭킹·홈 상단·기록 탭 계정 카드에서 연다
+// 프로필 설정: 프로필 사진(동물 또는 직접 만든 캐릭터 얼굴) · 닉네임(랜덤) · 대표 칭호 · 상태메시지. 랭킹·홈 상단·기록 탭 계정 카드에서 연다
 import { useEffect, useState } from 'react'
 import { updateProfile } from '../cloud'
 import { ANIMALS } from '../data/animalArt'
+import { decodeFace } from '../data/face'
 import { randomNickname } from '../data/nicknames'
 import { AVATARS, TITLES } from '../data/ranking'
-import { AnimalAvatar, animalFor } from './AnimalAvatar'
+import { ProfileAvatar, animalFor } from './AnimalAvatar'
+import { FaceMaker } from './FaceMaker'
 
 export interface ProfileValues {
   nickname: string
@@ -26,7 +28,11 @@ export function ProfileEditor({
   onClose: () => void
   onSaved: () => void
 }) {
-  const [avatar, setAvatar] = useState(animalFor(initial.avatar, seed))
+  const savedFace = decodeFace(initial.avatar) ? initial.avatar! : null
+  const [avatar, setAvatar] = useState(savedFace ?? animalFor(initial.avatar, seed))
+  /** 만들어 둔 캐릭터 얼굴. 동물로 바꿔 골라도 창을 닫기 전까지 남겨 둔다 */
+  const [face, setFace] = useState(savedFace)
+  const [making, setMaking] = useState(false)
   const [nickname, setNickname] = useState(initial.nickname)
   const [title, setTitle] = useState(initial.title && owned.has(initial.title) ? initial.title : '')
   const [status, setStatus] = useState(initial.status ?? '')
@@ -55,6 +61,21 @@ export function ProfileEditor({
     }
   }
 
+  if (making)
+    return (
+      <div className="sheet-back">
+        <FaceMaker
+          initial={decodeFace(face)}
+          onBack={() => setMaking(false)}
+          onPick={(code) => {
+            setFace(code)
+            setAvatar(code)
+            setMaking(false)
+          }}
+        />
+      </div>
+    )
+
   return (
     <div className="sheet-back" onClick={onClose}>
       <div className="sheet rk-edit" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="프로필 설정">
@@ -66,17 +87,32 @@ export function ProfileEditor({
         </header>
         <div className="sheet-body auth-form">
           <div className="rk-edit-preview">
-            <AnimalAvatar name={avatar} className="rk-p-pet" />
-            <small>{ANIMALS[avatar]?.label}</small>
+            <ProfileAvatar name={avatar} className="rk-p-pet" />
+            {avatar === face ? (
+              <button type="button" className="pf-again" onClick={() => setMaking(true)}>
+                ✏️ 얼굴 고치기
+              </button>
+            ) : (
+              <small>{ANIMALS[avatar]?.label}</small>
+            )}
           </div>
           <div>
             <b className="rk-label">프로필 사진</b>
             <div className="rk-avatars">
               {AVATARS.map((a) => (
                 <button key={a} className={avatar === a ? 'on' : ''} onClick={() => setAvatar(a)} aria-label={ANIMALS[a].label} aria-pressed={avatar === a}>
-                  <AnimalAvatar name={a} />
+                  <ProfileAvatar name={a} />
                 </button>
               ))}
+              {face && (
+                <button className={avatar === face ? 'on' : ''} onClick={() => setAvatar(face)} aria-label="내가 만든 캐릭터" aria-pressed={avatar === face}>
+                  <ProfileAvatar name={face} />
+                </button>
+              )}
+              <button className="pf-add" onClick={() => setMaking(true)} aria-label={face ? '캐릭터 얼굴 고치기' : '캐릭터 얼굴 만들기'}>
+                <i aria-hidden>{face ? '✎' : '+'}</i>
+                <small>캐릭터</small>
+              </button>
             </div>
           </div>
           <label>

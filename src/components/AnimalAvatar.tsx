@@ -1,6 +1,8 @@
-// 프로필 사진: 동물 픽셀 아바타(scripts/animal-art.py → data/animalArt.ts)
+// 프로필 사진: 동물 픽셀 아바타(scripts/animal-art.py → data/animalArt.ts) 또는 직접 만든 캐릭터 얼굴(data/face.ts)
 import { useMemo } from 'react'
 import { ANIMALS, ANIMAL_IDS } from '../data/animalArt'
+import { decodeFace } from '../data/face'
+import { FACE_VIEW, Sprite } from './Sprite'
 
 /** 동물 아바타 id. 예전 값이거나 비어 있으면 seed(사용자 id 등)로 정해진 동물을 쓴다 */
 export function animalFor(name?: string | null, seed = '') {
@@ -10,7 +12,19 @@ export function animalFor(name?: string | null, seed = '') {
   return ANIMAL_IDS[h % ANIMAL_IDS.length]
 }
 
-export function AnimalAvatar({ name, seed, className }: { name?: string | null; seed?: string; className?: string }) {
+interface AvatarProps {
+  name?: string | null
+  seed?: string
+  className?: string
+}
+
+/** 프로필 사진. 캐릭터 얼굴이면 얼굴을, 아니면 동물을 보여 준다 */
+export function ProfileAvatar({ name, seed, className = '' }: AvatarProps) {
+  const face = useMemo(() => decodeFace(name), [name])
+  return face ? <Sprite cfg={face} still view={FACE_VIEW} className={`pf-face ${className}`} /> : <AnimalAvatar name={name} seed={seed} className={className} />
+}
+
+function AnimalAvatar({ name, seed, className }: AvatarProps) {
   const id = animalFor(name, seed)
   const art = ANIMALS[id]
   const rects = useMemo(() => {
