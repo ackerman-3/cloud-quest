@@ -2,14 +2,14 @@
 import assert from 'node:assert/strict'
 import { ALTS, castProject, lineKey, seatOf, type SeatId } from '../src/data/cast'
 import { CHARS } from '../src/data/characters'
-import { charsOf, cleanLook, defaultMate, HAIRS, mateFrom, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
+import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIRS, mateFrom, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
 import { FURNITURE, MEMENTOS } from '../src/data/office'
 import { ART } from '../src/data/officeArt'
 import { EXTRA_LIKES, PRESENT_TASTES } from '../src/data/presents'
 import { PROJECTS } from '../src/data/projects'
 import { FRIENDS, friend, GIFTS, giftPoints, giftReplies, wishOf } from '../src/data/rewards'
 import { mergeProgress } from '../src/merge'
-import { drawLook } from '../src/pixel'
+import { drawAvatar, HEIGHT, WIDTH } from '../src/art/avatar'
 import { earnedMementos, emptyProgress, giveGift, importJson, layoutOf, loadProgress, logTalk, matesOf, ownedTitles, PROGRESS_KEY, rankStats, setMates, setPlacement, teamwork, type Progress } from '../src/store'
 
 const storage = new Map<string, string>()
@@ -70,19 +70,90 @@ assert.equal(matesOf(mergeProgress(a, b)).lead.name, '나중')
 assert.equal(matesOf(mergeProgress(b, a)).lead.name, '나중', '나중에 꾸민 쪽이 남음')
 const broken = { ...old, mates: { lead: { name: '  ', gender: 'x', persona: 'coding', look: { hair: 'red', hairStyle: 'none', top: '#12' } }, senior: 3 } } as unknown as Progress
 assert.deepEqual(personas(broken), ['boan', 'server', 'coding'], '망가진 값은 기본으로')
-for (const s of SEAT_IDS) drawLook(matesOf(broken)[s].look)
+for (const s of SEAT_IDS) drawAvatar(matesOf(broken)[s].look)
 console.log('OK 꾸미기 저장·두 기기 합치기·망가진 값')
 
-// ── 외형: 모든 머리 × 옷이 24×38로 그려짐 ──
-assert.equal(new Set(HAIRS.map((h) => h.id)).size, 19)
+// 입이 움직여도 다른 부위는 바뀌지 않는다. 별은 안광과 별도로 저장한다.
+for (const c of Object.values(CHARS)) {
+  const resting = drawAvatar(c).data
+  const talking = drawAvatar(c, false, true).data
+  assert.notDeepEqual(resting, talking, c.name)
+  assert.notDeepEqual(resting, drawAvatar(c, true).data, c.name)
+  for (let i = 0; i < resting.length; i++) {
+    if (resting[i] !== talking[i]) assert.ok(i % WIDTH >= 27 && i % WIDTH < 33 && Math.floor(i / WIDTH) >= 37 && Math.floor(i / WIDTH) <= 41)
+  }
+}
+for (const seat of SEAT_IDS) {
+  const mate = defaultMate(seat)
+  assert.ok(mate.look.starEyes)
+  const plain = { ...mate.look, starEyes: undefined }
+  const stored = setMates(old, { [seat]: { ...mate, look: plain } })
+  const restored = matesOf(loadProgressWith(stored))[seat].look
+  assert.ok(!restored.starEyes)
+  const normal = drawAvatar(restored).data
+  const star = drawAvatar(mate.look).data
+  assert.equal(normal[31 * WIDTH + 23], 0xffffffff)
+  assert.equal(star[31 * WIDTH + 23], 0xffffffff)
+  assert.notEqual(normal[34 * WIDTH + 22], star[34 * WIDTH + 22])
+  assert.deepEqual(drawAvatar(plain, true).data, drawAvatar(mate.look, true).data)
+  assert.deepEqual(cleanLook(JSON.parse(JSON.stringify(mate.look)), plain), mate.look)
+}
+assert.equal(new Set(HAIRS.map((h) => h.id)).size, 33)
+assert.equal(HAIRS.filter(h => h.gender === 'f').length, 17)
+assert.equal(HAIRS.filter(h => h.gender === 'm').length, 15)
+const template = defaultMate('lead').look
+for (const [oldStyle, current] of Object.entries({
+  bob: 'bob-1', perm: 'puff-curls', shag: 'wolf-1', braid: 'half-up',
+  'soft-crop': 'twoblock', parted: 'side', curtain: 'volume-part',
+})) {
+  assert.ok(!HAIRS.some(h => h.id === oldStyle))
+  const restored = cleanLook({ ...template, hairStyle: oldStyle, hair: '#b97752' }, template)
+  assert.deepEqual(restored, { ...template, hairStyle: current, hair: '#b97752' })
+}
+assert.ok(HAIRS.some(h => h.id === 'twin-braids'))
+assert.ok(HAIRS.some(h => h.id === 'petal-bob'))
+assert.equal(withGender(defaultMate('senior'), 'f').look.hairStyle, 'bob-1')
+const uniqueFrames = (looks: typeof template[]) => new Set(looks.map(look => Buffer.from(drawAvatar(look).data.buffer).toString('base64'))).size
+assert.equal(uniqueFrames(HAIRS.map(h => ({ ...template, hairStyle: h.id }))), HAIRS.length)
+assert.equal(uniqueFrames(BROWS.map(b => ({ ...template, browStyle: b.id }))), BROWS.length)
+for (const hairStyle of ['see-through', 'volume-part', 'wolf-1', 'wolf-2'] as const) {
+  assert.equal(uniqueFrames(BROWS.map(b => ({ ...template, hairStyle, browStyle: b.id }))), BROWS.length)
+}
+// 미소는 입꼬리만 바뀌고, 말할 때는 같은 입 모양을 사용한다.
+const neutral = { ...template, smirk: false }
+const smiling = { ...template, smirk: true }
+const calmPixels = drawAvatar(neutral).data
+const smilePixels = drawAvatar(smiling).data
+assert.deepEqual(Array.from(smilePixels.keys()).filter(i => smilePixels[i] !== calmPixels[i]),
+  [37 * WIDTH + 27, 37 * WIDTH + 32, 38 * WIDTH + 27, 38 * WIDTH + 32])
+assert.deepEqual(drawAvatar(neutral, false, true).data, drawAvatar(smiling, false, true).data)
+assert.equal(uniqueFrames(EYE_COLORS.map(eye => ({ ...template, eye }))), EYE_COLORS.length)
+assert.equal(cleanLook({ ...template, browStyle: 'unknown' }, template).browStyle, undefined)
+assert.equal(eyeOf({ ...template, sharp: true, narrow: false }), 'sharp')
+for (const h of HAIRS) {
+  const look = { ...template, hairStyle: h.id, browStyle: 'arch' as const, eye: '#298581', smirk: true, beard: true }
+  const edited = setMates(old, { lead: { ...defaultMate('lead'), look } })
+  assert.deepEqual(matesOf(loadProgressWith(edited)).lead.look, look)
+  assert.notDeepEqual(drawAvatar(look).data, drawAvatar(look, false, true).data)
+  for (const e of EYES) {
+    const styled = cleanLook({ ...look, ...e.set }, template)
+    assert.equal(eyeOf(styled), e.id)
+    const eyes = drawAvatar(styled).data
+    assert.equal(eyes[32 * WIDTH + 23], 0xffffffff)
+    assert.notDeepEqual(eyes, drawAvatar(styled, true).data)
+    assert.notDeepEqual(eyes, drawAvatar({ ...styled, starEyes: false }).data)
+  }
+}
+console.log(`OK 눈매 ${EYES.length}종 · 눈썹 ${BROWS.length}종 · 눈동자 ${EYE_COLORS.length}색 · 미소와 수염 저장`)
 for (const h of HAIRS)
   for (const o of OUTFITS) {
     let l = withOutfit({ ...defaultMate('lead').look, hairStyle: h.id }, o.id)
     assert.equal(outfitOf(l), o.id)
     for (const x of PROPS) l = { ...l, ...x.set }
     for (const skirt of [true, undefined]) {
-      const g = drawLook({ ...l, skirt })
-      assert.ok(g.length === 38 && g.every((r) => r.length === 24))
+      const g = drawAvatar({ ...l, skirt })
+      assert.equal(g.data.length, WIDTH * HEIGHT)
+      assert.ok(g.data.some(Boolean))
     }
   }
 for (let i = 0; i < 300; i++) {
@@ -91,7 +162,7 @@ for (let i = 0; i < 300; i++) {
 }
 const skirted = { ...defaultMate('lead'), look: { ...defaultMate('lead').look, skirt: true } }
 assert.ok(!withGender(skirted, 'm').look.skirt)
-console.log('OK 머리 19종 · 옷 9종 · 소품 · 랜덤')
+console.log(`OK 머리 ${HAIRS.length}종 · 옷 ${OUTFITS.length}종 · 소품 · 랜덤 · 말하기 · 눈 깜빡임 · 별 저장`)
 
 // ── 성격 12가지 × 프로젝트 ──
 assert.equal(PERSONAS.length, FRIENDS.length)

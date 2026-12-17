@@ -3158,6 +3158,8 @@ body::before { content: ''; position: fixed; z-index: 1000; top: 0; left: 0; rig
 .me-head { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 14px; align-items: stretch; }
 .me-stage { border-radius: 16px; background: linear-gradient(160deg, #dfe9ff, #d8f5ec); border: 2px solid #e3e8f2; display: grid; place-items: center; padding: 8px 0; }
 .me-sprite { height: 136px; width: auto; }
+.me-stage.me-closeup { position: relative; overflow: hidden; min-height: 136px; }
+.me-closeup .me-sprite { position: absolute; width: 166px; height: auto; top: 0; left: 50%; transform: translateX(-50%); }
 .me-basic { display: grid; gap: 8px; align-content: center; }
 .me-basic label { display: grid; gap: 3px; }
 .me-basic small { font-size: 11.5px; color: var(--sub); font-weight: 700; }
@@ -3182,15 +3184,17 @@ body::before { content: ''; position: fixed; z-index: 1000; top: 0; left: 0; rig
 .me-hairs button { width: 100%; display: grid; justify-items: center; gap: 3px; padding: 5px 2px; border-radius: 12px; border: 2px solid #e3e8f2; background: #fff; color: inherit; }
 .me-hairs button.on { border-color: #2f6bff; background: #eef3ff; }
 .me-hairs small { font-size: 11px; font-weight: 700; white-space: nowrap; }
-.me-face { position: relative; width: 52px; height: 50px; overflow: hidden; }
-.me-face-spr { position: absolute; left: -4px; top: 1px; width: 60px; height: auto; }
+.me-face { position: relative; width: 60px; height: 56px; overflow: hidden; }
+.me-face-spr { position: absolute; left: 0; top: 1px; width: 60px; height: auto; }
 .me-swatches { display: flex; flex-wrap: wrap; gap: 8px; }
 .me-swatches button { width: 36px; height: 36px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid #d5dbe6; }
 .me-swatches button.on { border-color: #fff; box-shadow: 0 0 0 3px #2f6bff; }
 .me-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.me-chips.me-brows button { display: grid; justify-items: center; align-content: center; gap: 3px; padding: 5px 10px; }
 .me-chips button { min-height: 40px; padding: 0 14px; border-radius: 99px; border: 1.5px solid #d5dbe6; background: #fff; font-size: 13.5px; font-weight: 700; color: #3a4659; }
 .me-chips button.on { border-color: #2f6bff; background: #eef3ff; color: #2459d6; }
 .me-save { position: sticky; bottom: 0; background: #fff; padding: 8px 0; z-index: 3; box-shadow: 0 24px 0 #fff; }
+.o-tabs.me-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .me-tabs button { padding: 0; font-size: 14px; white-space: nowrap; }
 .o-btns.three button { padding: 0 4px; font-size: 13.5px; white-space: nowrap; }
 
@@ -3381,3 +3385,8 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 작은 화면에서 홈 상단이 옆으로 넘치지 않게 */
 .hud-who { flex: 1; max-width: 190px; }
 .hud-xp { min-width: 0; }
+
+/* 도트 그림은 또렷하게(흐리게 확대하지 않음) */
+.pix, .hero-bg, .stage-bg, .o-scene, .o-scene img, .o-world, .o-reco-art, .o-tile-art, .lobby-bg, .lobby-sprite, .mission-client-sprite,
+.hud-avatar svg, .hud-coin, .lobby-rank-art, .rk-seat-pet, .rk-pet, .rk-empty-pet, .rk-p-pet, .rk-p-icon,
+.rk-avatars svg, .account-avatar.pet svg { image-rendering: pixelated; }

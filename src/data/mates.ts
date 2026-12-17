@@ -1,6 +1,6 @@
 // 동료 3명(팀장·선배·동기): 성격은 말투·취향만, 외모·성별·이름은 따로 저장한다.
 // 어떤 성격에 어떤 모습이든 쓸 수 있고, 모습이나 성격을 바꿔도 팀워크는 자리에 남는다.
-import type { Hair, Look } from '../pixel'
+import type { BrowStyle, Hair, Look } from '../pixel'
 import { SEATS, type SeatId } from './cast'
 import { CHARS, type CharCfg } from './characters'
 import { DEFAULT_CAST } from './team'
@@ -42,29 +42,44 @@ export const PERSONAS: { id: string; seat: SeatId; emoji: string; label: string;
 ]
 export const personaOf = (id: string) => PERSONAS.find((x) => x.id === id)
 
-export const HAIRS: { id: Hair; label: string; gender: Gender }[] = [
-  { id: 'bob', label: '단발', gender: 'f' },
+export const HAIRS: { id: Hair; label: string; gender?: Gender }[] = [
+  { id: 'bob-1', label: '단발 1', gender: 'f' },
+  { id: 'bob-2', label: '단발 2', gender: 'f' },
+  { id: 'hippie', label: '히피펌', gender: 'f' },
+  { id: 'puff-curls', label: '폭탄머리', gender: 'f' },
+  { id: 'half-up', label: '반묶음', gender: 'f' },
+  { id: 'twin-buns', label: '방울번', gender: 'f' },
+  { id: 'flower-wave', label: '꽃핀 웨이브', gender: 'f' },
+  { id: 'ribbon-pony', label: '리본 포니테일', gender: 'f' },
+  { id: 'ribbon-tails', label: '리본 양갈래', gender: 'f' },
+  { id: 'petal-bob', label: '꽃잎 단발', gender: 'f' },
+  { id: 'twin-braids', label: '양갈래', gender: 'f' },
   { id: 'long', label: '긴 생머리', gender: 'f' },
+  { id: 'wave', label: '긴 웨이브', gender: 'f' },
   { id: 'pony', label: '포니테일', gender: 'f' },
   { id: 'lowpony', label: '낮은 묶음', gender: 'f' },
-  { id: 'braid', label: '땋은 머리', gender: 'f' },
   { id: 'bun', label: '올림머리', gender: 'f' },
   { id: 'short-f', label: '숏컷', gender: 'f' },
-  { id: 'perm', label: '볼륨 파마', gender: 'f' },
+  { id: 'see-through', label: '시스루 댄디', gender: 'm' },
+  { id: 'volume-part', label: '볼륨 가르마', gender: 'm' },
+  { id: 'wolf-1', label: '울프컷 1', gender: 'm' },
+  { id: 'wolf-2', label: '울프컷 2', gender: 'm' },
+  { id: 'comma', label: '쉼표 가르마', gender: 'm' },
+  { id: 'quiff', label: '올린 앞머리', gender: 'm' },
+  { id: 'top-knot', label: '작은 상투', gender: 'm' },
   { id: 'swept', label: '넘긴 앞머리', gender: 'm' },
   { id: 'side', label: '옆 가르마', gender: 'm' },
   { id: 'center', label: '가운데 가르마', gender: 'm' },
-  { id: 'parted', label: '덮은 옆머리', gender: 'm' },
-  { id: 'curtain', label: '2:8 앞머리', gender: 'm' },
-  { id: 'shag', label: '울프컷', gender: 'm' },
   { id: 'messy', label: '부스스', gender: 'm' },
   { id: 'twoblock', label: '투블럭', gender: 'm' },
   { id: 'curly', label: '곱슬', gender: 'm' },
   { id: 'slick', label: '올백', gender: 'm' },
   { id: 'buzz', label: '짧은 머리', gender: 'm' },
+  { id: 'bald', label: '대머리' },
 ]
 export const SKINS = ['#fbe5d8', '#f7d7bd', '#efc19d', '#d6a07a', '#b07a55']
-export const HAIR_COLORS = ['#17151a', '#392d2c', '#5b3a28', '#8a6248', '#b2563a', '#e3b862', '#9a9ca2', '#f0a3bd', '#3d5a94', '#8a74b8']
+export const HAIR_COLORS = ['#17151a', '#392d2c', '#5b3a28', '#8a6248', '#b2563a', '#e3b862', '#9a9ca2', '#f0a3bd', '#3d5a94', '#8a74b8', '#d8e4f2', '#cab6e8']
+export const EYE_COLORS = ['#302637', '#754638', '#b26b36', '#c59b42', '#538753', '#298581', '#3773b8', '#788ba6', '#8951b2', '#be5782']
 export const CLOTH_COLORS = ['#f7f7f9', '#262a35', '#384c65', '#3b6fd8', '#a9c6ac', '#2f6e5f', '#f5c84c', '#c0603e', '#a63c3c', '#f4c6d0', '#8f7fe0', '#cbb595']
 export const PANTS_COLORS = ['#262a35', '#404b59', '#3a3f4a', '#a9bccf', '#cbb595', '#5b4636', '#f0f0f0', '#6b5a70']
 
@@ -123,11 +138,22 @@ export const withMainColor = (l: Look, c: string): Look => (l.jacket ? { ...l, j
 
 // ── 눈매·소품 ──
 export const EYES: { id: string; label: string; set: Partial<Look> }[] = [
-  { id: 'round', label: '동그란 눈', set: { sharp: undefined, roundFace: undefined, narrow: undefined } },
-  { id: 'sharp', label: '또렷한 눈', set: { sharp: true, roundFace: true, narrow: undefined } },
-  { id: 'narrow', label: '가는 눈', set: { sharp: true, roundFace: true, narrow: true } },
+  { id: 'round', label: '동그란 눈', set: { sharp: undefined, roundFace: undefined, narrow: undefined, lashes: undefined } },
+  { id: 'lash', label: '긴 속눈썹', set: { sharp: undefined, roundFace: undefined, narrow: undefined, lashes: true } },
+  { id: 'sharp', label: '고양이 눈', set: { sharp: true, roundFace: true, narrow: undefined, lashes: undefined } },
+  { id: 'narrow', label: '가는 눈', set: { sharp: true, roundFace: true, narrow: true, lashes: undefined } },
 ]
-export const eyeOf = (l: Look) => (l.narrow ? 'narrow' : l.sharp ? 'sharp' : 'round')
+export const eyeOf = (l: Look) => (l.narrow ? 'narrow' : l.sharp ? 'sharp' : l.lashes ? 'lash' : 'round')
+
+export const BROWS: { id: BrowStyle; label: string }[] = [
+  { id: 'soft', label: '기본' },
+  { id: 'straight', label: '일자' },
+  { id: 'bold', label: '도톰한 일자' },
+  { id: 'arch', label: '아치형' },
+  { id: 'gentle', label: '처진 눈썹' },
+  { id: 'angled', label: '올라간 눈썹' },
+  { id: 'raised', label: '한쪽 올리기' },
+]
 
 export const PROPS: { id: string; label: string; on: (l: Look) => boolean; set: Partial<Look>; off: Partial<Look> }[] = [
   { id: 'soft', label: '얇은 안경', on: (l) => !!l.glasses && !!l.softGlasses, set: { glasses: '#6f777c', softGlasses: true }, off: { glasses: undefined, softGlasses: undefined } },
@@ -149,7 +175,7 @@ export const FACE_PROPS = ['blush', 'smirk', 'lips', 'beard']
 /** 성별 바꾸기: 어울리는 기본 머리로 바꿔 준다. 그 뒤에는 어떤 머리·옷이든 고를 수 있다 */
 export function withGender(m: Mate, gender: Gender): Mate {
   if (m.gender === gender) return m
-  const look: Look = { ...m.look, hairStyle: gender === 'f' ? 'bob' : 'swept' }
+  const look: Look = { ...m.look, hairStyle: gender === 'f' ? 'bob-1' : 'swept' }
   if (gender === 'f') delete look.beard
   else {
     delete look.skirt
@@ -166,7 +192,8 @@ export function randomLook(gender: Gender): Look {
     skin: pick(SKINS.slice(0, 4)),
     hair: pick(HAIR_COLORS),
     hairStyle: pick(HAIRS.filter((h) => h.gender === gender)).id,
-    eye: '#4b3a34',
+    eye: pick(EYE_COLORS),
+    browStyle: pick(BROWS).id,
     top: pick(CLOTH_COLORS),
     bottom: pick(PANTS_COLORS),
     shoes: pick(['#1d1d22', '#ece9e4', '#4a3428']),
@@ -185,8 +212,14 @@ export const NAME_MAX = 6
 export const cleanName = (s: unknown) => (typeof s === 'string' ? [...s.replace(/\s+/g, ' ').trim()].slice(0, NAME_MAX).join('').trim() : '')
 
 const COLOR_REQ = ['skin', 'hair', 'eye', 'top', 'bottom', 'shoes'] as const
+// 이전에 저장한 머리만 비슷한 스타일로 옮기고 색상과 나머지 외형은 유지한다.
+const retiredHair = new Map<string, Hair>([
+  ['bob', 'bob-1'], ['perm', 'puff-curls'],
+  ['shag', 'wolf-1'],
+  ['braid', 'half-up'], ['soft-crop', 'twoblock'], ['parted', 'side'], ['curtain', 'volume-part'],
+])
 const COLOR_OPT = ['jacket', 'tie', 'legs', 'glasses', 'badge', 'lips', 'watch', 'mug', 'vneck', 'belt'] as const
-const FLAGS = ['hoodie', 'skirt', 'beard', 'earring', 'headset', 'blush', 'sharp', 'roundFace', 'small', 'shirt', 'chain', 'print', 'rolled', 'tired', 'brow', 'narrow', 'smirk', 'softGlasses'] as const
+const FLAGS = ['hoodie', 'skirt', 'beard', 'earring', 'headset', 'blush', 'sharp', 'roundFace', 'small', 'shirt', 'chain', 'print', 'rolled', 'tired', 'brow', 'narrow', 'smirk', 'softGlasses', 'starEyes', 'lashes', 'flats'] as const
 const isColor = (v: unknown): v is string => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v)
 /** 저장된 외형에서 그릴 수 있는 값만 남긴다(망가진 값은 base로) */
 export function cleanLook(raw: unknown, base: Look): Look {
@@ -197,7 +230,10 @@ export function cleanLook(raw: unknown, base: Look): Look {
     if (isColor(v)) out[k] = v
   }
   for (const k of FLAGS) if (r[k] === true) out[k] = true
-  const h = HAIRS.find((x) => x.id === r.hairStyle)
+  const brow = BROWS.find((b) => b.id === r.browStyle)
+  if (brow) out.browStyle = brow.id
+  const style = typeof r.hairStyle === 'string' ? retiredHair.get(r.hairStyle) ?? r.hairStyle : undefined
+  const h = HAIRS.find((x) => x.id === style)
   if (h) out.hairStyle = h.id
   return out
 }

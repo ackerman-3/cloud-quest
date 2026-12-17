@@ -1,5 +1,13 @@
 // 코드로 그리는 픽셀 캐릭터 (24 x 38 격자, 큰 머리 비율)
 export type Hair =
+  | 'bob-1' | 'bob-2' | 'hippie' | 'puff-curls'
+  | 'half-up' | 'flower-wave' | 'ribbon-pony'
+  | 'twin-buns' | 'ribbon-tails' | 'petal-bob' | 'twin-braids'
+  | 'see-through' | 'volume-part'
+  | 'wolf-1' | 'wolf-2'
+  | 'comma' | 'soft-crop' | 'quiff' | 'top-knot'
+  | 'bald'
+  | 'wave' // 어깨 아래로 내려오는 긴 웨이브
   | 'messy' // 부스스한 짧은 머리
   | 'side' // 옆가르마
   | 'curtain' // 가운데 가르마, 눈썹까지 내려오는 둥근 앞머리
@@ -20,11 +28,15 @@ export type Hair =
   | 'braid' // 한쪽으로 땋아 어깨 앞으로 내린 머리
   | 'shag' // 눈썹을 덮는 앞머리, 옆은 턱까지, 뒷머리가 목을 덮는 울프컷
 
+export type BrowStyle = 'soft' | 'straight' | 'bold' | 'arch' | 'gentle' | 'angled' | 'raised'
+
 export interface Look {
   skin: string
   hair: string
   hairStyle: Hair
   eye: string
+  starEyes?: boolean // 홍채의 금색 별. 흰색 안광은 항상 유지한다.
+  lashes?: boolean
   top: string // 안쪽 상의
   jacket?: string // 겉옷(열린 재킷·가디건 등)
   hoodie?: boolean // 겉옷이 후드
@@ -33,6 +45,7 @@ export interface Look {
   skirt?: boolean
   legs?: string // 치마일 때 다리(스타킹) 색
   shoes: string
+  flats?: boolean
   glasses?: string // 안경테 색
   beard?: boolean
   badge?: string // 목걸이 사원증 줄 색
@@ -51,8 +64,9 @@ export interface Look {
   mug?: string // 오른손에 든 머그컵 색
   tired?: boolean // 옅은 다크서클
   brow?: boolean // 한쪽 눈썹을 살짝 올린 표정
+  browStyle?: BrowStyle
   narrow?: boolean // 가늘고 긴 눈
-  smirk?: boolean // 한쪽 입꼬리가 올라간 미소
+  smirk?: boolean // 미소
   softGlasses?: boolean // 얇은 반투명 둥근 사각 안경테
   vneck?: string // 셔츠(top) 위에 입은 브이넥 니트 색: 목의 V·밑단·소매 끝으로 셔츠가 보임
   belt?: string // 바지 허리 벨트 색(버클은 은색)
@@ -79,25 +93,6 @@ type Grid = (string | null)[][]
 type Part = 'hair' | 'skin' | 'cloth' | 'shoe' | 'face' | 'acc'
 
 export function drawLook(c: Look, blink = false, talk = false): Grid {
-  return drawParts(c, blink, talk).grid
-}
-
-/** 매끈하게 다듬을 때 쓰는 그림: 칸마다 힘(power)을 함께 준다. 눈·안경처럼 작은 무늬는 크게, 외곽선은 작게(가늘게) */
-export function drawFine(c: Look, blink = false, talk = false): { grid: Grid; power: number[][] } {
-  const { grid, parts } = drawParts(c, blink, talk)
-  const power = grid.map((row, y) =>
-    row.map((col, x) => {
-      const part = parts[y][x]
-      if (!part) return 0.85
-      // 눈(10~12줄)은 가장 또렷하게, 눈썹·입은 조금만
-      if (part === 'face') return col === '#ffffff' ? 2.4 : y >= 10 && y <= 11 ? 2 : 1.31
-      return part === 'acc' ? 1.2 : 1
-    }),
-  )
-  return { grid, power }
-}
-
-function drawParts(c: Look, blink: boolean, talk: boolean): { grid: Grid; parts: (Part | null)[][] } {
   const g: Grid = Array.from({ length: H }, () => Array(W).fill(null))
   const p: (Part | null)[][] = Array.from({ length: H }, () => Array(W).fill(null))
   const set = (x: number, y: number, col: string, part: Part) => {
@@ -751,5 +746,5 @@ function drawParts(c: Look, blink: boolean, talk: boolean): { grid: Grid; parts:
   for (let y = 1; y < H; y++)
     for (let x = 0; x < W; x++)
       if (p[y][x] === 'skin' && p[y - 1][x] === 'hair' && y < 12) out[y][x] = tone(c.skin, -0.3)
-  return { grid: out, parts: p }
+  return out
 }

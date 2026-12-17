@@ -315,9 +315,6 @@ scripts/check-answers.ts  정답 자동 점검
 ## 21. 화면 다듬기: 폰트·매끈한 그림 (2026-12-17) — 15절의 Galmuri 내용보다 우선
 - 배치와 기능은 그대로 두고 폰트, 색, 테두리, 그림자, 그림 테두리만 바꿈.
 - 폰트: 본문 Pretendard, 제목·숫자·버튼 Wanted Sans Variable(OFL, npm `wanted-sans`, 글자 조각만 불러옴). CSS 변수 `--font-title`(예전 `--font-pixel`). 쓰는 곳은 index.css "제목 폰트를 쓰는 곳". 라이선스 `src/assets/fonts/OFL-WantedSans.txt`.
-- 그림: 도트 원본 데이터(pixel.ts, animalArt.ts, officeArt.ts)는 그대로이고, 보여 줄 때만 `src/smoothCore.ts` 계산으로 계단 테두리를 둥글린다.
-  - 캐릭터: `Sprite.tsx` → `pixel.ts`의 `drawFine`(눈·안경은 또렷하게, 외곽선은 가늘게) → `smooth.ts`(같은 그림은 한 번만 계산).
-  - 동물 프로필·기념품: `components/SmoothArt.tsx`.
-  - 사무실 방·가구: 원본 `src/assets/office/`를 고치면 `npx tsx scripts/smooth-office.ts`를 실행해 `src/assets/office-smooth/`(앱이 쓰는 그림)를 다시 만든다.
+- 그림: 매끈하게 다듬던 것은 사용자 요청으로 되돌림. 캐릭터(pixel.ts)·동물·기념품·사무실 그림(`src/assets/office/`)은 원래 도트 그대로 또렷하게 보여 준다. 다듬기 코드는 `unused/smooth-art-20261217/`에 보관.
 - 마무리 스타일은 index.css 맨 끝 "세련된 마무리(2026-12-17)" 구역에 모아 둠.
 - 바꾸기 전 원본: `unused/polish-backup-20261217/`(Galmuri 폰트 포함).

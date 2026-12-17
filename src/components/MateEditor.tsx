@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import type { SeatId } from '../data/cast'
 import { friend } from '../data/rewards'
 import {
   cleanName,
   CLOTH_COLORS,
   defaultMate,
+  BROWS,
   EYES,
+  EYE_COLORS,
   eyeOf,
   FACE_PROPS,
   HAIR_COLORS,
@@ -27,17 +29,32 @@ import {
   withOutfit,
   type Mate,
 } from '../data/mates'
-import type { Look } from '../pixel'
+import type { BrowStyle, Look } from '../pixel'
+import { browPixels } from '../art/avatar'
 import { matesOf, setMates, type Progress } from '../store'
 import { Sprite } from './Sprite'
 
-type Tab = 'persona' | 'hair' | 'cloth' | 'prop'
+type Tab = 'persona' | 'hair' | 'face' | 'cloth' | 'prop'
 const TABS: { id: Tab; label: string }[] = [
   { id: 'persona', label: '성격' },
-  { id: 'hair', label: '얼굴·머리' },
+  { id: 'hair', label: '머리' },
+  { id: 'face', label: '얼굴' },
   { id: 'cloth', label: '옷' },
   { id: 'prop', label: '소품' },
 ]
+
+function BrowIcon({ kind }: { kind: BrowStyle }) {
+  const left = kind === 'raised' ? 'soft' : kind
+  return (
+    <svg width="28" height="10" viewBox="0 0 20 6" fill="currentColor" aria-hidden="true">
+      {[left, kind].map((style, side) => browPixels[style].map((row, y) => (
+        <g key={side + '-' + y}>
+          {[...row].map((p, x) => p === '#' && <rect key={x} x={side ? 19 - x : x} y={y + 1} width="1" height="1" />)}
+        </g>
+      )))}
+    </svg>
+  )
+}
 
 function Swatches({ label, colors, value, onPick }: { label: string; colors: string[]; value: string; onPick: (c: string) => void }) {
   return (
@@ -57,6 +74,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
   const saved = useMemo(() => matesOf(progress), [progress])
   const [seat, setSeat] = useState<SeatId>(initialSeat)
   const [draft, setDraft] = useState<Partial<Record<SeatId, Mate>>>({})
+  const sheet = useRef<HTMLDivElement>(null)
   const [tab, setTab] = useState<Tab>('persona')
   const m = draft[seat] ?? saved[seat]
   const l = m.look
@@ -76,12 +94,14 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
   }
   // 고른 성별의 머리를 먼저 보여 주고, 나머지도 이어서 고를 수 있다
   const hairs = [...HAIRS].sort((a, b) => Number(b.gender === m.gender) - Number(a.gender === m.gender))
+  const brow = l.browStyle ?? (l.brow ? 'raised' : 'soft')
+  const eyeColors = [...new Set([...EYE_COLORS, saved[seat].look.eye, defaultMate(seat).look.eye])]
   const persona = PERSONAS.find((x) => x.id === m.persona)!
 
   return (
     <>
       <div className="o-dim" onClick={close} />
-      <div className="o-sheet me-sheet" role="dialog" aria-label="동료 꾸미기">
+      <div ref={sheet} className="o-sheet me-sheet" role="dialog" aria-label="동료 꾸미기">
         <div className="me-top">
           <button className="o-grip" onClick={close} aria-label="닫기" />
           <div className="o-tabs three me-seats">
@@ -93,7 +113,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
             ))}
           </div>
           <div className="me-head">
-            <div className="me-stage">
+            <div className={tab === 'face' ? 'me-stage me-closeup' : 'me-stage'}>
               <Sprite cfg={l} talking={false} className="me-sprite" />
             </div>
             <div className="me-basic">
@@ -115,9 +135,12 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
               </div>
             </div>
           </div>
-          <div className="o-tabs four me-tabs">
+          <div className="o-tabs me-tabs">
             {TABS.map((t) => (
-              <button key={t.id} className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}>
+              <button key={t.id} className={tab === t.id ? 'on' : ''} aria-pressed={tab === t.id} onClick={() => {
+                setTab(t.id)
+                sheet.current?.scrollTo(0, 0)
+              }}>
                 {t.label}
               </button>
             ))}
@@ -149,24 +172,13 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
         {tab === 'hair' && (
           <>
             <div className="me-row">
-              <h4>볼터치</h4>
-              <div className="me-seg" role="group" aria-label="볼터치">
-                <button className={!l.blush ? 'on' : ''} aria-pressed={!l.blush} onClick={() => setLook({ ...l, blush: undefined })}>
-                  없음
-                </button>
-                <button className={l.blush ? 'on' : ''} aria-pressed={!!l.blush} onClick={() => setLook({ ...l, blush: true })}>
-                  있음
-                </button>
-              </div>
-            </div>
-            <div className="me-row">
               <h4>머리 모양</h4>
               <ul className="me-hairs">
                 {hairs.map((h) => (
                   <li key={h.id}>
                     <button className={l.hairStyle === h.id ? 'on' : ''} onClick={() => setLook({ ...l, hairStyle: h.id })} aria-pressed={l.hairStyle === h.id}>
                       <span className="me-face">
-                        <Sprite cfg={{ ...l, hairStyle: h.id }} talking={false} className="me-face-spr" />
+                        <Sprite cfg={{ ...l, hairStyle: h.id }} still className="me-face-spr" />
                       </span>
                       <small>{h.label}</small>
                     </button>
@@ -175,15 +187,37 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
               </ul>
             </div>
             <Swatches label="머리색" colors={HAIR_COLORS} value={l.hair} onPick={(hair) => setLook({ ...l, hair })} />
-            <Swatches label="피부색" colors={SKINS} value={l.skin} onPick={(skin) => setLook({ ...l, skin })} />
+          </>
+        )}
+
+        {tab === 'face' && (
+          <>
             <div className="me-row">
               <h4>눈매</h4>
               <div className="me-chips">
                 {EYES.map((e) => (
-                  <button key={e.id} className={eyeOf(l) === e.id ? 'on' : ''} onClick={() => setLook({ ...l, ...e.set })}>
+                  <button key={e.id} className={eyeOf(l) === e.id ? 'on' : ''} aria-pressed={eyeOf(l) === e.id} onClick={() => setLook({ ...l, ...e.set })}>
                     {e.label}
                   </button>
                 ))}
+              </div>
+            </div>
+            <div className="me-row">
+              <h4>눈썹</h4>
+              <div className="me-chips me-brows" role="group" aria-label="눈썹">
+                {BROWS.map((b) => (
+                  <button key={b.id} className={brow === b.id ? 'on' : ''} aria-pressed={brow === b.id} onClick={() => setLook({ ...l, brow: undefined, browStyle: b.id })}>
+                    <BrowIcon kind={b.id} />{b.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <Swatches label="눈동자 색" colors={eyeColors} value={l.eye} onPick={(eye) => setLook({ ...l, eye })} />
+            <div className="me-row">
+              <h4>눈동자 장식</h4>
+              <div className="me-seg" role="group" aria-label="눈동자 장식">
+                <button className={!l.starEyes ? 'on' : ''} aria-pressed={!l.starEyes} onClick={() => setLook({ ...l, starEyes: undefined })}>기본</button>
+                <button className={l.starEyes ? 'on' : ''} aria-pressed={!!l.starEyes} onClick={() => setLook({ ...l, starEyes: true })}>금색 별</button>
               </div>
             </div>
             <div className="me-row">
@@ -196,6 +230,18 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
                 ))}
               </div>
             </div>
+            <div className="me-row">
+              <h4>볼터치</h4>
+              <div className="me-seg" role="group" aria-label="볼터치">
+                <button className={!l.blush ? 'on' : ''} aria-pressed={!l.blush} onClick={() => setLook({ ...l, blush: undefined })}>
+                  없음
+                </button>
+                <button className={l.blush ? 'on' : ''} aria-pressed={!!l.blush} onClick={() => setLook({ ...l, blush: true })}>
+                  있음
+                </button>
+              </div>
+            </div>
+            <Swatches label="피부색" colors={SKINS} value={l.skin} onPick={(skin) => setLook({ ...l, skin })} />
           </>
         )}
 
