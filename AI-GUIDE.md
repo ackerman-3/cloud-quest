@@ -359,3 +359,10 @@ scripts/check-answers.ts  정답 자동 점검
   - 앱: `src/notices.ts`(불러오기·등록), `src/data/notices.ts`(입력 검사), `cloud.ts` `callNoticeRpc`. 검사는 test-board.ts. 미리보기(데모 서버)에서는 아이디가 `sooo`인 계정이 관리자.
   - CSS 주의: `.lobby-notice`는 하단 메뉴 위 말풍선(`bn-notice`)이 쓰는 이름이고, 홈 공지 버튼은 `.lobby-news`.
 - 사무실 탭만 갈색: `src/office-warm.css`. Office.tsx가 열려 있는 동안 `html.office-warm`을 붙임. 크기는 그대로 두고 색만 바꿈. 사무실 화면의 색을 고칠 때는 이 파일도 함께 볼 것.
+
+## 27. Expo 아이폰 앱 (2026-12-18) — 25절보다 우선
+- 별도 폴더 `C:\Users\김소현\cloud-quest-ios`(Expo SDK 58, react-native-webview). 실제 웹 앱 주소를 전체 화면으로 열기만 하므로 게임 코드는 이 저장소에만 있다. 번들 ID `com.planetxsoft.cloudquest`.
+- 올리기: 그 폴더의 `ios-upload.bat`(EAS build + auto-submit, 다운로드 폴더의 개별 API 키 .p8 사용, 없으면 앱 암호). 사용자는 앱 관리 역할이라 팀 API 키를 만들 수 없고, Expo 프로젝트는 조직 sh-app 소속. 인증서 등은 새로 만들어도 되지만 기존 인증서 폐기(Revoke)는 절대 하지 않는다(팀 담당자 확인). 안내는 `TESTFLIGHT-SETUP.md`.
+- 앱 안인지 구분: `env.ts` `inExpoApp()`. 백업은 `shareBackupInApp`이 앱에 넘겨 공유 창을 열고, 앱이 `cq-backup` 이벤트로 결과를 알린다(앱 쪽은 `App.tsx` `onMessage`).
+- `ios/`·`capacitor.config.json`·`testflight.yml`(25절)은 남아 있지만 쓰지 않음.
+- 타입 검사·expo-doctor·iOS 번들 만들기까지 확인. **EAS 빌드·업로드와 실제 아이폰 동작은 아직 확인하지 않음.**

@@ -156,3 +156,6 @@
 - 자세한 내용은 AI-GUIDE.md 26절. **사용자가 `supabase/notices.sql`을 SQL Editor에서 실행해야 공지가 동작함**(실행 전에는 "공지사항을 준비 중이에요"로 보임).
 - 가짜 서버로 등록·삭제와 일반 계정에서 쓰기 버튼이 안 보이는 것까지 확인함. 실제 서버 권한은 테스트 페이지에서 확인 필요.
 - TestFlight는 앱 수정을 마친 뒤 올리기로 함. 번들 ID는 사용자가 알려 준 `com.planetxsoft.cloudquest`로 맞춤.
+
+## 17. Expo 아이폰 앱 (2026-12-18)
+- TestFlight는 GitHub Actions 대신 Expo(`cloud-quest-ios` 폴더)로 올리기로 함. 자세한 내용은 AI-GUIDE.md 27절. 첫 빌드 결과와 실제 아이폰 화면(상태바 여백·백업·복원)을 확인해야 함.

@@ -6,3 +6,16 @@ export const KEY_PREFIX = IS_TEST ? 'test:' : ''
 
 /** App Store·TestFlight용 아이폰 앱(Capacitor) 안에서 열렸는지. 웹사이트와 저장 공간이 따로다 */
 export const IS_APP = typeof location !== 'undefined' && location.protocol === 'capacitor:'
+
+/** Expo 아이폰 앱(cloud-quest-ios)이 웹 앱을 열었을 때만 있는 연결 통로 */
+const expoApp = () => (globalThis as { ReactNativeWebView?: { postMessage: (m: string) => void } }).ReactNativeWebView
+
+export const inExpoApp = () => !!expoApp()
+
+/** Expo 앱에 백업 파일을 넘겨 공유 창을 연다. 창이 닫히면 성공 여부를 돌려준다 */
+export function shareBackupInApp(name: string, text: string): Promise<boolean> {
+  return new Promise((resolve) => {
+    window.addEventListener('cq-backup', (e) => resolve((e as CustomEvent<boolean>).detail === true), { once: true })
+    expoApp()!.postMessage(JSON.stringify({ type: 'backup', name, text }))
+  })
+}

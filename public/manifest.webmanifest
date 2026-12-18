@@ -1,6 +1,6 @@
 {
-  "name": "클라우드 아키텍트 퀘스트",
-  "short_name": "클라우드퀘스트",
+  "name": "Stacktory - AWS 자격증 공부",
+  "short_name": "Stacktory",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

@@ -20,7 +20,7 @@ import xmasDecor from '../assets/xmas/decor.png'
 import xmasLightsA from '../assets/xmas/lights-a.png'
 import xmasLightsB from '../assets/xmas/lights-b.png'
 import { SEASON } from '../data/season'
-import { IS_APP } from '../env'
+import { inExpoApp, IS_APP, shareBackupInApp } from '../env'
 import { memento } from '../data/office'
 
 const PAGE_SIZE = 5
@@ -264,11 +264,18 @@ export function Home({
   const nextRec = [...PROJECTS].sort((a, b) => a.level - b.level).find((p) => p.level <= unlocked && !doneIds.has(p.id))
 
   const download = async () => {
+    if (inExpoApp()) {
+      if (await shareBackupInApp(`stacktory-backup-${today()}.json`, exportJson(progress))) {
+        setProgress({ ...progress, lastBackup: Date.now() })
+        setMsg('백업 공유 창을 열었어요. "파일에 저장"을 고르면 보관돼요.')
+      } else setMsg('파일로 내보내지 못했어요. "백업 내용 복사"를 이용해 주세요.')
+      return
+    }
     const blob = new Blob([exportJson(progress)], { type: 'application/json' })
     if (IS_APP) {
       // 아이폰 앱 안에서는 내려받기가 없어 공유 창으로 저장한다
       try {
-        await navigator.share({ files: [new File([blob], `cloud-quest-backup-${today()}.json`, { type: 'application/json' })] })
+        await navigator.share({ files: [new File([blob], `stacktory-backup-${today()}.json`, { type: 'application/json' })] })
         setProgress({ ...progress, lastBackup: Date.now() })
         setMsg('백업 파일을 내보냈어요.')
       } catch (e) {
@@ -278,7 +285,7 @@ export function Home({
     }
     const a = document.createElement('a')
     a.href = URL.createObjectURL(blob)
-    a.download = `cloud-quest-backup-${today()}.json`
+    a.download = `stacktory-backup-${today()}.json`
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 2000)
     setProgress({ ...progress, lastBackup: Date.now() })
