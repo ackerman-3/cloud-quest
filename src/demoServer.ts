@@ -85,6 +85,15 @@ async function handle(url: URL, init: RequestInit, headers: Headers): Promise<Re
     save(s)
     return json(200, { ok: true })
   }
+  if (path === '/functions/v1/delete-account') {
+    // 실제 함수처럼 로그인 토큰의 주인만 지운다
+    if (!uid || !s.profiles[uid]) return json(401, { error: 'auth' })
+    delete s.pw[s.profiles[uid].username]
+    delete s.profiles[uid]
+    delete s.progress[uid]
+    save(s)
+    return json(200, { ok: true })
+  }
   if (path === '/auth/v1/token') {
     if (url.searchParams.get('grant_type') === 'refresh_token') {
       const id = String(body.refresh_token ?? '').replace(/^ref-/, '')

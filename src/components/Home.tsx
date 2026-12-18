@@ -22,6 +22,7 @@ import xmasLightsB from '../assets/xmas/lights-b.png'
 import { SEASON } from '../data/season'
 import { inExpoApp, IS_APP, shareBackupInApp } from '../env'
 import { memento } from '../data/office'
+import { hasICloud, icloudAuto, icloudError, icloudInfo, icloudLoad, icloudSave, setICloudAuto } from '../icloud'
 
 const PAGE_SIZE = 5
 /** 홈 라운지 장면의 동료 위치(장면 너비 %, 바닥에서 높이 %) */
@@ -247,6 +248,19 @@ export function Home({
   const [editProfile, setEditProfile] = useState(false)
   const [askReset, setAskReset] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
+  // iCloud 백업(아이폰 앱에서만): 'off' = iCloud를 쓸 수 없음, at = iCloud에 있는 백업 시각(null이면 없음)
+  const icloudOn = hasICloud()
+  const [ic, setIc] = useState<{ at: number | null } | 'loading' | 'off'>('loading')
+  const [icBusy, setIcBusy] = useState(false)
+  const [icAuto, setIcAuto] = useState(icloudAuto)
+  useEffect(() => {
+    if (!showBackup || !icloudOn) return
+    let live = true
+    void icloudInfo().then((r) => live && setIc(r.ok ? { at: r.at ?? null } : 'off'))
+    return () => {
+      live = false
+    }
+  }, [showBackup, icloudOn])
   const unlocked = unlockedLevel(progress)
   const tCount = todayCount(progress)
   const goal = progress.dailyGoal
@@ -306,6 +320,38 @@ export function Home({
     if (!confirm(`완료 기록 ${p.completions.length}건으로 덮어쓸까요? 지금 기록은 사라져요.`)) return
     setProgress(p, { replace: true })
     setMsg('복원했어요.')
+  }
+
+  const fmtAt = (t: number) => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  const icAt = typeof ic === 'object' ? ic.at : null
+  const icSave = async (ask = true) => {
+    if (ask && icAt && !confirm(`iCloud에 있는 백업(${fmtAt(icAt)})을 지금 기록(완료 ${progress.completions.length}건)으로 바꿀까요?`)) return false
+    setIcBusy(true)
+    const r = await icloudSave(exportJson(progress))
+    setIcBusy(false)
+    if (!r.ok) {
+      setMsg(icloudError(r))
+      return false
+    }
+    setIc({ at: r.at ?? Date.now() })
+    setProgress({ ...progress, lastBackup: Date.now() })
+    setMsg('iCloud에 백업했어요. 같은 Apple ID로 로그인한 아이폰에서 불러올 수 있어요.')
+    return true
+  }
+  const icLoad = async () => {
+    setIcBusy(true)
+    const r = await icloudLoad()
+    setIcBusy(false)
+    if (!r.ok) return setMsg(icloudError(r))
+    if (!r.text) return setMsg('아직 iCloud에 백업이 없어요.')
+    restore(r.text)
+  }
+  const toggleAuto = async (on: boolean) => {
+    if (on && icAt && !confirm('자동 백업을 켜면 iCloud 백업이 이 기기의 기록으로 계속 바뀌어요. 다른 기기에서 쓰던 기록이 있다면 먼저 "iCloud에서 불러오기"를 하세요. 켤까요?')) return
+    if (on && !(await icSave(false))) return
+    setICloudAuto(on)
+    setIcAuto(on)
+    if (on) setMsg('자동 백업을 켰어요. 기록이 바뀌면 잠시 뒤 iCloud에 저장돼요.')
   }
 
   const streakDays = streak(progress)
@@ -633,7 +679,7 @@ export function Home({
             {showBackup ? '닫기' : '열기'}
           </button>
         </div>
-        {!cloud.signedIn && (daysSinceBackup === null || daysSinceBackup >= 7) ? (
+        {!cloud.signedIn && !(icloudOn && icAuto) && (daysSinceBackup === null || daysSinceBackup >= 7) ? (
           <p className="warn-note">
             {daysSinceBackup === null ? '아직 백업한 적이 없어요.' : `마지막 백업이 ${daysSinceBackup}일 전이에요.`} 기록은 이 기기의 브라우저에만 저장돼요.
           </p>
@@ -650,18 +696,50 @@ export function Home({
                 ))}
               </select>
             </label>
-            <div className="row-wrap">
-              <button onClick={download}>⬇ 백업 파일 내려받기</button>
-              <button onClick={copy}>📋 백업 내용 복사</button>
-              <button onClick={() => fileRef.current?.click()}>⬆ 파일에서 복원</button>
-              <button
-                onClick={() => {
-                  const t = prompt('복사해 둔 백업 내용을 붙여 넣으세요.')
-                  if (t) restore(t)
-                }}
-              >
-                📥 붙여 넣어 복원
-              </button>
+            {icloudOn && (
+              <div className="bk-group">
+                <h3>☁️ iCloud 백업</h3>
+                <p className="bk-sub">
+                  {ic === 'loading'
+                    ? 'iCloud를 확인하고 있어요…'
+                    : ic === 'off'
+                      ? 'iCloud를 쓸 수 없어요. 아이폰 설정 → 내 이름 → iCloud에서 iCloud Drive를 켜 주세요.'
+                      : ic.at
+                        ? `마지막 iCloud 백업: ${fmtAt(ic.at)}`
+                        : '아직 iCloud에 백업하지 않았어요. 새 아이폰에서도 같은 Apple ID면 불러올 수 있어요.'}
+                </p>
+                <div className="row-wrap">
+                  <button disabled={icBusy || ic === 'off' || ic === 'loading'} onClick={() => void icSave()}>
+                    ☁️ iCloud에 백업
+                  </button>
+                  <button disabled={icBusy || ic === 'off' || ic === 'loading' || !icAt} onClick={() => void icLoad()}>
+                    📥 iCloud에서 불러오기
+                  </button>
+                </div>
+                <label className="bk-auto">
+                  <input type="checkbox" checked={icAuto} disabled={icBusy || ic === 'off' || ic === 'loading'} onChange={(e) => void toggleAuto(e.target.checked)} />
+                  기록이 바뀌면 iCloud에 자동으로 백업
+                </label>
+              </div>
+            )}
+            <div className="bk-group">
+              <h3>📄 파일 백업</h3>
+              <p className="bk-sub">파일로 보관해 두면 어떤 기기·브라우저에서도 복원할 수 있어요.</p>
+              <div className="row-wrap">
+                <button onClick={download}>⬇ 백업 파일 내려받기</button>
+                <button onClick={() => fileRef.current?.click()}>⬆ 파일에서 복원</button>
+              </div>
+              <div className="row-wrap">
+                <button onClick={copy}>📋 백업 내용 복사</button>
+                <button
+                  onClick={() => {
+                    const t = prompt('복사해 둔 백업 내용을 붙여 넣으세요.')
+                    if (t) restore(t)
+                  }}
+                >
+                  📥 붙여 넣어 복원
+                </button>
+              </div>
             </div>
             <input
               ref={fileRef}
@@ -708,12 +786,14 @@ export function Home({
                   <li>기록은 이 기기와 로그인한 계정에 함께 저장돼요. 바뀐 기록은 몇 초 뒤 계정에 자동으로 올라가요.</li>
                   <li>홈 화면 아이콘을 삭제해도 다시 로그인하면 기록을 불러올 수 있어요. 인터넷이 끊긴 채 바꾼 기록은 연결된 뒤에 올라가니, 그 전에 삭제하면 그 부분은 사라질 수 있어요.</li>
                   <li>Safari와 홈 화면 앱은 저장소가 따로지만, 같은 계정으로 로그인하면 기록이 이어져요.</li>
+                  {icloudOn && <li>iCloud 백업은 이 앱 전용 iCloud 공간에 저장돼요. 계정과 별개로 한 번 더 보관해 두는 용도예요.</li>}
                 </>
               ) : (
                 <>
                   <li>기록은 이 기기·이 브라우저의 저장소(localStorage)에만 저장돼요.</li>
                   <li>홈 화면 아이콘을 삭제하면 기록도 함께 지워져요. 삭제 전에 꼭 백업하거나 로그인해 두세요. 로그인하면 아이콘을 지워도 기록이 계정에 남아요.</li>
                   <li>Safari에서 바로 쓰는 것과 홈 화면 앱은 저장소가 따로예요. 홈 화면 앱으로 쓰는 것을 권장해요.</li>
+                  {icloudOn && <li>iCloud 백업은 이 앱 전용 iCloud 공간에 저장돼요. 앱을 지웠다 다시 깔거나 새 아이폰으로 바꿔도 같은 Apple ID면 불러올 수 있어요.</li>}
                 </>
               )}
             </ul>

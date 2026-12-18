@@ -68,3 +68,18 @@ assert.ok(noticeSql.includes('revoke all on public.notices from public, anon, au
 assert.ok(!/grant\s+(select|insert|update|delete|all)\s+on/i.test(noticeSql))
 assert.ok(!/grant execute on function public\.notice_(save|delete)[^;]*anon/.test(noticeSql))
 console.log('OK 공지사항 입력 검사·안 읽은 수·관리자만 쓰기(SQL 구성 검사, DB 실행 검사는 아님)')
+
+// ── 계정 삭제 ──
+const delFn = readFileSync(new URL('../supabase/functions/delete-account/index.ts', import.meta.url), 'utf8')
+assert.ok(delFn.includes('admin.auth.getUser(jwt)'), '토큰으로 본인을 확인')
+assert.ok(delFn.includes('admin.auth.admin.deleteUser(data.user.id)'), '토큰 주인만 삭제')
+assert.ok(!/req\.json\(\)/.test(delFn), '요청 본문의 id를 쓰지 않음')
+// auth.users·profiles를 가리키는 모든 표는 계정 삭제를 막지 않아야 한다(cascade 또는 set null)
+const { readdirSync } = await import('node:fs')
+const sqlDir = new URL('../supabase/', import.meta.url)
+const refs = readdirSync(sqlDir)
+  .filter((f) => f.endsWith('.sql'))
+  .flatMap((f) => readFileSync(new URL(f, sqlDir), 'utf8').match(/references\s+(auth\.users|public\.profiles)\s*\(id\)[^,\n]*/gi) ?? [])
+assert.ok(refs.length >= 6)
+for (const r of refs) assert.ok(/on delete (cascade|set null)/i.test(r), `계정 삭제를 막는 참조: ${r}`)
+console.log(`OK 계정 삭제 함수: 토큰 주인만 삭제, 계정을 가리키는 참조 ${refs.length}곳 모두 cascade/set null`)

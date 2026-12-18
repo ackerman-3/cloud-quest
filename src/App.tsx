@@ -24,8 +24,10 @@ import { charsOf } from './data/mates'
 import { KEY_PREFIX } from './env'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
 import { initCloud, noteLocalChange, syncNow, useCloud } from './cloud'
+import { hasICloud, icloudAuto, icloudSave } from './icloud'
 import {
   checkIn,
+  exportJson,
   completionGold,
   goldBalance,
   loadProgress,
@@ -110,6 +112,13 @@ export default function App() {
     saveProgress(p)
     noteLocalChange(opts?.replace)
   }
+
+  // iCloud 자동 백업(아이폰 앱에서 켠 경우): 기록이 바뀌고 10초 동안 조용하면 iCloud에 올린다
+  useEffect(() => {
+    if (!hasICloud() || !icloudAuto()) return
+    const t = setTimeout(() => void icloudSave(exportJson(progress)), 10000)
+    return () => clearTimeout(t)
+  }, [progress])
 
   // 계정·서버 동기화: 서버에서 받아 온 기록을 화면에 반영하고, 앱이 다시 보일 때 서버와 맞춘다
   useEffect(() => {

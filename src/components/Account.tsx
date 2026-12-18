@@ -5,7 +5,7 @@ import { randomNickname } from '../data/nicknames'
 import { ownedTitles, type Progress } from '../store'
 import { ProfileAvatar } from './AnimalAvatar'
 import { NicknameInput, ProfileEditor } from './ProfileEditor'
-import { demoMode, changePassword, signIn, signOut, signUp, syncNow, useCloud, USERNAME_RE } from '../cloud'
+import { demoMode, changePassword, deleteAccount, signIn, signOut, signUp, syncNow, useCloud, USERNAME_RE } from '../cloud'
 
 /** 홈 상단의 작은 계정 표시. 누르면 기록 탭의 계정 카드로 */
 export function AccountChip({ onOpen }: { onOpen: () => void }) {
@@ -24,6 +24,7 @@ export function AccountCard({ onMessage, progress }: { onMessage: (m: string) =>
   const [sheet, setSheet] = useState<null | 'login' | 'signup' | 'password'>(null)
   const [editing, setEditing] = useState(false)
   const [askLeave, setAskLeave] = useState(false)
+  const [askDelete, setAskDelete] = useState(false)
 
   if (!c.enabled) return null
 
@@ -91,6 +92,20 @@ export function AccountCard({ onMessage, progress }: { onMessage: (m: string) =>
               로그아웃
             </button>
           </div>
+          {!askDelete ? (
+            <button className="account-delete" onClick={() => setAskDelete(true)}>
+              계정 삭제
+            </button>
+          ) : (
+            <DeleteAccount
+              username={c.username}
+              onCancel={() => setAskDelete(false)}
+              onDone={() => {
+                setAskDelete(false)
+                onMessage('계정을 삭제했어요. 이 기기의 학습 기록은 그대로 남아 있어요.')
+              }}
+            />
+          )}
           {askLeave && (
             <div className="reset-confirm">
               <b>아직 계정에 반영되지 않은 기록이 있어요.</b>
@@ -269,5 +284,47 @@ function AuthSheet({
         </form>
       </div>
     </div>
+  )
+}
+
+/** 계정 삭제 확인: 무엇이 지워지는지 알리고 비밀번호로 한 번 더 확인한다 */
+function DeleteAccount({ username, onCancel, onDone }: { username?: string; onCancel: () => void; onDone: () => void }) {
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (!password) return setError('비밀번호를 입력해 주세요.')
+    setBusy(true)
+    setError('')
+    try {
+      await deleteAccount(password)
+      onDone()
+    } catch (err) {
+      setError((err as Error).message)
+      setBusy(false)
+    }
+  }
+  return (
+    <form className="reset-confirm" onSubmit={(e) => void submit(e)}>
+      <b>계정을 삭제할까요?</b>
+      <p>
+        계정{username ? `(@${username})` : ''}과 서버에 저장된 학습 기록·랭킹·프로필·문의 게시판 글과 댓글이 모두 지워지고 되돌릴 수 없어요. 이 기기에
+        저장된 학습 기록은 남아요.
+      </p>
+      <label className="account-delete-pw">
+        비밀번호 확인
+        <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" disabled={busy} />
+      </label>
+      {error && <p className="auth-err">{error}</p>}
+      <div className="row-wrap">
+        <button type="button" onClick={onCancel} disabled={busy}>
+          취소
+        </button>
+        <button type="submit" className="danger" disabled={busy}>
+          {busy ? '삭제하는 중…' : '계정 삭제'}
+        </button>
+      </div>
+    </form>
   )
 }

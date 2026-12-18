@@ -373,3 +373,16 @@ scripts/check-answers.ts  정답 자동 점검
 - 한 줄 말줄임 `.t-1`, 여러 줄 말줄임 `.t-2`·`.t-3`, 사용자가 쓴 여러 줄 글 `.t-pre`. 새 화면에서는 이 클래스를 쓰거나 "글자 규칙"의 선택자 목록에 추가하고, 각 규칙에 word-break 등을 따로 쓰지 않는다.
 - 어디를 말줄임할지: 닉네임·칭호·상태메시지처럼 목록 한 줄에 들어가는 사용자 글은 한 줄 말줄임, 프로필·상세 화면에서는 전체를 줄바꿈해 보여 줌. 게시판 카드 제목 2줄, 본문 미리보기 3줄.
 
+## 29. 백업 새 구성·iCloud 백업 (2026-12-18)
+- 기록 탭 "설정 · 백업"을 두 묶음으로 나눔: ☁️ iCloud 백업(Expo 아이폰 앱에서만 보임) / 📄 파일 백업(예전 기능 그대로: 내려받기·파일 복원·복사·붙여 넣기). 파일 백업은 Safari·PC 사용자를 위해 지우지 않음.
+- 아이폰 앱(cloud-quest-ios): `react-native-cloud-storage`로 이 앱 전용 iCloud 공간(app_data, 사용자에게 안 보임)에 `/stacktory-backup.json` 하나를 저장. 컨테이너 `iCloud.com.planetxsoft.cloudquest`. iCloud 기능 켜기와 컨테이너 등록은 EAS가 빌드할 때 Apple에 자동으로 함(eas-cli capability sync).
+- 통로: 앱이 페이지 로드 전에 `window.CQ_APP = { icloud: true }`를 넣고, 웹 앱은 `{type:'native', id, op}`(op: icloud-info·icloud-save·icloud-load)를 보내면 `cq-native` 이벤트로 답을 받음(`src/icloud.ts`). 예전 빌드에는 CQ_APP이 없어 버튼이 숨겨짐.
+- 자동 백업: 기기마다 켬(`cloud-quest-icloud-auto-v1`, 새 저장 키). 켜 두면 기록이 바뀌고 10초 뒤 iCloud에 저장(App.tsx). 새 기기에서는 꺼진 채 시작해 다른 기기의 iCloud 백업을 덮어쓰지 않음. 켤 때·수동 백업으로 덮어쓸 때 확인 창.
+- 확인: 가짜 통로로 백업·불러오기·덮어쓰기 확인·자동 백업·iCloud 꺼짐 표시·Safari에서 숨김을 미리보기로 확인. **실제 iCloud 저장과 EAS 빌드는 아직 확인 안 함.**
+
+## 30. 계정 삭제 (2026-12-18)
+- App Store 규칙(계정을 만들 수 있는 앱은 앱 안에서 삭제 가능해야 함). 기록 탭 계정 카드 맨 아래 작은 "계정 삭제" → 지워지는 것 안내 + 비밀번호 확인 → 삭제.
+- 서버: Edge Function `supabase/functions/delete-account/index.ts`. 토큰을 `admin.auth.getUser`로 확인하고 그 사람만 `admin.auth.admin.deleteUser`. 계정을 가리키는 표는 모두 on delete cascade(공지사항 글쓴이만 set null)라 함께 지워짐. 배포 방법은 SERVER-SETUP.md "계정 삭제 함수".
+- 앱: `cloud.ts` `deleteAccount(password)` — 비밀번호로 다시 로그인해 본인 확인 → 함수 호출 → 이 기기 로그인과 계정 메타(`cloud-quest-account-v1`)를 비움. 이 기기의 학습 기록(progress)은 남겨 어느 계정에도 속하지 않은 기록이 됨.
+- 검사: test-board.ts(함수가 토큰 주인만 지우는지, 계정을 가리키는 참조가 모두 cascade/set null인지), 가짜 서버로 틀린 비밀번호·삭제·다시 로그인 실패·기기 기록 유지 확인. **실제 Supabase 함수는 아직 배포·확인 안 함.**
+

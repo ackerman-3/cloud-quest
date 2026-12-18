@@ -104,3 +104,15 @@ update auth.users
 읽기는 로그인하지 않아도 되고, 등록·수정·삭제는 서버가 `board_admins`에 있는 계정인지 확인합니다. `board_admins`에 있으면 문의 게시판 관리자도 됩니다.
 
 예전 채팅의 SQL·함수·설명은 `unused/chat-20261218/`에 있습니다. 서버의 채팅 테이블(`direct_messages`, `dm_push_subscriptions`)과 `message-push` 함수는 지우지 않았고 앱에서 쓰지만 않습니다.
+
+## 계정 삭제 함수 (2026-12-18)
+App Store에 올리는 앱은 앱 안에서 계정을 삭제할 수 있어야 합니다. 기록 탭 계정 카드 아래 "계정 삭제"가 이 함수를 부릅니다.
+1. 왼쪽 메뉴 **Edge Functions** → **Deploy a new function** → **Via Editor**
+2. 함수 이름: `delete-account` (정확히 이 이름)
+3. 편집기 내용을 지우고 `supabase/functions/delete-account/index.ts` 내용을 **전부** 붙여 넣기 → **Deploy**
+4. 배포된 함수의 **Details(설정)** 탭에서 **Verify JWT(JWT 확인)** 를 **끄고** 저장
+   - 함수가 로그인 토큰을 직접 인증 서버에 확인하고, 그 토큰의 주인 계정만 지웁니다.
+- 지워지는 것: 계정, 프로필, 서버 기록(랭킹 포함), 문의 게시판 글·댓글, 관리자 등록. 공지사항은 남고 글쓴이 칸만 비워집니다.
+- 그 사람 기기에 저장된 학습 기록과 iCloud 백업은 지우지 않습니다.
+- 함수를 올리기 전에는 앱에서 "계정 삭제 기능이 아직 서버에 준비되지 않았어요"라고 나옵니다.
+

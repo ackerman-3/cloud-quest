@@ -446,6 +446,45 @@ export async function changePassword(password: string) {
   if (error) throw new Error(errText(error))
 }
 
+const DELETE_ERRORS: Record<string, string> = {
+  auth: '로그인이 만료됐어요. 다시 로그인한 뒤 시도해 주세요.',
+  server_key: '서버 설정이 끝나지 않았어요. 관리자에게 알려 주세요.',
+}
+
+/**
+ * 계정 삭제(App Store 규칙). 비밀번호로 한 번 더 본인 확인 → 서버 함수(delete-account)가 계정과
+ * 서버의 기록·프로필·게시판 글을 지운다. 이 기기에 저장된 학습 기록은 남기고, 어느 계정에도 속하지 않은 기록이 된다.
+ */
+export async function deleteAccount(password: string): Promise<void> {
+  if (!enabled || !signedIn) throw new Error('로그인이 필요해요.')
+  const username = loadMeta().username
+  if (!username) throw new Error('계정 정보를 불러오지 못했어요. 새로고침한 뒤 다시 시도해 주세요.')
+  const { error: pwErr } = await sb().auth.signInWithPassword({ email: toEmail(username), password })
+  if (pwErr) throw new Error(/invalid/i.test(pwErr.message) ? '비밀번호가 맞지 않아요.' : errText(pwErr))
+  const { error } = await sb().functions.invoke('delete-account', { body: {} })
+  if (error) {
+    const res = (error as { context?: Response }).context
+    let code = ''
+    try {
+      code = ((await res?.json()) as { error?: string })?.error ?? ''
+    } catch {
+      /* noop */
+    }
+    if (res?.status === 404) throw new Error('계정 삭제 기능이 아직 서버에 준비되지 않았어요. 관리자에게 알려 주세요.')
+    throw new Error(DELETE_ERRORS[code] ?? '계정을 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.')
+  }
+  // 서버에서는 이미 지워졌으므로, 이 기기의 로그인과 계정 표시만 정리한다
+  await sb()
+    .auth.signOut({ scope: 'local' })
+    .catch(() => undefined)
+  cancelBoardRequests()
+  saveMeta({ rev: 0, dirty: false, force: false })
+  signedIn = false
+  uid = null
+  lastError = undefined
+  emit()
+}
+
 /** 공지사항 RPC. 읽기는 로그인하지 않아도 되고, 쓰기 권한은 서버가 확인한다 */
 export async function callNoticeRpc<T>(name: 'notice_list' | 'notice_save' | 'notice_delete', args: Record<string, unknown> = {}): Promise<T> {
   if (!enabled) throw new Error('서버에 연결되어 있지 않아요.')
