@@ -384,5 +384,5 @@ scripts/check-answers.ts  정답 자동 점검
 - App Store 규칙(계정을 만들 수 있는 앱은 앱 안에서 삭제 가능해야 함). 기록 탭 계정 카드 맨 아래 작은 "계정 삭제" → 지워지는 것 안내 + 비밀번호 확인 → 삭제.
 - 서버: Edge Function `supabase/functions/delete-account/index.ts`. 토큰을 `admin.auth.getUser`로 확인하고 그 사람만 `admin.auth.admin.deleteUser`. 계정을 가리키는 표는 모두 on delete cascade(공지사항 글쓴이만 set null)라 함께 지워짐. 배포 방법은 SERVER-SETUP.md "계정 삭제 함수".
 - 앱: `cloud.ts` `deleteAccount(password)` — 비밀번호로 다시 로그인해 본인 확인 → 함수 호출 → 이 기기 로그인과 계정 메타(`cloud-quest-account-v1`)를 비움. 이 기기의 학습 기록(progress)은 남겨 어느 계정에도 속하지 않은 기록이 됨.
-- 검사: test-board.ts(함수가 토큰 주인만 지우는지, 계정을 가리키는 참조가 모두 cascade/set null인지), 가짜 서버로 틀린 비밀번호·삭제·다시 로그인 실패·기기 기록 유지 확인. **실제 Supabase 함수는 아직 배포·확인 안 함.**
+- 검사: test-board.ts(함수가 토큰 주인만 지우는지, 계정을 가리키는 참조가 모두 cascade/set null인지), 가짜 서버로 틀린 비밀번호·삭제·다시 로그인 실패·기기 기록 유지 확인. 2026-12-18 실제 Supabase에 함수를 올리고 테스트 페이지에서 테스트 계정 삭제를 사용자가 확인함.
 
