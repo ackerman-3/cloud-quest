@@ -42,10 +42,9 @@
 .ib-note-top > span { font-weight: 700; opacity: .75; }
 .ib-note-top em { font-style: normal; border: 1px solid #746d5c35; color: #76674d; border-radius: 5px; padding: 2px 5px; font-size: 10px; white-space: nowrap; background: #fff6; }
 .ib-note-top em.answered { color: #286455; border-color: #568a734d; background: #f4fff48c; }
-.ib-note strong { font-size: 17px; font-weight: 800; line-height: 1.5; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.ib-note > p { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; font-size: 13px; line-height: 1.7; margin: 11px 0 20px; color: #4e4d4ac2; flex: 1; }
+.ib-note strong { font-size: 17px; font-weight: 800; line-height: 1.5; }
+.ib-note > p { font-size: 13px; line-height: 1.7; margin: 11px 0 20px; color: #4e4d4ac2; flex: 1; }
 .ib-note-bottom { display: flex; justify-content: space-between; gap: 5px; font-size: 11px; color: #4e4d4ac2; }
-.ib-note-bottom > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ib-note-bottom > span:last-child { white-space: nowrap; }
 .ib-note time { margin-top: 7px; font-size: 10px; color: #625a4d99; }
 .ib-pages { display: flex; justify-content: center; align-items: center; gap: 20px; margin: 24px 0; font-size: 12px; }
@@ -72,9 +71,9 @@
 .ib-field textarea { resize: vertical; min-height: 100px; }
 .ib-field small { justify-self: end; font-size: 11px; color: #756d5d; font-weight: 400; }
 .ib-actions { display: flex; justify-content: flex-end; gap: 9px; padding-top: 6px; }
-.ib-detail h1 { font-size: clamp(21px, 3vw, 28px); line-height: 1.5; margin: 10px 0 12px; overflow-wrap: anywhere; }
+.ib-detail h1 { font-size: clamp(21px, 3vw, 28px); line-height: 1.5; margin: 10px 0 12px; }
 .ib-byline { color: #6f6b5f; font-size: 12px; margin-bottom: 25px; }
-.ib-body { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.9; }
+.ib-body { white-space: pre-wrap; font-size: 14px; line-height: 1.9; }
 .ib-post-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 .ib-post-actions button { font-size: 12px; border: 0; border-radius: 6px; background: #ffffff80; padding: 8px 10px; color: #536653; }
 .ib-delete { border: 0; background: none; color: #9b5951 !important; padding: 6px; font-size: 12px; }

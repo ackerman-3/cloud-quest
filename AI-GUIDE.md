@@ -366,3 +366,10 @@ scripts/check-answers.ts  정답 자동 점검
 - 앱 안인지 구분: `env.ts` `inExpoApp()`. 백업은 `shareBackupInApp`이 앱에 넘겨 공유 창을 열고, 앱이 `cq-backup` 이벤트로 결과를 알린다(앱 쪽은 `App.tsx` `onMessage`).
 - `ios/`·`capacitor.config.json`·`testflight.yml`(25절)은 남아 있지만 쓰지 않음.
 - 타입 검사·expo-doctor·iOS 번들 만들기까지 확인. **EAS 빌드·업로드와 실제 아이폰 동작은 아직 확인하지 않음.**
+
+## 28. 줄바꿈·말줄임 규칙 (2026-12-18)
+- 규칙은 index.css 맨 끝 "글자 규칙" 한 곳에 모음. 흩어져 있던 word-break·overflow-wrap·말줄임 선언은 여기로 옮김(바꾸기 전 원본: `unused/text-rules-backup-20261218/`).
+- 기본(body): 한글은 낱말 단위로 줄바꿈(keep-all), 너무 긴 영어·숫자·주소만 아무 데서나 끊음(overflow-wrap: anywhere). 제목(h1~h4)은 text-wrap: balance, 문단은 pretty.
+- 한 줄 말줄임 `.t-1`, 여러 줄 말줄임 `.t-2`·`.t-3`, 사용자가 쓴 여러 줄 글 `.t-pre`. 새 화면에서는 이 클래스를 쓰거나 "글자 규칙"의 선택자 목록에 추가하고, 각 규칙에 word-break 등을 따로 쓰지 않는다.
+- 어디를 말줄임할지: 닉네임·칭호·상태메시지처럼 목록 한 줄에 들어가는 사용자 글은 한 줄 말줄임, 프로필·상세 화면에서는 전체를 줄바꿈해 보여 줌. 게시판 카드 제목 2줄, 본문 미리보기 3줄.
+

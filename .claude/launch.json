@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set VITE_DEMO_SERVER=1&& npx vite --port 5199 --strictPort"],
+      "port": 5199
+    }
+  ]
+}
