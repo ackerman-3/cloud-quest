@@ -180,7 +180,7 @@ scripts/check-answers.ts  정답 자동 점검
   - `src/merge.ts`: 두 기기 기록 합치기(목록은 합집합, 완료 수·다시 하기 보상 표시는 시간순 재계산, 하루 목표·배치는 이 기기 값).
   - `src/components/Account.tsx`: 기록 탭 맨 위 계정 카드 + 로그인/가입/닉네임/비밀번호 시트, 홈 상단 계정 칩.
   - App `setProgress(p, { replace })`: 저장할 때마다 `noteLocalChange` 호출 → 2.5초 뒤 업로드. 초기화·백업 복원은 `replace: true`로 서버 기록을 통째로 교체(합치면서 되살아나지 않게).
-- 동기화 규칙: 서버 `progress.rev`로 충돌 감지(`save_progress(data, base_rev, force)`가 rev가 다르면 null). 이 기기에 올릴 것이 없으면 서버 기록을 받아 오고, 있으면 합쳐서 올림. 처음 로그인: 서버 기록 없으면 기기 기록 업로드, 기기가 비어 있으면(출석만 있어도 빈 것으로 봄) 서버 기록 사용, 둘 다 있으면 합침. 다른 계정으로 로그인하면 이전 계정의 기기 기록은 `cloud-quest-progress-other-account`에 따로 보관하고 새 계정 기록으로 교체. 로그아웃해도 기기 기록은 남고, 로그아웃 중 기록은 다시 로그인하면 올라감.
+- 동기화 규칙: 서버 `progress.rev`로 충돌 감지(`save_progress(data, base_rev, force)`가 rev가 다르면 null). 이 기기에 올릴 것이 없으면 서버 기록을 받아 오고, 있으면 합쳐서 올림. 처음 로그인: 서버 기록 없으면 기기 기록 업로드, 기기가 비어 있으면(출석만 있어도 빈 것으로 봄) 서버 기록 사용, 둘 다 있으면 합침. 다른 계정으로 로그인하면 이전 계정의 기기 기록은 `cloud-quest-progress-other-account`에 따로 보관하고 새 계정 기록으로 교체. 로그아웃해도 기기 기록은 남고, 로그아웃 중 기록은 다시 로그인하면 올라감. → 2026-12-18에 바뀜: 31절(로그아웃하면 기기를 처음 상태로 비움).
 - 점검: `npx tsx scripts/test-sync.ts`(가짜 서버·두 기기로 10개 상황 점검). GitHub Actions에도 넣으려면 `.github/workflows/deploy.yml`의 check-answers 줄 아래에 `- run: npx tsx scripts/test-sync.ts` 추가(보호 파일이라 직접 수정 필요).
 - 다음 단계: 명예의 전당(3분야 랭킹: 프로젝트 완료 / 사무실 꾸미기 / 동료 팀워크). 랭킹은 서버 `progress` 기록에서 집계하는 함수(security definer, 공개 필드만 반환)로 만들 예정.
 
@@ -383,6 +383,14 @@ scripts/check-answers.ts  정답 자동 점검
 ## 30. 계정 삭제 (2026-12-18)
 - App Store 규칙(계정을 만들 수 있는 앱은 앱 안에서 삭제 가능해야 함). 기록 탭 계정 카드 맨 아래 작은 "계정 삭제" → 지워지는 것 안내 + 비밀번호 확인 → 삭제.
 - 서버: Edge Function `supabase/functions/delete-account/index.ts`. 토큰을 `admin.auth.getUser`로 확인하고 그 사람만 `admin.auth.admin.deleteUser`. 계정을 가리키는 표는 모두 on delete cascade(공지사항 글쓴이만 set null)라 함께 지워짐. 배포 방법은 SERVER-SETUP.md "계정 삭제 함수".
-- 앱: `cloud.ts` `deleteAccount(password)` — 비밀번호로 다시 로그인해 본인 확인 → 함수 호출 → 이 기기 로그인과 계정 메타(`cloud-quest-account-v1`)를 비움. 이 기기의 학습 기록(progress)은 남겨 어느 계정에도 속하지 않은 기록이 됨.
+- 앱: `cloud.ts` `deleteAccount(password)` — 비밀번호로 다시 로그인해 본인 확인 → 함수 호출 → 이 기기 로그인과 계정 메타(`cloud-quest-account-v1`)를 비움. 이 기기도 처음 상태로 비움(31절 `clearDevice`). iCloud 백업은 남김.
 - 검사: test-board.ts(함수가 토큰 주인만 지우는지, 계정을 가리키는 참조가 모두 cascade/set null인지), 가짜 서버로 틀린 비밀번호·삭제·다시 로그인 실패·기기 기록 유지 확인. 2026-12-18 실제 Supabase에 함수를 올리고 테스트 페이지에서 테스트 계정 삭제를 사용자가 확인함.
+
+## 31. 로그아웃하면 기기를 처음 상태로 (2026-12-18) — 11절 동기화 규칙의 로그아웃 부분보다 우선
+- 로그아웃하면 이 기기의 기록(progress)을 처음 상태(`emptyProgress`)로 비우고, 계정 메타를 비워 어느 계정에도 속하지 않은 기기로 만듦. 진행 중인 프로젝트도 비우고 iCloud 자동 백업도 끔(빈 기록이 iCloud 백업을 덮어쓰지 않게). `cloud.ts` `clearDevice`.
+- 기록은 계정(서버)에 남아 있어 다시 로그인하면 불러옴(기기가 비어 있으면 서버 기록 사용).
+- 로그인하지 않고 쌓은 기록은 가입하면(서버 기록 없는 새 계정) 그 계정에 올라감. 서버 기록이 있는 기존 계정에 로그인하면 합치지 않고 계정 기록으로 바꿈(`adopt`, 기기 기록은 버림).
+- 로그아웃 전 확인 창은 없음. 올릴 기록이 있으면 한 번 올려 보고 바로 로그아웃.
+- 계정 삭제 뒤에도 같은 방식으로 기기를 처음 상태로 비움(iCloud 백업은 그대로).
+- 검사: test-sync.ts 8·8-1·10번(로그아웃 → 기기 비움·서버 그대로, 기존 계정 로그인은 합치지 않음, 새 계정 가입은 기기 기록 저장). 가짜 서버로 손님 플레이 → 가입 저장 → 로그아웃 비움 → 로그인 불러옴 확인.
 

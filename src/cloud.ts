@@ -1,4 +1,5 @@
 import { KEY_PREFIX } from './env'
+import { setICloudAuto } from './icloud'
 // 계정과 서버 동기화 (Supabase)
 // - 로그인은 선택. 로그인하지 않으면 지금처럼 기기에만 저장한다.
 // - 기기의 기록(localStorage)이 기준이고, 바뀔 때마다 잠시 뒤 서버에 올린다.
@@ -334,10 +335,11 @@ async function adopt(): Promise<string> {
     if (extra) await syncNow()
     return '계정의 기록을 불러왔어요.'
   }
-  apply(mergeProgress(local, row.data))
-  saveMeta({ ...who, rev: row.rev, dirty: true, force: false })
-  await syncNow()
-  return '이 기기의 기록과 계정의 기록을 합쳤어요.'
+  // 로그인하지 않고 쌓은 기록이 있어도 기존 계정에는 합치지 않고 계정 기록으로 바꾼다(2026-12-18 기획 결정)
+  onSwitched()
+  apply(row.data)
+  saveMeta({ ...who, rev: row.rev, dirty: false, force: false, lastSync: Date.now() })
+  return '계정의 기록을 불러왔어요.'
 }
 
 export async function signIn(username: string, password: string): Promise<string> {
@@ -372,16 +374,27 @@ export async function signUp(input: { username: string; password: string; nickna
   return signIn(input.username, input.password)
 }
 
-/** 로그아웃. 올리지 못한 기록이 있으면 false(화면에서 한 번 더 확인) */
-export async function signOut(forceLeave = false): Promise<boolean> {
-  if (loadMeta().dirty) await syncNow()
-  if (loadMeta().dirty && !forceLeave) return false
+/**
+ * 이 기기를 처음 상태로 비운다(로그아웃·계정 삭제 뒤, 2026-12-18 기획 결정).
+ * 기록은 계정(서버)에 남아 있고, 다시 로그인하면 불러온다. 진행 중인 프로젝트도 비우고,
+ * 빈 기록이 iCloud 백업을 덮어쓰지 않게 iCloud 자동 백업도 끈다.
+ */
+function clearDevice() {
+  saveMeta({ rev: 0, dirty: false, force: false })
+  apply(emptyProgress())
+  onSwitched()
+  setICloudAuto(false)
+}
+
+/** 로그아웃. 올릴 기록이 있으면 한 번 올려 보고, 기기 기록은 처음 상태로 비운다 */
+export async function signOut(): Promise<void> {
+  if (loadMeta().dirty) await syncNow().catch(() => undefined)
   await sb().auth.signOut({ scope: 'local' })
   cancelBoardRequests()
   signedIn = false
   uid = null
+  clearDevice()
   emit()
-  return true
 }
 
 export async function changeNickname(nickname: string) {
@@ -453,7 +466,7 @@ const DELETE_ERRORS: Record<string, string> = {
 
 /**
  * 계정 삭제(App Store 규칙). 비밀번호로 한 번 더 본인 확인 → 서버 함수(delete-account)가 계정과
- * 서버의 기록·프로필·게시판 글을 지운다. 이 기기에 저장된 학습 기록은 남기고, 어느 계정에도 속하지 않은 기록이 된다.
+ * 서버의 기록·프로필·게시판 글을 지운다. 이 기기도 처음 상태로 비운다(iCloud 백업은 그대로).
  */
 export async function deleteAccount(password: string): Promise<void> {
   if (!enabled || !signedIn) throw new Error('로그인이 필요해요.')
@@ -473,12 +486,12 @@ export async function deleteAccount(password: string): Promise<void> {
     if (res?.status === 404) throw new Error('계정 삭제 기능이 아직 서버에 준비되지 않았어요. 관리자에게 알려 주세요.')
     throw new Error(DELETE_ERRORS[code] ?? '계정을 삭제하지 못했어요. 잠시 뒤 다시 시도해 주세요.')
   }
-  // 서버에서는 이미 지워졌으므로, 이 기기의 로그인과 계정 표시만 정리한다
+  // 서버에서는 이미 지워졌으므로, 이 기기의 로그인을 끝내고 기기를 처음 상태로 비운다
   await sb()
     .auth.signOut({ scope: 'local' })
     .catch(() => undefined)
   cancelBoardRequests()
-  saveMeta({ rev: 0, dirty: false, force: false })
+  clearDevice()
   signedIn = false
   uid = null
   lastError = undefined
@@ -536,5 +549,6 @@ export const __test = {
     uid = user
   },
   adopt: () => adopt(),
+  clearDevice: () => clearDevice(),
   meta: () => loadMeta(),
 }

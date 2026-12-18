@@ -136,29 +136,43 @@ await syncNow()
 onPush = null
 ok(ids(server.get('u1')!.data) === [P1, P2].sort().join(',') && !__test.meta().dirty, '7. 올리는 도중 바뀐 기록도 이어서 올라감')
 
-// 8. 로그아웃 상태에서 한 기록도 다시 로그인하면 올라감
+// 8. 로그아웃하면 기기 기록을 처음 상태로 비움(서버 기록은 그대로) → 로그아웃 상태에서 한 기록은 기존 계정에 로그인해도 합치지 않음
+device('A', 'u1')
+const before8 = ids(server.get('u1')!.data)
+__test.clearDevice()
+ok(local().completions.length === 0 && !__test.meta().userId && !__test.meta().dirty, '8. 로그아웃하면 기기 기록이 처음 상태로')
+ok(ids(server.get('u1')!.data) === before8, '   서버(계정) 기록은 그대로')
 device('A', null)
 complete(P3)
-ok(__test.meta().dirty, '8. 로그아웃 상태 기록은 업로드 대기로 표시')
+ok(!__test.meta().userId && local().completions.length === 1, '   로그아웃 상태 기록은 어느 계정에도 속하지 않은 기기 기록')
 device('A', 'u1')
 console.log('   A:', await __test.adopt())
-ok(ids(server.get('u1')!.data).includes(P3), '   다시 로그인하면 올라감')
+ok(ids(server.get('u1')!.data) === before8 && ids(local()) === before8, '   기존 계정에 로그인하면 계정 기록으로 바뀌고 합치지 않음')
+// 8-1. 로그인하지 않고 쌓은 기록은 새로 가입한 계정(서버 기록 없음)에 저장됨
+__test.clearDevice()
+device('A', null)
+complete(P2)
+device('A', 'u-new')
+await __test.adopt()
+ok(ids(server.get('u-new')!.data) === P2, '8-1. 로그인 없이 쌓은 기록은 가입한 새 계정에 저장')
+device('A', 'u1')
+await __test.adopt()
 
 // 9. 같은 기기에서 다른 계정 로그인 → 이 계정 기록으로 바뀌고 이전 기록은 따로 보관
 device('A', 'u2')
 console.log('   A:', await __test.adopt())
 ok(local().completions.length === 0 && __test.meta().userId === 'u2', '9. 다른 계정 로그인: 이전 계정 기록이 섞이지 않음')
 ok(!!stores.A.get('cloud-quest-progress-other-account'), '   이전 계정 기록은 기기에 따로 보관')
-ok(ids(server.get('u1')!.data).includes(P3), '   이전 계정 서버 기록은 그대로')
+ok(ids(server.get('u1')!.data) === before8, '   이전 계정 서버 기록은 그대로')
 
-// 10. 기존 기록이 있는 기기에서, 서버에도 기록이 있는 계정으로 처음 로그인 → 합침
+// 10. 기존 기록이 있는 기기에서, 서버에도 기록이 있는 계정으로 처음 로그인 → 합치지 않고 계정 기록 사용
 stores.B = new Map()
 device('B', null)
 complete(P4)
 device('B', 'u1')
 console.log('   B:', await __test.adopt())
 const m10 = server.get('u1')!.data
-ok(ids(m10).includes(P4) && ids(m10).includes(P3), '10. 기록 있는 새 기기 로그인: 기기 기록과 계정 기록을 합침')
+ok(!ids(m10).includes(P4) && ids(local()) === ids(m10), '10. 기록 있는 기기 로그인: 합치지 않고 계정 기록으로 바뀜')
 
 // 11. 새 기기의 기본 팀이 기존 서버 계정의 선택 팀을 덮어쓰면 안 됨
 server.set('chosen-team', { data: { ...S.emptyProgress(), team: ['bahee', 'jiae', 'yeager'] }, rev: 1 })

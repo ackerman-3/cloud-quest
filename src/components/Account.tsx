@@ -23,7 +23,6 @@ export function AccountCard({ onMessage, progress }: { onMessage: (m: string) =>
   const c = useCloud()
   const [sheet, setSheet] = useState<null | 'login' | 'signup' | 'password'>(null)
   const [editing, setEditing] = useState(false)
-  const [askLeave, setAskLeave] = useState(false)
   const [askDelete, setAskDelete] = useState(false)
 
   if (!c.enabled) return null
@@ -85,8 +84,8 @@ export function AccountCard({ onMessage, progress }: { onMessage: (m: string) =>
             <button
               className="small ghost"
               onClick={async () => {
-                if (await signOut()) onMessage('로그아웃했어요. 이 기기의 기록은 그대로 남아요.')
-                else setAskLeave(true)
+                await signOut()
+                onMessage('로그아웃했어요. 기록은 계정에 저장돼 있어서 다시 로그인하면 불러와요.')
               }}
             >
               로그아웃
@@ -102,28 +101,9 @@ export function AccountCard({ onMessage, progress }: { onMessage: (m: string) =>
               onCancel={() => setAskDelete(false)}
               onDone={() => {
                 setAskDelete(false)
-                onMessage('계정을 삭제했어요. 이 기기의 학습 기록은 그대로 남아 있어요.')
+                onMessage('계정을 삭제했어요.')
               }}
             />
-          )}
-          {askLeave && (
-            <div className="reset-confirm">
-              <b>아직 계정에 반영되지 않은 기록이 있어요.</b>
-              <p>지금 로그아웃해도 이 기기에는 남아 있고, 같은 계정으로 다시 로그인하면 반영돼요.</p>
-              <div className="row-wrap">
-                <button onClick={() => setAskLeave(false)}>취소</button>
-                <button
-                  className="danger"
-                  onClick={async () => {
-                    await signOut(true)
-                    setAskLeave(false)
-                    onMessage('로그아웃했어요.')
-                  }}
-                >
-                  그래도 로그아웃
-                </button>
-              </div>
-            </div>
           )}
         </>
       )}
@@ -309,8 +289,8 @@ function DeleteAccount({ username, onCancel, onDone }: { username?: string; onCa
     <form className="reset-confirm" onSubmit={(e) => void submit(e)}>
       <b>계정을 삭제할까요?</b>
       <p>
-        계정{username ? `(@${username})` : ''}과 서버에 저장된 학습 기록·랭킹·프로필·문의 게시판 글과 댓글이 모두 지워지고 되돌릴 수 없어요. 이 기기에
-        저장된 학습 기록은 남아요.
+        계정{username ? `(@${username})` : ''}과 서버에 저장된 학습 기록·랭킹·프로필·문의 게시판 글과 댓글이 모두 지워지고 되돌릴 수 없어요. 이 기기의
+        기록도 처음 상태로 비워져요.
       </p>
       <label className="account-delete-pw">
         비밀번호 확인
