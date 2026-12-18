@@ -1,5 +1,6 @@
 // 계정 카드(기록 탭)와 로그인·가입 시트
 import { useEffect, useState, type FormEvent } from 'react'
+import { useSheet } from './useSheet'
 import { titleName } from '../data/ranking'
 import { randomNickname } from '../data/nicknames'
 import { ownedTitles, type Progress } from '../store'
@@ -135,6 +136,7 @@ function AuthSheet({
   onDone: (m: string) => void
   onSwitch: (m: 'login' | 'signup') => void
 }) {
+  const sh = useSheet(onClose)
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [password2, setPassword2] = useState('')
@@ -187,11 +189,11 @@ function AuthSheet({
   }
 
   return (
-    <div className="sheet-back" onClick={onClose}>
-      <div className="sheet auth-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
-        <header className="sheet-head">
+    <div className="sheet-back" ref={sh.back} onClick={sh.close}>
+      <div className="sheet auth-sheet" ref={sh.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={title}>
+        <header className="sheet-head" {...sh.grab}>
           <b>{title}</b>
-          <button className="ghost small" onClick={onClose}>
+          <button className="ghost small" onClick={sh.close}>
             닫기
           </button>
         </header>

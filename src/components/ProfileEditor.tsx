@@ -1,5 +1,6 @@
 // 프로필 설정: 프로필 사진(동물 또는 직접 만든 캐릭터 얼굴) · 닉네임(랜덤) · 대표 칭호 · 상태메시지. 랭킹·홈 상단·기록 탭 계정 카드에서 연다
 import { useEffect, useState } from 'react'
+import { useSheet } from './useSheet'
 import { updateProfile } from '../cloud'
 import { ANIMALS } from '../data/animalArt'
 import { decodeFace } from '../data/face'
@@ -28,6 +29,7 @@ export function ProfileEditor({
   onClose: () => void
   onSaved: () => void
 }) {
+  const sh = useSheet(onClose)
   const savedFace = decodeFace(initial.avatar) ? initial.avatar! : null
   const [avatar, setAvatar] = useState(savedFace ?? animalFor(initial.avatar, seed))
   /** 만들어 둔 캐릭터 얼굴. 동물로 바꿔 골라도 창을 닫기 전까지 남겨 둔다 */
@@ -77,11 +79,11 @@ export function ProfileEditor({
     )
 
   return (
-    <div className="sheet-back" onClick={onClose}>
-      <div className="sheet rk-edit" onClick={(e) => e.stopPropagation()} role="dialog" aria-label="프로필 설정">
-        <header className="sheet-head">
+    <div className="sheet-back" ref={sh.back} onClick={sh.close}>
+      <div className="sheet rk-edit" ref={sh.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="프로필 설정">
+        <header className="sheet-head" {...sh.grab}>
           <b>프로필 설정</b>
-          <button className="ghost small" onClick={onClose}>
+          <button className="ghost small" onClick={sh.close}>
             닫기
           </button>
         </header>
@@ -137,7 +139,7 @@ export function ProfileEditor({
           </label>
           {err && <p className="auth-err">{err}</p>}
           <div className="rk-edit-actions">
-            <button onClick={onClose}>취소</button>
+            <button onClick={sh.close}>취소</button>
             <button className="primary" disabled={busy} onClick={save}>
               {busy ? '저장 중…' : '저장'}
             </button>

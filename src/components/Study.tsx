@@ -1,5 +1,6 @@
 // 학습 탭: 개념 노트 목록과 노트 보기(기본 개념 + 구성도 읽기 + 문제 속 단서)
 import { useEffect, useRef, useState } from 'react'
+import { useSheet } from './useSheet'
 import { NOTES, type Note } from '../data/notes'
 import { PROJECTS, LEVELS } from '../data/projects'
 import { Canvas, SvcIcon } from './Canvas'
@@ -264,6 +265,7 @@ export function NoteView({
 
 /** 프로젝트 화면 등 위에 띄우는 노트 시트 */
 export function NoteSheet({ note, onClose }: { note: Note; onClose: () => void }) {
+  const sh = useSheet(onClose)
   useEffect(() => {
     const prev = document.body.style.overflow
     document.body.style.overflow = 'hidden'
@@ -272,13 +274,13 @@ export function NoteSheet({ note, onClose }: { note: Note; onClose: () => void }
     }
   }, [])
   return (
-    <div className="sheet-back" onClick={onClose}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()}>
-        <header className="sheet-head">
+    <div className="sheet-back" ref={sh.back} onClick={sh.close}>
+      <div className="sheet" ref={sh.sheet} onClick={(e) => e.stopPropagation()}>
+        <header className="sheet-head" {...sh.grab}>
           <b>
             {note.emoji} {note.title}
           </b>
-          <button className="ghost small" onClick={onClose}>
+          <button className="ghost small" onClick={sh.close}>
             닫기
           </button>
         </header>

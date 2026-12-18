@@ -5,6 +5,7 @@ import { CATEGORIES, PERIOD_LABEL, QUESTIONS, titleName, type CategoryId } from 
 import { ownedTitles, type Progress } from '../store'
 import { ProfileAvatar } from './AnimalAvatar'
 import { ProfileEditor } from './ProfileEditor'
+import { useSheet } from './useSheet'
 import { PixelArt } from './Office'
 
 type Ranked = RankRow & { rank: number | null; tie: boolean }
@@ -58,6 +59,7 @@ export function Ranking({ progress, onBack, onLogin }: {
   const [rows, setRows] = useState<RankRow[] | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [sel, setSel] = useState<string | null>(null)
+  const sh = useSheet(useCallback(() => setSel(null), []))
   const [editing, setEditing] = useState(false)
 
   const load = useCallback(() => {
@@ -248,11 +250,11 @@ export function Ranking({ progress, onBack, onLogin }: {
       )}
 
       {shown && (
-        <div className="sheet-back" onClick={() => setSel(null)}>
-          <div className="sheet rk-sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`${shown.nickname} 프로필`}>
-            <header className="sheet-head">
+        <div className="sheet-back" ref={sh.back} onClick={sh.close}>
+          <div className="sheet rk-sheet" ref={sh.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={`${shown.nickname} 프로필`}>
+            <header className="sheet-head" {...sh.grab}>
               <b>{shown.is_me ? '내 프로필' : '프로필'}</b>
-              <button className="ghost small" onClick={() => setSel(null)}>
+              <button className="ghost small" onClick={sh.close}>
                 닫기
               </button>
             </header>

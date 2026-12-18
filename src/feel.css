@@ -1,0 +1,182 @@
+/* ─────────────────────────────────────────────
+   만졌을 때의 느낌(2026-12-19)
+   Apple의 "누르는 순간 반응·나온 곳으로 들어가기·끌어서 닫기·동작 줄이기 존중"을
+   배치와 색은 그대로 둔 채 움직임에만 적용한다. 참고: emilkowalski/skills apple-design(MIT)
+   ───────────────────────────────────────────── */
+
+/* 1. 누르는 순간 반응: 손가락이 닿자마자 살짝 작아지고, 떼면 부드럽게 돌아온다.
+   transform 대신 scale 속성을 써서, 이미 transform으로 자리를 잡은 버튼도 움직이지 않게 한다. */
+:where(button, [role='button']) {
+  transition: scale 0.16s cubic-bezier(0.25, 1, 0.5, 1);
+  touch-action: manipulation; /* 두 번 눌러 확대 대기를 없애 바로 반응 */
+}
+:where(button, [role='button']):not(:disabled):active {
+  scale: var(--press, 0.97);
+  transition-duration: 0.06s;
+}
+/* 넓은 카드형 버튼은 조금만 */
+.pitem,
+.note-list button,
+.rk-list button,
+.rk-mebar,
+.mission,
+.o-act,
+.bottom-nav > button,
+.cal-d {
+  --press: 0.985;
+}
+/* 끌기용 손잡이·사무실 물건처럼 이미 다른 반응이 있는 것은 그대로 */
+.o-grip,
+.edge-hit,
+.o-scene button,
+.lobby-mate,
+.play-btn,
+.canvas button {
+  --press: 1;
+}
+
+/* 2. 아래에서 나오는 창: 나온 곳(아래)으로 들어간다. 곡선은 아이폰 시트와 비슷한 감속 곡선 */
+.sheet-back {
+  animation: feel-fade-in 0.28s ease-out;
+}
+.sheet-back > .sheet {
+  animation: feel-sheet-in 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.o-sheet {
+  animation: feel-sheet-in 0.42s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.o-dim {
+  animation: feel-fade-in 0.28s ease-out;
+}
+/* 가운데 창으로 뜨는 넓은 화면에서는 아래에서 살짝만 올라온다 */
+@media (min-width: 700px) {
+  .sheet-back > .rk-sheet,
+  .sheet-back > .rk-edit {
+    animation-name: feel-pop-in;
+  }
+}
+@media (min-width: 900px) {
+  .sheet-back > .auth-sheet {
+    animation-name: feel-pop-in;
+  }
+}
+/* 닫을 때(useSheet가 붙임) */
+.feel-closing {
+  animation: feel-fade-out 0.24s ease-in forwards !important;
+}
+.feel-closing > .sheet,
+.feel-closing.o-sheet,
+.o-sheet.feel-closing {
+  animation: feel-sheet-out 0.24s cubic-bezier(0.32, 0.72, 0, 1) forwards !important;
+}
+/* 끌고 있는 동안에는 손가락을 그대로 따라간다 */
+.feel-dragging {
+  animation: none !important;
+  transition: none !important;
+  user-select: none;
+}
+/* 끌어서 닫는 손잡이 자리: 세로로 끄는 동작을 브라우저 스크롤이 가로채지 않게 */
+.sheet-head,
+.o-grip {
+  touch-action: none;
+}
+
+@keyframes feel-fade-in {
+  from { opacity: 0; }
+}
+@keyframes feel-fade-out {
+  to { opacity: 0; }
+}
+@keyframes feel-sheet-in {
+  from { transform: translateY(100%); }
+}
+@keyframes feel-sheet-out {
+  to { transform: translateY(100%); }
+}
+@keyframes feel-pop-in {
+  from { transform: translateY(24px) scale(0.98); opacity: 0; }
+}
+
+/* 3. 동작 줄이기(아이폰 설정 → 손쉬운 사용 → 동작 → 동작 줄이기)를 켠 사람에게는
+   미끄러지는 움직임 대신 짧은 페이드만 보여 주고, 반복 움직임은 멈춘다. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+  }
+  .sheet-back > .sheet,
+  .o-sheet,
+  .feel-closing > .sheet,
+  .o-sheet.feel-closing {
+    animation-name: feel-fade-in !important;
+    animation-duration: 0.18s !important;
+  }
+  .feel-closing,
+  .feel-closing > .sheet,
+  .o-sheet.feel-closing {
+    animation-name: feel-fade-out !important;
+  }
+  :where(button, [role='button']):not(:disabled):active {
+    scale: 1;
+  }
+}
+
+/* 4. 아이패드·넓은 화면: 긴 목록은 두 줄로 보여 빈 공간을 줄인다(휴대폰 배치는 그대로) */
+@media (min-width: 900px) {
+  .plist,
+  .note-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+  }
+  .plist > li > .pitem,
+  .note-list button {
+    height: 100%;
+  }
+}
+
+/* ── 프로젝트 머리글(2026-12-19): 버튼 줄 + 큰 제목(최대 2줄) + 단계 막대 ── */
+.play-head.pg { display: block; padding: 0 0 12px; }
+.pg > * { max-width: 980px; margin-inline: auto; padding-inline: 12px; }
+.pg-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; }
+.play-head.pg .pg-bar button {
+  display: inline-flex; align-items: center; gap: 4px; min-height: 44px; padding: 0 10px;
+  border: 0; border-radius: 12px; background: transparent; box-shadow: none;
+  color: #fff; font-family: var(--font-title); font-size: 15px; font-weight: 700; white-space: nowrap;
+  transition: background 0.15s, scale 0.16s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.play-head.pg .pg-bar button:active { background: rgba(255, 255, 255, 0.14); }
+.play-head.pg .pg-back { margin-left: -8px; padding-left: 4px; }
+.pg-back svg { width: 20px; height: 20px; }
+.pg-actions { display: flex; align-items: center; gap: 2px; margin-right: -6px; }
+.play-head.pg .pg-note { color: #d6e4ff; }
+.play-head.pg .pg-quit { color: #ffb4aa; }
+
+.pg-titlebox { padding-top: 2px; }
+.pg-meta { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.pg-meta small { min-width: 0; font-size: 12px; font-weight: 600; color: #b9cbef; }
+.pg-badge { flex-shrink: 0; padding: 2px 8px; border-radius: 99px; font-size: 11px; font-weight: 800; background: rgba(255, 255, 255, 0.14); color: #e3ecff; }
+.pg-badge.warn { background: rgba(255, 196, 77, 0.2); color: #ffd98a; }
+.pg-title { margin: 3px 0 0; font-family: var(--font-title); font-size: 18px; font-weight: 800; line-height: 1.3; letter-spacing: -0.3px; color: #fff; }
+
+.pg-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.pg-steps { flex: 1; display: flex; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.pg-steps li { flex: 1; min-width: 0; }
+.pg-steps li i { display: block; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.18); transition: background 0.3s; }
+.pg-steps li.done i { background: #7fb2ff; }
+.pg-steps li.cur i { background: #fff; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25), 0 0 8px rgba(160, 200, 255, 0.6); }
+.pg-steps li span { display: none; }
+.pg-now { flex-shrink: 0; margin: 0; font-size: 12px; font-weight: 700; color: #dfe9ff; white-space: nowrap; }
+.pg-now b { font-family: var(--font-title); color: #fff; margin-right: 3px; }
+
+@media (min-width: 640px) {
+  .pg > * { padding-inline: 20px; }
+  .pg-title { font-size: 20px; }
+  .pg-now { display: none; }
+  .pg-steps { gap: 6px; }
+  .pg-steps li span { display: block; margin-top: 6px; font-size: 12px; font-weight: 600; color: #9fb3dc; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pg-steps li.done span { color: #cfe0ff; }
+  .pg-steps li.cur span { color: #fff; font-weight: 800; }
+}
+@media (prefers-reduced-motion: reduce) { .pg-steps li i { transition: none; } }

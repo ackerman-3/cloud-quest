@@ -20,6 +20,7 @@ import type { Look } from '../pixel'
 import { matesOf, setMates, type Progress } from '../store'
 import { FacePanel, HairPanel, Swatches, TopPanel } from './LookPanels'
 import { Sprite } from './Sprite'
+import { useSheet } from './useSheet'
 
 type Tab = 'persona' | 'hair' | 'face' | 'cloth' | 'prop'
 const TABS: { id: Tab; label: string }[] = [
@@ -44,9 +45,10 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
   const edited = SEAT_IDS.filter((s) => draft[s])
   const changed = edited.length > 0
 
+  const sh = useSheet(onClose)
   const close = () => {
     if (changed && !confirm(`저장하지 않은 변경이 있어요(${edited.map(seatLabel).join(', ')}). 닫을까요?`)) return
-    onClose()
+    sh.close()
   }
   const save = (seats: SeatId[]) => {
     const clean = Object.fromEntries(seats.map((s) => [s, { ...draft[s]!, name: cleanName(draft[s]!.name) }]))
@@ -58,10 +60,19 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
 
   return (
     <>
-      <div className="o-dim" onClick={close} />
-      <div ref={sheet} className="o-sheet me-sheet" role="dialog" aria-label="동료 꾸미기">
+      <div className="o-dim" ref={sh.back} onClick={close} />
+      <div
+        ref={(el) => {
+          sheet.current = el
+          sh.sheet(el)
+        }}
+        className="o-sheet me-sheet"
+        role="dialog"
+        aria-label="동료 꾸미기"
+      >
         <div className="me-top">
-          <button className="o-grip" onClick={close} aria-label="닫기" />
+          {/* 손잡이만 끌어서 닫기. 저장하지 않은 변경이 있으면 확인 창이 있는 닫기만 쓴다 */}
+          <button className="o-grip" onClick={close} aria-label="닫기" {...(changed ? {} : sh.grab)} />
           <div className="o-tabs three me-seats">
             {SEAT_IDS.map((s) => (
               <button key={s} className={seat === s ? 'on' : ''} onClick={() => setSeat(s)}>

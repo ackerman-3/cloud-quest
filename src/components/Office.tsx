@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import '../office-warm.css'
+import { useSheet } from './useSheet'
 import roomBg from '../assets/office/room.png'
 import { ART, ART_PAL } from '../data/officeArt'
 import { DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, furniture, memento, recommendFurniture, rollDice, type Furniture } from '../data/office'
@@ -297,6 +298,8 @@ export function Office({
     setPop(null)
     setFx(null)
   }
+  // 동료 패널을 닫을 때 아래로 내려가며 닫히고, 손잡이를 끌어서도 닫을 수 있게
+  const panel = useSheet(closePanel)
 
   /** 새로 받은 기념품·올라간 팀워크 단계 알림 */
   const afterGain = (next: Progress) => {
@@ -839,9 +842,17 @@ export function Office({
       {/* ── 동료 패널 ── */}
       {f && sel && (
         <>
-          <div className="o-dim" onClick={closePanel} />
-          <div className="o-sheet" ref={sheetRef} role="dialog" aria-label={`${chars[sel].name} 프로필`}>
-            <button className="o-grip" onClick={closePanel} aria-label="닫기" />
+          <div className="o-dim" ref={panel.back} onClick={panel.close} />
+          <div
+            className="o-sheet"
+            ref={(el) => {
+              sheetRef.current = el
+              panel.sheet(el)
+            }}
+            role="dialog"
+            aria-label={`${chars[sel].name} 프로필`}
+          >
+            <button className="o-grip" onClick={panel.close} aria-label="닫기" {...panel.grab} />
             <div className="o-prof">
               <div key={fx?.key} className={`o-portrait ${fx ? 'got' : ''}`}>
                 <Sprite cfg={chars[sel]} talking={typing} className="o-portrait-spr" />

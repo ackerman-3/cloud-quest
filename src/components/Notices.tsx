@@ -1,5 +1,6 @@
 // 공지사항: 누구나 읽고, 관리자만 등록·수정·삭제한다(관리자 확인은 서버가 한다)
 import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { useSheet } from './useSheet'
 import { NOTICE_BODY_MAX, NOTICE_TITLE_MAX, type Notice, type NoticeDraft } from '../data/notices'
 import { deleteNotice, markNoticesSeen, refreshNotices, saveNotice, useNotices } from '../notices'
 
@@ -119,6 +120,7 @@ export function Notices({ onBack }: { onBack: () => void }) {
 }
 
 function NoticeEditor({ initial, onClose, onSaved }: { initial: NoticeDraft; onClose: () => void; onSaved: () => void }) {
+  const sh = useSheet(onClose)
   const [d, setD] = useState(initial)
   const [err, setErr] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -127,7 +129,7 @@ function NoticeEditor({ initial, onClose, onSaved }: { initial: NoticeDraft; onC
   const changed = d.title !== initial.title || d.body !== initial.body || d.pinned !== initial.pinned
   const close = () => {
     if (busy || (changed && !confirm('작성 중인 공지를 닫을까요? 내용이 사라져요.'))) return
-    onClose()
+    sh.close()
   }
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -144,8 +146,8 @@ function NoticeEditor({ initial, onClose, onSaved }: { initial: NoticeDraft; onC
     }
   }
   return (
-    <div className="sheet-back" onClick={close}>
-      <div className="sheet" onClick={(e) => e.stopPropagation()} role="dialog" aria-label={initial.id ? '공지 고치기' : '공지 쓰기'}>
+    <div className="sheet-back" ref={sh.back} onClick={close}>
+      <div className="sheet" ref={sh.sheet} onClick={(e) => e.stopPropagation()} role="dialog" aria-label={initial.id ? '공지 고치기' : '공지 쓰기'}>
         <header className="sheet-head">
           <b>{initial.id ? '공지 고치기' : '공지 쓰기'}</b>
           <button className="ghost small" onClick={close}>

@@ -62,6 +62,7 @@ export function Play({
 
   const labels = [...new Set(order.map((i) => stepLabel(project, i)))]
   const curLabel = stepLabel(project, order[step])
+  const curIdx = labels.indexOf(curLabel)
 
   return (
     <div className="play">
@@ -85,34 +86,57 @@ export function Play({
           </div>
         </div>
       )}
-      <header className="play-head">
-        <button className="ghost small" onClick={onExit}>
-          ← {only ? '목록으로' : '메인으로'}
-        </button>
-        <div className="play-title">
-          <small>{project.org}</small>
-          <b>{project.title}</b>
+      {/* 머리글(2026-12-19): 버튼 줄 + 큰 제목(최대 2줄) + 단계 막대 */}
+      <header className="play-head pg">
+        <div className="pg-bar">
+          <button className="pg-back" onClick={onExit}>
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            {only ? '목록으로' : '메인으로'}
+          </button>
+          <div className="pg-actions">
+            {note && (
+              <button className="pg-note" onClick={() => setNoteOpen(true)} aria-label={`개념 노트 보기: ${note.title}`}>
+                <span aria-hidden="true">📘</span> 개념
+              </button>
+            )}
+            {!only && (
+              <button className="pg-quit" onClick={() => setQuitOpen(true)}>
+                그만두기
+              </button>
+            )}
+          </div>
         </div>
-        {only && <span className="pill">{only === 'quiz' ? '퀴즈만' : '구성도만'}</span>}
-        {peeked && <span className="pill warn">해설 참고</span>}
-        {note && (
-          <button className="ghost small note-btn" onClick={() => setNoteOpen(true)} title={note.title}>
-            📘 개념
-          </button>
-        )}
-        {!only && (
-          <button className="ghost small quit-btn" onClick={() => setQuitOpen(true)}>
-            그만두기
-          </button>
-        )}
+        <div className="pg-titlebox">
+          <div className="pg-meta">
+            <small className="t-1">{project.org}</small>
+            {only && <span className="pg-badge">{only === 'quiz' ? '퀴즈만' : '구성도만'}</span>}
+            {peeked && (
+              <span className="pg-badge warn" title="해설·정답을 봐서 별이 1개 줄어요">
+                해설 참고 ★−1
+              </span>
+            )}
+          </div>
+          <h1 className="pg-title t-2">{project.title}</h1>
+        </div>
+        <div className="pg-progress">
+          <ol className="pg-steps" aria-label="진행 단계">
+            {labels.map((l, i) => (
+              <li key={l} className={i === curIdx ? 'cur' : i < curIdx ? 'done' : ''} aria-current={i === curIdx ? 'step' : undefined}>
+                <i aria-hidden="true" />
+                <span>{l}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="pg-now" aria-hidden="true">
+            <b>
+              {curIdx + 1}/{labels.length}
+            </b>{' '}
+            {curLabel}
+          </p>
+        </div>
       </header>
-      <ol className="steps">
-        {labels.map((l) => (
-          <li key={l} className={l === curLabel ? 'cur' : labels.indexOf(l) < labels.indexOf(curLabel) ? 'done' : ''}>
-            {l}
-          </li>
-        ))}
-      </ol>
 
       {s.t === 'talk' && <Talk key={step} scene={s.scene} lines={s.lines} onDone={next} />}
       {s.t === 'quiz' && <QuizView key={step} scene={s.scene} quiz={s.quiz} onPeek={() => setPeeked(true)} onDone={next} />}
