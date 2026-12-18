@@ -117,25 +117,22 @@ export function Play({
                 해설 참고 ★−1
               </span>
             )}
+            <p className="pg-now" aria-hidden="true">
+              <b>
+                {curIdx + 1}/{labels.length}
+              </b>
+              {curLabel}
+            </p>
           </div>
           <h1 className="pg-title t-2">{project.title}</h1>
         </div>
-        <div className="pg-progress">
-          <ol className="pg-steps" aria-label="진행 단계">
-            {labels.map((l, i) => (
-              <li key={l} className={i === curIdx ? 'cur' : i < curIdx ? 'done' : ''} aria-current={i === curIdx ? 'step' : undefined}>
-                <i aria-hidden="true" />
-                <span>{l}</span>
-              </li>
-            ))}
-          </ol>
-          <p className="pg-now" aria-hidden="true">
-            <b>
-              {curIdx + 1}/{labels.length}
-            </b>{' '}
-            {curLabel}
-          </p>
-        </div>
+        <ol className="pg-progress" aria-label="진행 단계">
+          {labels.map((l, i) => (
+            <li key={l} className={i === curIdx ? 'cur' : i < curIdx ? 'done' : ''} aria-current={i === curIdx ? 'step' : undefined}>
+              <span>{l}</span>
+            </li>
+          ))}
+        </ol>
       </header>
 
       {s.t === 'talk' && <Talk key={step} scene={s.scene} lines={s.lines} onDone={next} />}
