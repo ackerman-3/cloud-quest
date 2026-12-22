@@ -6,7 +6,7 @@
 .note-sky { --note: #cce5f4; --note-back: #a9ccdf; }
 .note-peach { --note: #f6d6b7; --note-back: #dfb993; }
 .inquiry-board { min-height: 90vh; background: #f3f1ec; color: #25354a; padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
-.ib-head { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 35; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 56px; padding: 0 10px; color: #fff; background: #243a54; }
+.ib-head { position: sticky; top: var(--sat); z-index: 35; display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-height: 56px; padding: 0 10px; color: #fff; background: #243a54; }
 .ib-head b { text-align: center; font-family: var(--font-title, sans-serif); font-size: 16px; }
 .ib-head button { width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: #fff; font-size: 30px; line-height: 1; }
 .ib-main { max-width: 1040px; margin: 0 auto; padding: 24px 20px 32px; }

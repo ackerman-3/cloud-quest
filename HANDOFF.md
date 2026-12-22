@@ -177,3 +177,6 @@
 
 ## 22. 만졌을 때의 느낌·아이패드 (2026-12-19)
 - 자세한 내용은 AI-GUIDE.md 32절. 웹은 git-test.bat → git-save.bat, 아이패드 지원은 cloud-quest-ios의 ios-upload.bat으로 다시 올려야 함.
+
+## 23. 태블릿 폭·아이폰 위 여백 (2026-12-23)
+- 자세한 내용은 AI-GUIDE.md 33절. 웹만 바뀌어 git-test.bat → git-save.bat이면 아이폰 앱에도 반영됨. 실제 아이폰·아이패드 확인 필요.
