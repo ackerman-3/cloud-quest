@@ -38,7 +38,7 @@ html.office-warm .o-dock-grip { background: #dccfc2; }
 html.office-warm .bottom-nav > button.bn-center .bn-icon { border: 3px solid #4a3543; box-shadow: 0 4px 0 #4a3543; }
 html.office-warm .play-btn { color: #4a3543; }
 html.office-warm { background: #4a3543; }
-html.office-warm body::before { background: #4a3543; }
+html.office-warm body::before { border-color: #4a3543; }
 html.office-warm .o-act { --tint: #f8efe5; border: 1.5px solid #eadfd3; background: #fbf7f1; box-shadow: 0 2px 0 #eadfd3; }
 html.office-warm .o-trial-tag { background: #8a5a3c; }
 html.office-warm .o-count { background: #8a5a3c; }

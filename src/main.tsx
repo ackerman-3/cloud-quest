@@ -5,6 +5,7 @@ import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css'
 import './index.css'
 import './feel.css'
+import './screens.css'
 import App from './App.tsx'
 import { installDemoServer } from './demoServer'
 

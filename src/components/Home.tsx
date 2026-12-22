@@ -635,12 +635,12 @@ export function Home({
         <>
       <AccountCard onMessage={setAccountMsg} progress={progress} />
       {accountMsg && <p className="ok-note account-msg">{accountMsg}</p>}
-      <section className="card">
+      <section className="card cal-card">
         <h2>학습 달력</h2>
         <Calendar p={progress} />
       </section>
 
-      <section className="card">
+      <section className="card log-card">
         <h2>최근 완료 내역</h2>
         {recent.length === 0 && <p className="muted">아직 완료한 프로젝트가 없어요. 신입 프로젝트부터 시작해 보세요.</p>}
         <ul className="history">

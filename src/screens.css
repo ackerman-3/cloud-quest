@@ -1,0 +1,65 @@
+/* ── 화면 가장자리(2026-12-23): 상태바 자리와 태블릿 폭을 여기서 정한다 ──
+   --sat     상태바 자리 높이. 아이폰이 알려 주는 값에는 카메라 아래 빈틈이 들어 있어 10% 줄여 쓴다
+   --app-max 화면 내용의 최대 폭(PC 980px, 태블릿은 끝까지) */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --app-max: 980px;
+}
+@supports (width: round(1.5px, 1px)) {
+  :root { --sat: round(calc(env(safe-area-inset-top, 0px) * 0.9), 1px); }
+}
+
+/* 상태바 자리를 남색으로 채운다. 아이폰 듀오처럼 시계·카메라가 옆에 오는 화면에서는 그 옆 자리도 채운다 */
+body::before {
+  inset: 0;
+  height: auto;
+  background: none;
+  border: 0 solid #1c2c57;
+  border-width: var(--sat) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+}
+/* 화면에 고정된 메뉴와 창도 그 옆 자리를 비켜 간다 */
+.bottom-nav, .o-sheet {
+  left: env(safe-area-inset-left, 0px);
+  right: env(safe-area-inset-right, 0px);
+}
+.rk-mebar {
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+}
+.sheet-back, .d-bottom {
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+.sim-panel {
+  padding-left: calc(12px + env(safe-area-inset-left, 0px));
+  padding-right: calc(12px + env(safe-area-inset-right, 0px));
+}
+
+/* 휴대폰: 상태바 아래 머리글과 첫 카드 사이 여백을 줄인다 */
+@media (max-width: 699px) {
+  .home > .hud { padding-top: calc(4px + var(--sat)); padding-bottom: 7px; }
+  .office-head { padding-block: 5px 9px; }
+  .home:not(:has(> .hud)) { padding-top: 8px; }
+  .home:not(:has(> .hud)) > .card:first-child { padding-top: 12px; }
+  .dash.study > .card:first-child { padding-top: 10px; }
+}
+
+/* 태블릿(손가락으로 쓰는 넓은 화면): 좌우를 비우지 않고 끝까지 쓴다. PC는 예전 그대로 */
+@media (min-width: 700px) and (pointer: coarse) {
+  :root { --app-max: 100%; }
+  .lobby-scene { height: clamp(420px, 54vh, 620px); border-radius: 0; }
+  .mission { max-width: none; margin-inline: 12px; width: auto; }
+  .ranking, .rk-mebar { max-width: none; }
+  .nt-list, .nt-empty, .nt-msg { width: calc(100% - 24px); }
+  .stage { height: min(60vh, 640px); }
+}
+@media (min-width: 840px) and (pointer: coarse) {
+  /* 의뢰 카드: 왼쪽에 의뢰 내용, 오른쪽에 버튼 */
+  .mission:has(> .mission-actions) { grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); align-items: center; column-gap: 24px; }
+  .mission > .mission-actions { grid-column: 2; grid-row: 1 / span 2; }
+  /* 홈: 오늘의 할 일 | 승급 보상, 기록: 학습 달력 | 최근 완료 내역. 나머지는 한 줄 전체 */
+  .home { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .home > * { grid-column: 1 / -1; }
+  .cal { max-width: 520px; margin-inline: auto; }
+  .home > .quests, .home > #rank-rewards, .home > .cal-card, .home > .log-card { grid-column: auto; }
+}
