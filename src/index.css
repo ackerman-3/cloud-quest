@@ -1688,6 +1688,7 @@ details summary {
   top: calc(var(--sat) + 84px);
   bottom: auto;
   z-index: 60;
+  pointer-events: none; /* 글자만 있는 안내라, 아래에 겹친 시트 손잡이를 가로막지 않게 터치를 통과시킨다 */
 }
 
 .gifts {

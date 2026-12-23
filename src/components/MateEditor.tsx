@@ -18,6 +18,7 @@ import {
 } from '../data/mates'
 import type { Look } from '../pixel'
 import { matesOf, setMates, type Progress } from '../store'
+import { ConfirmDialog } from './ConfirmDialog'
 import { FacePanel, HairPanel, Swatches, TopPanel } from './LookPanels'
 import { Sprite } from './Sprite'
 import { useSheet } from './useSheet'
@@ -42,12 +43,20 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
   const l = m.look
   const set = (next: Mate) => setDraft((d) => ({ ...d, [seat]: next }))
   const setLook = (look: Look) => set({ ...m, look })
-  const edited = SEAT_IDS.filter((s) => draft[s])
-  const changed = edited.length > 0
+  const changed = SEAT_IDS.some((s) => draft[s])
+
+  const [asking, setAsking] = useState(false)
+  const leaving = useRef(false) // 저장 안 하고 닫기를 고른 뒤 창이 내려가는 동안에는 다시 묻지 않는다
 
   const sh = useSheet(onClose)
   const close = () => {
-    if (changed && !confirm(`저장하지 않은 변경이 있어요(${edited.map(seatLabel).join(', ')}). 닫을까요?`)) return
+    if (leaving.current) return
+    if (changed) setAsking(true)
+    else sh.close()
+  }
+  const discard = () => {
+    leaving.current = true
+    setAsking(false)
     sh.close()
   }
   const save = (seats: SeatId[]) => {
@@ -182,6 +191,9 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
           </button>
         </div>
       </div>
+      {asking && (
+        <ConfirmDialog title="저장하지 않은 변경이 있어요" stay="계속 꾸미기" leave="저장 안 하고 닫기" onStay={() => setAsking(false)} onLeave={discard} />
+      )}
     </>
   )
 }
