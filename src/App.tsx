@@ -272,14 +272,12 @@ export default function App() {
             setSession(loadSession())
             goTab(view.only ? 'projects' : 'home')
           }}
-          onQuit={(again) => {
+          onRestart={() => {
             saveSession(null)
             setSession(null)
-            if (again) {
-              setPlayRun((n) => n + 1)
-              setView({ v: 'play', id: project.id, resume: null })
-              window.scrollTo(0, 0)
-            } else goTab('home')
+            setPlayRun((n) => n + 1)
+            setView({ v: 'play', id: project.id, resume: null })
+            window.scrollTo(0, 0)
           }}
           onFinish={({ stars, peeked }) => {
             if (view.only) {

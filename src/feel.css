@@ -136,10 +136,10 @@
   }
 }
 
-/* ── 프로젝트 머리글(2026-12-19): 버튼 줄 + 소속·단계 줄 + 제목(최대 2줄) + 맨 아래 얇은 단계 띠 ── */
+/* ── 프로젝트 머리글(2026-12-23): 고객 이름·배지와 버튼 줄 + 제목(최대 2줄)과 단계 표시 줄 + 맨 아래 얇은 단계 띠 ── */
 .play-head.pg { display: block; padding: 0 0 14px; box-shadow: 0 4px 16px rgba(28, 44, 87, 0.14); }
 .pg > .pg-bar, .pg > .pg-titlebox { max-width: var(--app-max); margin-inline: auto; padding-inline: 12px; }
-.pg-bar { display: flex; align-items: center; justify-content: space-between; gap: 4px; height: 44px; }
+.pg-bar { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; }
 .play-head.pg .pg-bar button {
   display: inline-flex; align-items: center; gap: 3px; height: 44px; min-height: 0; padding: 0 9px;
   border: 0; border-radius: 12px; background: transparent; box-shadow: none;
@@ -147,9 +147,9 @@
   transition: background 0.15s, scale 0.16s cubic-bezier(0.25, 1, 0.5, 1);
 }
 .play-head.pg .pg-bar button:active { background: rgba(255, 255, 255, 0.14); }
-.play-head.pg .pg-back { margin-left: -8px; padding-left: 3px; }
-.pg-back svg { width: 20px; height: 20px; }
-.pg-actions { display: flex; align-items: center; margin-right: -9px; }
+.play-head.pg .pg-list { gap: 0; padding-left: 4px; }
+.pg-list svg { width: 18px; height: 18px; }
+.pg-actions { display: flex; align-items: center; flex-shrink: 0; gap: 8px; margin-right: -9px; }
 .play-head.pg .pg-note { color: #d6e4ff; }
 .play-head.pg .pg-quit { color: #ffb4aa; }
 
@@ -157,9 +157,15 @@
 .pg-meta small { min-width: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: #b9cbef; }
 .pg-badge { flex-shrink: 0; padding: 0 7px; border-radius: 99px; font-size: 11px; line-height: 16px; font-weight: 800; background: rgba(255, 255, 255, 0.14); color: #e3ecff; }
 .pg-badge.warn { background: rgba(255, 196, 77, 0.2); color: #ffd98a; }
-.pg-now { flex-shrink: 0; margin: 0 0 0 auto; padding-left: 8px; font-size: 12px; line-height: 16px; font-weight: 600; color: #c9d8f6; white-space: nowrap; }
+.pg-now { flex-shrink: 0; margin: 0 0 2px; font-size: 12px; line-height: 16px; font-weight: 600; color: #c9d8f6; white-space: nowrap; }
 .pg-now b { font-family: var(--font-title); font-weight: 800; color: #fff; margin-right: 4px; }
-.pg-title { margin: 2px 0 0; font-family: var(--font-title); font-size: 17px; font-weight: 800; line-height: 1.28; letter-spacing: -0.3px; color: #fff; }
+/* 제목은 버튼 줄 아래 빈틈으로 조금 올린다(버튼 줄이 위에 있어 누르는 영역은 그대로) */
+.pg-titlebox { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: -5px; }
+.pg-title { min-width: 0; margin: 0; font-family: var(--font-title); font-size: 17px; font-weight: 800; line-height: 1.28; letter-spacing: -0.3px; color: #fff; }
+
+@media (max-width: 639px) { .pg-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+/* 가장 좁은 화면에서 배지가 둘이면 고객 이름은 한 글자도 온전히 안 들어가므로 숨긴다 */
+@media (max-width: 359px) { .pg-meta:has(.pg-badge + .pg-badge) small { display: none; } }
 
 /* 단계 띠: 머리글 아래 가장자리 전체 폭(예전 하늘색 선 자리) */
 .pg-progress { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 2px; height: 3px; margin: 0; padding: 0; list-style: none; }

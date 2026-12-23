@@ -25,7 +25,7 @@ export function Play({
   only,
   pays = false,
   onExit,
-  onQuit,
+  onRestart,
   onFinish,
 }: {
   project: Project
@@ -34,9 +34,10 @@ export function Play({
   only?: PracticeKind
   /** 다시 하기에서 골드를 받는지(오늘 이미 받았으면 false) */
   pays?: boolean
+  /** 진행 내용을 남기고 나가기(이어하기 가능) */
   onExit: () => void
-  /** 진행 내용을 버리고 그만두기(again: 바로 처음부터 다시) */
-  onQuit: (again: boolean) => void
+  /** 진행 내용을 버리고 처음부터 다시 하기 */
+  onRestart: () => void
   onFinish: (r: { stars: number; peeked: boolean }) => void
 }) {
   const [flow, setFlow] = useState<Flow>(() => startFlow(resume?.step))
@@ -78,15 +79,16 @@ export function Play({
       : undefined
   // 해설·정답을 보면 줄어드는 것: 보통 진행은 별, 다시 하기는 골드(오늘 이미 받았으면 줄어들 것이 없다)
   const cost = !only
-    ? { badge: '해설 참고 ★−1', title: '해설·정답을 봐서 별이 1개 줄어요', ask: '별이 1개 줄어요.' }
+    ? { more: '', badge: '해설 참고 ★−1', title: '해설·정답을 봐서 별이 1개 줄어요', ask: '별이 1개 줄어요.' }
     : pays
-      ? { badge: '해설 참고 · 골드 절반', title: '해설·정답을 봐서 보상 골드가 절반이 돼요', ask: '보상 골드가 절반이 돼요.' }
-      : { badge: '해설 참고', title: '해설·정답을 봤어요', ask: undefined }
+      ? { more: '해설 참고 · ', badge: '골드 절반', title: '해설·정답을 봐서 보상 골드가 절반이 돼요', ask: '보상 골드가 절반이 돼요.' }
+      : { more: '', badge: '해설 참고', title: '해설·정답을 봤어요', ask: undefined }
   const pass = () => setFlow(passStep)
 
   const labels = [...new Set(order.map((i) => stepLabel(project, i)))]
   const curLabel = stepLabel(project, order[step])
   const curIdx = labels.indexOf(curLabel)
+  const [curShort, curMore] = curLabel.split('·') // "설계·시뮬레이션"은 좁은 화면에서 "설계"만
 
   return (
     <div className="play">
@@ -95,28 +97,39 @@ export function Play({
         <ConfirmDialog
           title="프로젝트를 그만둘까요?"
           leave="처음부터 다시 하기"
-          also={{ label: '그만두고 나가기', onRun: () => onQuit(false) }}
+          also={{ label: '저장하고 나가기', onRun: onExit }}
           stay="계속 진행하기"
-          onLeave={() => onQuit(true)}
+          onLeave={onRestart}
           onStay={() => setQuitOpen(false)}
         />
       )}
-      {/* 머리글(2026-12-19): 버튼 줄 + 큰 제목(최대 2줄) + 단계 막대 */}
+      {/* 머리글(2026-12-23): 고객 이름·배지와 버튼 한 줄 + 제목(최대 2줄)과 단계 표시 한 줄 + 맨 아래 단계 띠. .pg-more는 좁은 화면에서 숨기는 글자 */}
       <header className="play-head pg">
         <div className="pg-bar">
-          <button className="pg-back" onClick={onExit}>
-            <svg viewBox="0 0 20 20" aria-hidden="true">
-              <path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            {only ? '목록으로' : '메인으로'}
-          </button>
+          <div className="pg-meta">
+            <small className="t-1">{project.org}</small>
+            {only && <span className="pg-badge">{only === 'quiz' ? '퀴즈만' : '구성도만'}</span>}
+            {peeked && (
+              <span className="pg-badge warn" title={cost.title}>
+                {cost.more && <span className="pg-more">{cost.more}</span>}
+                {cost.badge}
+              </span>
+            )}
+          </div>
           <div className="pg-actions">
             {note && (
               <button className="pg-note" onClick={() => setNoteOpen(true)} aria-label={`개념 노트 보기: ${note.title}`}>
                 <span aria-hidden="true">📘</span> 개념
               </button>
             )}
-            {!only && (
+            {only ? (
+              <button className="pg-list" onClick={onExit}>
+                <svg viewBox="0 0 20 20" aria-hidden="true">
+                  <path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                목록으로
+              </button>
+            ) : (
               <button className="pg-quit" onClick={() => setQuitOpen(true)}>
                 그만두기
               </button>
@@ -124,22 +137,14 @@ export function Play({
           </div>
         </div>
         <div className="pg-titlebox">
-          <div className="pg-meta">
-            <small className="t-1">{project.org}</small>
-            {only && <span className="pg-badge">{only === 'quiz' ? '퀴즈만' : '구성도만'}</span>}
-            {peeked && (
-              <span className="pg-badge warn" title={cost.title}>
-                {cost.badge}
-              </span>
-            )}
-            <p className="pg-now" aria-hidden="true">
-              <b>
-                {curIdx + 1}/{labels.length}
-              </b>
-              {curLabel}
-            </p>
-          </div>
           <h1 className="pg-title t-2">{project.title}</h1>
+          <p className="pg-now" aria-hidden="true">
+            <b>
+              {curIdx + 1}/{labels.length}
+            </b>
+            {curShort}
+            {curMore && <span className="pg-more">·{curMore}</span>}
+          </p>
         </div>
         <ol className="pg-progress" aria-label="진행 단계">
           {labels.map((l, i) => (
