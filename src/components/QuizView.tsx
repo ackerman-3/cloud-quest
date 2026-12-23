@@ -1,13 +1,30 @@
 import { useState } from 'react'
 import type { Quiz, SceneName } from '../types'
 import { useChars } from './chars'
-import { Stage } from './Talk'
+import { BackButton, Stage } from './Talk'
 
 type Phase = 'ask' | 'wrong' | 'right' | 'peek'
 
-export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; quiz: Quiz; onPeek: () => void; onDone: () => void }) {
-  const [pick, setPick] = useState<string | null>(null)
-  const [phase, setPhase] = useState<Phase>('ask')
+export function QuizView({
+  scene,
+  quiz,
+  solved,
+  onSolved,
+  onPeek,
+  onBack,
+  onDone,
+}: {
+  scene: SceneName
+  quiz: Quiz
+  /** 이미 맞힌 문제로 되돌아온 경우: 정답과 해설을 바로 보여 준다(감점 없음) */
+  solved: boolean
+  onSolved: () => void
+  onPeek: () => void
+  onBack?: () => void
+  onDone: () => void
+}) {
+  const [pick, setPick] = useState<string | null>(solved ? quiz.answer : null)
+  const [phase, setPhase] = useState<Phase>(solved ? 'right' : 'ask')
   const [tries, setTries] = useState(0)
   const asker = useChars()[quiz.who]
   const correct = quiz.options.find((o) => o.id === quiz.answer)!
@@ -16,6 +33,7 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
     if (!pick) return
     setTries((t) => t + 1)
     setPhase(pick === quiz.answer ? 'right' : 'wrong')
+    if (pick === quiz.answer) onSolved()
   }
 
   const retry = () => {
@@ -27,6 +45,7 @@ export function QuizView({ scene, quiz, onPeek, onDone }: { scene: SceneName; qu
     <div className="quiz-wrap">
       <Stage scene={scene} cast={[quiz.who]} speaking={quiz.who} />
       <div className="quiz-card">
+        {onBack && <BackButton label="이전 단계로" onClick={onBack} />}
         <div className="speaker">
           <b>{asker.name}</b>
           <span>{asker.role} · 솔루션 검토</span>

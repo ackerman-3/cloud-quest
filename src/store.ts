@@ -169,10 +169,14 @@ export function isCleared(p: Progress, projectId: string) {
   return p.completions.some((c) => c.projectId === projectId)
 }
 
+/** 지금 다시 하기를 끝내면 골드를 받는지(같은 날 같은 프로젝트·같은 종류는 한 번만) */
+export const practicePays = (p: Progress, projectId: string, kind: PracticeKind, d = today()) =>
+  !(p.practices ?? []).some((x) => x.projectId === projectId && x.kind === kind && x.date === d && x.counted)
+
 /** 퀴즈·구성도만 다시 하기 기록 */
 export function recordPractice(p: Progress, projectId: string, kind: PracticeKind, peeked: boolean) {
   const d = today()
-  const counted = !(p.practices ?? []).some((x) => x.projectId === projectId && x.kind === kind && x.date === d && x.counted)
+  const counted = practicePays(p, projectId, kind, d)
   const pr: Practice = { projectId, kind, date: d, ts: Date.now(), peeked, counted }
   return { next: { ...p, practices: [...(p.practices ?? []), pr] }, practice: pr }
 }

@@ -5,6 +5,7 @@ import { QuizView } from './QuizView'
 import { Designer } from './Designer'
 import { ConfirmDialog } from './ConfirmDialog'
 import { saveSession, type PracticeKind, type Session } from '../store'
+import { changeDesign, countSimRun, goBack, goNext, isPassed, passStep, savedStep, starsOf, startFlow, type Flow } from '../playFlow'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
 
@@ -16,10 +17,13 @@ function stepLabel(p: Project, i: number) {
   return s.scene === 'meeting' ? '고객 미팅' : '프로젝트 배정'
 }
 
+const keepSession = (s: Omit<Session, 'savedAt'>) => saveSession({ ...s, savedAt: Date.now() })
+
 export function Play({
   project,
   resume,
   only,
+  pays = false,
   onExit,
   onQuit,
   onFinish,
@@ -28,12 +32,15 @@ export function Play({
   resume?: Session | null
   /** 클리어한 프로젝트의 퀴즈만/구성도만 다시 하기 */
   only?: PracticeKind
+  /** 다시 하기에서 골드를 받는지(오늘 이미 받았으면 false) */
+  pays?: boolean
   onExit: () => void
   /** 진행 내용을 버리고 그만두기(again: 바로 처음부터 다시) */
   onQuit: (again: boolean) => void
   onFinish: (r: { stars: number; peeked: boolean }) => void
 }) {
-  const [step, setStep] = useState(resume?.step ?? 0)
+  const [flow, setFlow] = useState<Flow>(() => startFlow(resume?.step))
+  const { step } = flow
   const [design, setDesign] = useState<Design>(resume?.design ?? { nodes: [], edges: [] })
   const [peeked, setPeeked] = useState(resume?.peeked ?? false)
   const [simRuns, setSimRuns] = useState(resume?.simRuns ?? 0)
@@ -44,22 +51,38 @@ export function Play({
   // 다시 하기는 해당 단계만 보여 주고, 진행 중인 프로젝트(이어하기)는 건드리지 않는다
   const order = project.steps.map((_, i) => i).filter((i) => !only || project.steps[i].t === only)
 
+  // "‹ 이전"으로 되돌아가 보는 중에도 이어하기는 가장 멀리 간 단계로 저장한다
+  const saveStep = savedStep(flow, order.length)
   useEffect(() => {
     if (only) return
-    saveSession({ projectId: project.id, step, design, peeked, simRuns, savedAt: Date.now() })
-  }, [only, project.id, step, design, peeked, simRuns])
+    keepSession({ projectId: project.id, step: saveStep, design, peeked, simRuns })
+  }, [only, project.id, saveStep, design, peeked, simRuns])
 
   const s = project.steps[order[step]]
   const next = () => {
     if (step + 1 < order.length) {
-      setStep(step + 1)
+      setFlow(goNext)
       window.scrollTo(0, 0)
     } else {
       if (!only) saveSession(null)
-      const stars = Math.max(1, 3 - (peeked ? 1 : 0) - (simRuns > 3 ? 1 : 0))
-      onFinish({ stars, peeked })
+      onFinish({ stars: starsOf(peeked, simRuns), peeked })
     }
   }
+  // 맨 처음 단계에서는 이전 버튼이 없다
+  const back =
+    step > 0
+      ? () => {
+          setFlow(goBack)
+          window.scrollTo(0, 0)
+        }
+      : undefined
+  // 해설·정답을 보면 줄어드는 것: 보통 진행은 별, 다시 하기는 골드(오늘 이미 받았으면 줄어들 것이 없다)
+  const cost = !only
+    ? { badge: '해설 참고 ★−1', title: '해설·정답을 봐서 별이 1개 줄어요', ask: '별이 1개 줄어요.' }
+    : pays
+      ? { badge: '해설 참고 · 골드 절반', title: '해설·정답을 봐서 보상 골드가 절반이 돼요', ask: '보상 골드가 절반이 돼요.' }
+      : { badge: '해설 참고', title: '해설·정답을 봤어요', ask: undefined }
+  const pass = () => setFlow(passStep)
 
   const labels = [...new Set(order.map((i) => stepLabel(project, i)))]
   const curLabel = stepLabel(project, order[step])
@@ -105,8 +128,8 @@ export function Play({
             <small className="t-1">{project.org}</small>
             {only && <span className="pg-badge">{only === 'quiz' ? '퀴즈만' : '구성도만'}</span>}
             {peeked && (
-              <span className="pg-badge warn" title="해설·정답을 봐서 별이 1개 줄어요">
-                해설 참고 ★−1
+              <span className="pg-badge warn" title={cost.title}>
+                {cost.badge}
               </span>
             )}
             <p className="pg-now" aria-hidden="true">
@@ -127,17 +150,35 @@ export function Play({
         </ol>
       </header>
 
-      {s.t === 'talk' && <Talk key={step} scene={s.scene} lines={s.lines} onDone={next} />}
-      {s.t === 'quiz' && <QuizView key={step} scene={s.scene} quiz={s.quiz} onPeek={() => setPeeked(true)} onDone={next} />}
+      {s.t === 'talk' && <Talk key={step} scene={s.scene} lines={s.lines} fromEnd={flow.fromBack} onBack={back} onDone={next} />}
+      {s.t === 'quiz' && (
+        <QuizView
+          key={step}
+          scene={s.scene}
+          quiz={s.quiz}
+          solved={isPassed(flow)}
+          onSolved={pass}
+          onPeek={() => setPeeked(true)}
+          onBack={back}
+          onDone={next}
+        />
+      )}
       {s.t === 'design' && (
         <Designer
           project={project}
           design={design}
-          setDesign={setDesign}
+          setDesign={(d) => {
+            setDesign(d)
+            setFlow(changeDesign)
+          }}
+          passed={isPassed(flow)}
+          onPass={pass}
+          onBack={back}
           peeked={peeked}
+          peekCost={cost.ask}
           onPeek={() => setPeeked(true)}
           simRuns={simRuns}
-          onSimRun={() => setSimRuns((n) => n + 1)}
+          onSimRun={() => setSimRuns((n) => countSimRun(flow, n))}
           onComplete={next}
         />
       )}

@@ -176,3 +176,25 @@
   .pg-progress { height: 4px; gap: 3px; }
 }
 @media (prefers-reduced-motion: reduce) { .pg-progress li { transition: none; } }
+
+/* ── "‹ 이전" 버튼(2026-12-23): 대화·퀴즈는 내용 카드 왼쪽 위("대화 넘기기 ≫"와 좌우로 짝), 설계는 제목 줄 오른쪽. 보이는 높이는 30px, 누르는 영역은 44px ── */
+.step-back {
+  position: absolute; top: -37px; left: 0; min-width: 52px; min-height: 30px; padding: 4px 12px 4px 10px;
+  border: 0; background: rgba(28, 44, 87, 0.75); color: #fff; font-size: 12px; white-space: nowrap;
+}
+.step-back::after { content: ''; position: absolute; inset: -7px 0; }
+.d-back { position: relative; flex-shrink: 0; min-width: 60px; white-space: nowrap; }
+.d-back::after { content: ''; position: absolute; inset: -6px 0; }
+.d-back.off { visibility: hidden; }
+.d-names { flex: 1; min-width: 0; }
+
+/* 설계 화면 요구사항 카드(2026-12-23): 카드를 누르면 접히고 펼쳐진다 */
+.designer .brief { padding: 0; cursor: pointer; }
+.brief-head {
+  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 12px;
+  border: 0; border-radius: inherit; background: transparent; box-shadow: none; color: var(--sub); font-size: 13px; font-weight: 700;
+}
+.brief-head svg { width: 18px; height: 18px; transition: rotate 0.2s; }
+.brief-head[aria-expanded='true'] svg { rotate: 180deg; }
+.brief ul { margin: 0; padding: 0 12px 11px 28px; }
+@media (prefers-reduced-motion: reduce) { .brief-head svg { transition: none; } }

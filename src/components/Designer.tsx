@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { Design, PNode, Project } from '../types'
 import { Canvas, SvcIcon } from './Canvas'
 import { ConfirmDialog } from './ConfirmDialog'
+import { BackButton } from './Talk'
 import { SCOPE_HINT, svc } from '../data/services'
 import { costIndex, deadSet, diffWithAnswer, findBox, gradeDesign, isLoose, runScenarios } from '../engine'
 
@@ -10,9 +11,15 @@ interface Props {
   design: Design
   setDesign: (d: Design) => void
   peeked: boolean
+  /** 정답을 처음 볼 때 줄어드는 것(줄어드는 것이 없으면 비움) */
+  peekCost?: string
   onPeek: () => void
   simRuns: number
   onSimRun: () => void
+  /** 지금 배치로 이미 모든 시나리오를 통과했는지(배치를 바꾸면 false) */
+  passed: boolean
+  onPass: () => void
+  onBack?: () => void
   onComplete: () => void
 }
 
@@ -21,21 +28,23 @@ type Drag = { kind: 'svc'; service: string } | { kind: 'node'; node: PNode }
 let uid = 0
 const newId = () => `n${Date.now().toString(36)}${(uid++).toString(36)}`
 
-export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, onSimRun, onComplete }: Props) {
+export function Designer({ project, design, setDesign, peeked, peekCost, onPeek, simRuns, onSimRun, passed, onPass, onBack, onComplete }: Props) {
   const spec = project.design
   const [armed, setArmed] = useState<string | null>(null)
   const [connect, setConnect] = useState(false)
   const [from, setFrom] = useState<string | null>(null)
   const [selNode, setSelNode] = useState<string | null>(null)
   const [toast, setToast] = useState<string | null>(null)
-  const [showBrief, setShowBrief] = useState(true)
   const [showAnswer, setShowAnswer] = useState(false)
-  const [sim, setSim] = useState<null | { idx: number; done: boolean }>(null)
+  const [sim, setSim] = useState<null | { idx: number; done: boolean }>(
+    // 마무리에서 되돌아오면 통과 결과를 그대로 보여 준다
+    passed ? { idx: project.scenarios.length - 1, done: true } : null,
+  )
   const [ghost, setGhost] = useState<{ x: number; y: number; service: string } | null>(null)
   const [hoverZone, setHoverZone] = useState<string | null>(null)
   const [grading, setGrading] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
-  const [ask, setAsk] = useState<'clear' | 'answer' | null>(null)
+  const [ask, setAsk] = useState<'clear' | 'answer' | 'peek' | null>(null)
   const [selEdge, setSelEdge] = useState<string | null>(null)
   const drag = useRef<{ d: Drag; x0: number; y0: number; moved: boolean; canMove: boolean } | null>(null)
   const toastTimer = useRef<number>(0)
@@ -45,6 +54,9 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
     clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToast(null), 2600)
   }
+
+  // 정답은 처음 볼 때만 묻는다
+  const openAnswer = () => (peeked ? setShowAnswer(true) : setAsk('peek'))
 
   const applyAnswer = () => {
     setDesign(structuredClone(spec.answer))
@@ -211,6 +223,11 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
     return () => clearTimeout(t)
   }, [sim, project.scenarios.length])
 
+  const cleared = !!sim?.done && allOk
+  useEffect(() => {
+    if (cleared && !passed) onPass()
+  }, [cleared, passed, onPass])
+
   const startSim = () => {
     if (design.nodes.length === 0) return say('먼저 서비스를 배치해 보세요.')
     setArmed(null)
@@ -235,21 +252,14 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
   return (
     <div className={`designer ${sim ? 'simming' : ''}`}>
       <div className="d-head">
-        <div>
+        <div className="d-names">
           <div className="d-kicker">아키텍처 설계실</div>
           <div className="d-title">{project.title}</div>
         </div>
-        <button className="ghost small" onClick={() => setShowBrief((v) => !v)}>
-          {showBrief ? '요구사항 접기' : '요구사항 보기'}
-        </button>
+        {/* 재생 중에는 자리만 남기고 숨겨서 제목 줄이 움직이지 않게 한다 */}
+        {onBack && <BackButton label="이전 단계로" className={`ghost small d-back ${sim && !sim.done ? 'off' : ''}`} onClick={onBack} />}
       </div>
-      {showBrief && (
-        <ul className="brief">
-          {spec.brief.map((b) => (
-            <li key={b}>{b}</li>
-          ))}
-        </ul>
-      )}
+      <Brief items={spec.brief} />
 
       <div className="d-help">
         {connect
@@ -391,7 +401,7 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
             >
               🔗 {connect ? '연결 끝내기' : '연결'}
             </button>
-            <button onClick={() => setShowAnswer(true)}>💡 정답 보기</button>
+            <button onClick={openAnswer}>💡 정답 보기</button>
             <button onClick={() => setAsk('clear')}>↺ 초기화</button>
             <button className="primary" onClick={startSim}>
               ▶ 시뮬레이션
@@ -468,7 +478,7 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
                 ) : (
                   <>
                     <p className="sim-verdict">실패한 시나리오의 설명을 참고해 설계를 고쳐 보세요.</p>
-                    <button className="ghost" onClick={() => setShowAnswer(true)}>
+                    <button className="ghost" onClick={openAnswer}>
                       💡 정답 보기
                     </button>
                     <button className="primary" onClick={() => setSim(null)}>
@@ -490,54 +500,37 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
       {showAnswer && (
         <div className="modal" onClick={() => setShowAnswer(false)}>
           <div className="modal-body wide" onClick={(e) => e.stopPropagation()}>
-            {!peeked ? (
-              <>
-                <h3>정답 구성을 볼까요?</h3>
-                <p>정답과 해설을 본 뒤에는 내 설계로 돌아가 직접 다시 완성해야 프로젝트가 끝나요. 완료 기록에는 "해설 참고"로 표시돼요.</p>
-                <div className="row-end">
-                  <button className="ghost" onClick={() => setShowAnswer(false)}>
-                    조금 더 해 볼게요
-                  </button>
-                  <button className="primary" onClick={onPeek}>
-                    정답 보기
-                  </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <h3>정답 구성</h3>
-                <div className="canvas-scroll">
-                  <Canvas spec={spec} design={spec.answer} mode="view" flow="ok" />
-                </div>
-                <ul className="notes">
-                  {spec.answerNote.map((n) => (
-                    <li key={n}>{n}</li>
-                  ))}
-                </ul>
-                <AnswerDiff diff={diffWithAnswer(spec, design)} />
-                <div className="row-end">
-                  <button className="ghost" onClick={() => (design.nodes.length > 0 ? setAsk('answer') : applyAnswer())}>
-                    🧩 정답 전체로 배치하기
-                  </button>
-                  <button
-                    className="ghost"
-                    onClick={() => {
-                      if (design.nodes.length === 0) return setNotice('아직 배치된 서비스가 없어요.')
-                      setGrading(true)
-                      setShowAnswer(false)
-                      setConnect(false)
-                      setFrom(null)
-                      setArmed(null)
-                    }}
-                  >
-                    🔍 틀린 곳 보기
-                  </button>
-                  <button className="primary" onClick={() => setShowAnswer(false)}>
-                    내 설계로 돌아가 다시 풀기
-                  </button>
-                </div>
-              </>
-            )}
+            <h3>정답 구성</h3>
+            <div className="canvas-scroll">
+              <Canvas spec={spec} design={spec.answer} mode="view" flow="ok" />
+            </div>
+            <ul className="notes">
+              {spec.answerNote.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+            </ul>
+            <AnswerDiff diff={diffWithAnswer(spec, design)} />
+            <div className="row-end">
+              <button className="ghost" onClick={() => (design.nodes.length > 0 ? setAsk('answer') : applyAnswer())}>
+                🧩 정답 전체로 배치하기
+              </button>
+              <button
+                className="ghost"
+                onClick={() => {
+                  if (design.nodes.length === 0) return setNotice('아직 배치된 서비스가 없어요.')
+                  setGrading(true)
+                  setShowAnswer(false)
+                  setConnect(false)
+                  setFrom(null)
+                  setArmed(null)
+                }}
+              >
+                🔍 틀린 곳 보기
+              </button>
+              <button className="primary" onClick={() => setShowAnswer(false)}>
+                내 설계로 돌아가 다시 풀기
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -560,7 +553,22 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
         </div>
       )}
       {toast && <div className="toast">{toast}</div>}
-      {ask && (
+      {ask === 'peek' && (
+        <ConfirmDialog
+          title="정답 구성을 볼까요?"
+          leave="정답 보기"
+          stay="조금 더 해 볼게요"
+          onStay={() => setAsk(null)}
+          onLeave={() => {
+            setAsk(null)
+            onPeek()
+            setShowAnswer(true)
+          }}
+        >
+          {peekCost}
+        </ConfirmDialog>
+      )}
+      {(ask === 'clear' || ask === 'answer') && (
         <ConfirmDialog
           title={ask === 'clear' ? '배치한 내용을 모두 지울까요?' : '정답 구성으로 바꿀까요?'}
           stay="취소"
@@ -573,6 +581,40 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
           }}
         />
       )}
+    </div>
+  )
+}
+
+/** 요구사항 카드: 카드 어디를 눌러도 접히고 펼쳐진다 */
+function Brief({ items }: { items: string[] }) {
+  const [open, setOpen] = useState(true)
+  const id = useId()
+  const down = useRef<{ x: number; y: number } | null>(null)
+  return (
+    <div
+      className="brief"
+      onPointerDown={(e) => {
+        down.current = { x: e.clientX, y: e.clientY }
+      }}
+      onClick={(e) => {
+        // 끌었다가 놓은 것은 누른 것으로 치지 않는다(키보드로 누르면 위치 기록이 없다)
+        const d = down.current
+        down.current = null
+        if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return
+        setOpen((v) => !v)
+      }}
+    >
+      <button type="button" className="brief-head" aria-expanded={open} aria-controls={id}>
+        요구사항
+        <svg viewBox="0 0 20 20" aria-hidden="true">
+          <path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      </button>
+      <ul id={id} hidden={!open}>
+        {items.map((b) => (
+          <li key={b}>{b}</li>
+        ))}
+      </ul>
     </div>
   )
 }

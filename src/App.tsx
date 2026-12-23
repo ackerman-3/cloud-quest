@@ -37,6 +37,7 @@ import {
   recordCompletion,
   recordPractice,
   practiceGold,
+  practicePays,
   saveProgress,
   saveSession,
   todayCount,
@@ -266,6 +267,7 @@ export default function App() {
           project={castProject(project, mates)}
           resume={view.resume}
           only={view.only}
+          pays={!!view.only && practicePays(progress, project.id, view.only)}
           onExit={() => {
             setSession(loadSession())
             goTab(view.only ? 'projects' : 'home')
@@ -416,7 +418,11 @@ export default function App() {
           session={session}
           onStart={(id) => start(id)}
           onPractice={practice}
-          onResume={() => session && setView({ v: 'play', id: session.projectId, resume: session })}
+          onResume={() => {
+            if (!session) return
+            setView({ v: 'play', id: session.projectId, resume: session })
+            window.scrollTo(0, 0)
+          }}
           onReset={() => {
             saveSession(null)
             setSession(null)
