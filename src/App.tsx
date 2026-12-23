@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Home } from './components/Home'
 import { Play } from './components/Play'
 import { Sprite } from './components/Sprite'
@@ -12,19 +12,17 @@ import navStudy from './assets/nav/study.png'
 import { CharsContext } from './components/chars'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { Study } from './components/Study'
-import { Ranking } from './components/Ranking'
 import { InquiryBoard } from './components/InquiryBoard'
 import { Notices } from './components/Notices'
 import { refreshNotices, useNotices } from './notices'
 import { castProject } from './data/cast'
 import { ATTEND_GOLD, GOLD, PRACTICE_RATE } from './data/rewards'
 import { PROJECTS, LEVELS } from './data/projects'
-import { titleName } from './data/ranking'
+import { titleName } from './data/titles'
 import { CHARS } from './data/characters'
 import { charsOf } from './data/mates'
 import { KEY_PREFIX } from './env'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
-import { initCloud, noteLocalChange, syncNow, useCloud } from './cloud'
 import { hasICloud, icloudAuto, icloudSave } from './icloud'
 import {
   checkIn,
@@ -33,7 +31,8 @@ import {
   goldBalance,
   loadProgress,
   loadSession,
-  ownedTitles,
+  newTitles,
+  titleGold,
   recordCompletion,
   recordPractice,
   practiceGold,
@@ -58,7 +57,6 @@ type View =
   | { v: 'play'; id: string; resume?: Session | null; only?: PracticeKind }
   | { v: 'practiceResult'; id: string; x: Practice }
   | { v: 'result'; id: string; c: Completion; levelUp: number | null; newTitles: string[] }
-  | { v: 'ranking' }
   | { v: 'notices' }
   | { v: 'board' }
 
@@ -70,9 +68,16 @@ export default function App() {
   const [view, setView] = useState<View>({ v: 'home' })
   // 다른 프로젝트가 진행 중일 때 새로 시작할지 묻는 창: id = 시작할 프로젝트, from = 버릴 프로젝트
   const [askStart, setAskStart] = useState<{ id: string; from: string } | null>(null)
-  const { signedIn, userId } = useCloud()
+  // 문제 해설에서 연 문제 문의. 풀던 화면은 그대로 둔 채 가리기만 하고, 닫으면 보던 자리로 돌아간다
+  const [report, setReport] = useState<string | null>(null)
+  const playY = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (report !== null || playY.current === null) return
+    window.scrollTo(0, playY.current)
+    playY.current = null
+  }, [report])
   const notices = useNotices()
-  // 공지사항: 앱을 열 때, 다시 화면에 돌아올 때, 계정이 바뀔 때 새로 불러온다
+  // 공지사항: 앱을 열 때, 다시 화면에 돌아올 때 새로 불러온다
   useEffect(() => {
     const refresh = () => {
       if (document.visibilityState === 'visible') void refreshNotices()
@@ -80,7 +85,7 @@ export default function App() {
     refresh()
     document.addEventListener('visibilitychange', refresh)
     return () => document.removeEventListener('visibilitychange', refresh)
-  }, [signedIn, userId])
+  }, [])
   useEffect(() => {
     void retireMessageWorker()
   }, [])
@@ -110,11 +115,16 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
-  /** 기록 저장. replace는 초기화·복원처럼 서버 기록까지 통째로 바꿀 때 */
-  const setProgress = (p: Progress, opts?: { replace?: boolean }) => {
+  /** 기록 저장(이 기기에만) */
+  const setProgress = (p: Progress) => {
     setP(p)
     saveProgress(p)
-    noteLocalChange(opts?.replace)
+  }
+
+  /** 결과 화면을 거치지 않고 새로 받은 칭호를 알리는 글(없으면 빈 글) */
+  const titleNews = (before: Progress, after: Progress) => {
+    const got = newTitles(before, after)
+    return got.length ? `🏅 새 칭호 ${got.map(titleName).join(' · ')} +${titleGold(got)}${GOLD}` : ''
   }
 
   // iCloud 자동 백업(아이폰 앱에서 켠 경우): 기록이 바뀌고 10초 동안 조용하면 iCloud에 올린다
@@ -123,25 +133,6 @@ export default function App() {
     const t = setTimeout(() => void icloudSave(exportJson(progress)), 10000)
     return () => clearTimeout(t)
   }, [progress])
-
-  // 계정·서버 동기화: 서버에서 받아 온 기록을 화면에 반영하고, 앱이 다시 보일 때 서버와 맞춘다
-  useEffect(() => {
-    initCloud({
-      apply: (p) => setP(p),
-      switched: () => {
-        saveSession(null)
-        setSession(null)
-        setAskStart(null)
-      },
-    })
-    const onVis = () => document.visibilityState === 'visible' && void syncNow()
-    document.addEventListener('visibilitychange', onVis)
-    window.addEventListener('online', onVis)
-    return () => {
-      document.removeEventListener('visibilitychange', onVis)
-      window.removeEventListener('online', onVis)
-    }
-  }, [])
 
   useEffect(() => {
     // 브라우저가 저장소를 임의로 비우지 않도록 요청(지원하는 브라우저만)
@@ -155,7 +146,7 @@ export default function App() {
       const next = checkIn(cur)
       if (!next) return
       setProgress(next)
-      setNotice(`📅 오늘 출석 보상 +${ATTEND_GOLD}${GOLD}`)
+      setNotice([`📅 오늘 출석 보상 +${ATTEND_GOLD}${GOLD}`, titleNews(cur, next)].filter(Boolean).join('\n'))
     }
     attend()
     const onVis = () => {
@@ -176,18 +167,20 @@ export default function App() {
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
+  // 알림은 메뉴가 있는 화면에만 뜬다. 문제를 풀던 중이면 나온 뒤에 보여 준다
+  const noticeOn = view.v !== 'play' && view.v !== 'result' && view.v !== 'practiceResult'
   const mates = useMemo(() => matesOf(progress), [progress])
   const mateChars = useMemo(() => charsOf(mates), [mates])
-  const busy = view.v === 'play'
+  const busy = view.v === 'play' || view.v === 'board' // 풀던 문제와 쓰던 글을 새로고침으로 잃지 않게
   useEffect(() => {
     if (newVersion && !busy) applyUpdate(newVersion)
   }, [newVersion, busy])
 
   useEffect(() => {
-    if (!notice) return
+    if (!notice || !noticeOn) return
     const t = window.setTimeout(() => setNotice(null), 3200)
     return () => clearTimeout(t)
-  }, [notice])
+  }, [notice, noticeOn])
 
   const toast = notice && <div className="toast top-toast">{notice}</div>
 
@@ -262,8 +255,15 @@ export default function App() {
     const project = PROJECTS.find((p) => p.id === view.id)!
     return (
       <CharsContext value={mateChars}>
+        {report !== null && <InquiryBoard report={report} onBack={() => setReport(null)} />}
+        <div hidden={report !== null}>
         <Play
           key={playRun}
+          onReport={(context) => {
+            playY.current = window.scrollY
+            setReport(context)
+            window.scrollTo(0, 0)
+          }}
           project={castProject(project, mates)}
           resume={view.resume}
           only={view.only}
@@ -289,15 +289,15 @@ export default function App() {
             }
             const before = unlockedLevel(progress)
             const { next, completion } = recordCompletion(progress, project.id, stars, peeked)
-            const previousTitles = ownedTitles(progress)
-            const newTitles = [...ownedTitles(next)].filter((id) => !previousTitles.has(id))
+            const got = newTitles(progress, next)
             setProgress(next)
             setSession(null)
             const after = unlockedLevel(next)
-            setView({ v: 'result', id: project.id, c: completion, levelUp: after > before ? after : null, newTitles })
+            setView({ v: 'result', id: project.id, c: completion, levelUp: after > before ? after : null, newTitles: got })
             window.scrollTo(0, 0)
           }}
         />
+        </div>
       </CharsContext>
     )
   }
@@ -332,15 +332,20 @@ export default function App() {
           </div>
           {(() => {
             const g = completionGold(view.c)
+            const t = titleGold(view.newTitles)
             return (
               <div className="result-gold">
-                {g > 0 ? (
+                {g + t > 0 && (
                   <div>
-                    💰 <b>+{g.toLocaleString('ko-KR')}{GOLD}</b> 획득{view.c.review && ' (복습 보상)'}
+                    💰 <b>+{(g + t).toLocaleString('ko-KR')}{GOLD}</b> 획득{view.c.review && !t && ' (복습 보상)'}
                   </div>
-                ) : (
-                  <div>오늘 이미 받은 프로젝트라 골드는 지급되지 않았어요.</div>
                 )}
+                {g > 0 && t > 0 && (
+                  <small>
+                    {view.c.review ? '복습' : '프로젝트'} {g.toLocaleString('ko-KR')}{GOLD} · 칭호 {t}{GOLD}
+                  </small>
+                )}
+                {g === 0 && <div>오늘 이미 받은 프로젝트라 완료 골드는 지급되지 않았어요.</div>}
                 <small>보유 {goldBalance(progress).toLocaleString('ko-KR')}{GOLD}</small>
               </div>
             )
@@ -352,7 +357,7 @@ export default function App() {
           )}
           {view.newTitles.length > 0 && (
             <div className="levelup">
-              🏅 새 칭호 획득 <b>{view.newTitles.map(titleName).join(' · ')}</b>
+              🏅 새 칭호 획득 <b>{view.newTitles.map(titleName).join(' · ')}</b> +{titleGold(view.newTitles)}{GOLD}
             </div>
           )}
           <div className="row-center">
@@ -376,17 +381,18 @@ export default function App() {
     <div className="with-nav">
       {toast}
       {view.v === 'board' ? (
-        <InquiryBoard onBack={() => goTab('home')} onLogin={() => goTab('records')} />
+        <InquiryBoard onBack={() => goTab('home')} />
       ) : view.v === 'notices' ? (
         <Notices onBack={() => goTab('home')} />
-      ) : view.v === 'ranking' ? (
-        <Ranking
-          progress={progress}
-          onBack={() => goTab('home')}
-          onLogin={() => goTab('records')}
-        />
       ) : tab === 'office' ? (
-        <Office progress={progress} setProgress={setProgress} />
+        <Office
+          progress={progress}
+          setProgress={(next) => {
+            const news = titleNews(progress, next)
+            setProgress(next)
+            if (news) setNotice(news)
+          }}
+        />
       ) : tab === 'study' ? (
         <Study onStart={(id) => start(id)} unlocked={unlockedLevel(progress)} />
       ) : (
@@ -403,10 +409,6 @@ export default function App() {
                 }
               : undefined
           }
-          onRanking={() => {
-            setView({ v: 'ranking' })
-            window.scrollTo(0, 0)
-          }}
           onBoard={() => {
             setView({ v: 'board' })
             window.scrollTo(0, 0)
@@ -424,7 +426,7 @@ export default function App() {
           onReset={() => {
             saveSession(null)
             setSession(null)
-            setProgress({ ...emptyProgress(), dailyGoal: progress.dailyGoal }, { replace: true })
+            setProgress({ ...emptyProgress(), dailyGoal: progress.dailyGoal })
           }}
         />
       )}

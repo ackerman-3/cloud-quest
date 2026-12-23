@@ -8,6 +8,7 @@ import { saveSession, type PracticeKind, type Session } from '../store'
 import { changeDesign, countSimRun, goBack, goNext, isPassed, passStep, savedStep, starsOf, startFlow, type Flow } from '../playFlow'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
+import { quizContext } from '../data/board'
 
 function stepLabel(p: Project, i: number) {
   const s = p.steps[i]
@@ -26,6 +27,7 @@ export function Play({
   pays = false,
   onExit,
   onRestart,
+  onReport,
   onFinish,
 }: {
   project: Project
@@ -38,6 +40,8 @@ export function Play({
   onExit: () => void
   /** 진행 내용을 버리고 처음부터 다시 하기 */
   onRestart: () => void
+  /** 문제 해설의 "문제 문의". 프로젝트 이름과 문제 번호를 넘긴다 */
+  onReport: (context: string) => void
   onFinish: (r: { stars: number; peeked: boolean }) => void
 }) {
   const [flow, setFlow] = useState<Flow>(() => startFlow(resume?.step))
@@ -164,6 +168,7 @@ export function Play({
           solved={isPassed(flow)}
           onSolved={pass}
           onPeek={() => setPeeked(true)}
+          onReport={() => onReport(quizContext(project.title, project.steps.slice(0, order[step] + 1).filter((x) => x.t === 'quiz').length))}
           onBack={back}
           onDone={next}
         />

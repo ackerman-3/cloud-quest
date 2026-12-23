@@ -16,7 +16,7 @@
 | 항목 | 내용 |
 |---|---|
 | 프레임워크 | **Vite + React + TypeScript** (Expo 아님). 구성도 편집기·드래그 구현이 웹 표준 DOM으로 더 단순하기 때문 |
-| 서버 | 선택: Supabase(계정·기록 동기화, 2026-11-27~). `src/data/server.ts`가 비어 있으면 서버 없이 순수 정적 웹앱으로 동작 |
+| 서버 | 선택: Supabase(익명 게시판·공지사항, 35절). 학습 기록은 서버에 저장하지 않음. `src/data/server.ts`가 비어 있으면 서버 없이 순수 정적 웹앱으로 동작 |
 | 호스팅 | **GitHub Pages** (공개 저장소 `cloud-quest`) → `https://<아이디>.github.io/cloud-quest/` |
 | 배포 | 테스트 페이지 확인 후 사용자가 승인하면 `cloud-quest`의 main에 push(사용자가 직접 올릴 때는 `git-save.bat`) → GitHub Actions(`.github/workflows/deploy.yml`)가 자동 빌드·배포 |
 | 아이폰 | Safari로 주소 열기 → 공유 → 홈 화면에 추가 |
@@ -170,6 +170,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 동료 개성(Friend.quirk, 화면에는 표시하지 않고 대사·에피소드 작성 기준으로만 씀): 케이=핸드드립 커피에 지나치게 진심(저울·온도계, 원두 이야기가 길어짐, 설계 노트에 원두 기록), 팀장답게 업무·기본기는 유능하게(기본적인 것을 못하는 설정 금지) / 변의주=라우팅 전문가인데 길치, 매운 것 못 먹음, 다육이에 서비스 이름 / 니콜라스=뭐든 자동화하지만 자기 알람은 못 맞춤, 헬스·고단백 요리(결과는 종종 장애).
 
 ## 11. 계정·서버 동기화 (2026-11-27)
+> 2026-12-23에 없앰: 35절을 보세요. 아래는 예전 기록입니다.
 - 목적: 여러 사람이 각자 계정으로 기록을 쌓고(다음 단계: 명예의 전당 랭킹), 여러 기기에서 이어서 하기.
 - 백엔드: Supabase(무료). 설정 절차는 `SERVER-SETUP.md`. 서버 파일은 `supabase/schema.sql`(테이블·RLS·함수), `supabase/functions/signup/index.ts`(가입 Edge Function).
 - 로그인: 아이디+비밀번호. 아이디를 `아이디@users.cloud-quest.invalid` 이메일로 바꿔 Supabase 이메일 로그인 사용(메일 발송 없음). 가입은 초대 코드(Edge Function Secret `INVITE_CODE`)를 확인하는 `signup` 함수로만 가능(대시보드에서 일반 가입 끔).
@@ -199,6 +200,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 서버(Supabase)는 실제와 같은 프로젝트를 씀. 테스트 페이지에서는 테스트용 계정을 따로 만들어 쓰는 것을 권장(같은 계정으로 로그인하면 테스트에서 한 기록이 계정 기록에 합쳐짐).
 
 ## 14. 랭킹 (2026-11-27, 예전 기획명 "명예의 전당")
+> 2026-12-23에 없앰(14-1·14-2 포함): 35절을 보세요. 아래는 예전 기록입니다.
 - 진입: 홈 라운지 오른쪽 위 "랭킹" 블록(로그인 시 설계왕 내 순위 표시) → App view `ranking` → `components/Ranking.tsx`.
 - 분야·기준·칭호·프로필 이미지 설정: `src/data/ranking.ts`(CATEGORIES, PERIOD_LABEL, TITLES, AVATARS). 분야: 설계왕(완료 수에 반영된 완료 기록 수) / 사무실 금손(보유 가구+기념품 수) / 탕비실 인싸(세 동료 팀워크 합계). 집계 기간은 전체 기간만.
 - 서버: `supabase/ranking.sql`(schema.sql 끝에도 같은 내용). profiles에 avatar·title·status_msg(40자), 프로필 직접 조회는 본인만(로그인 아이디 비공개), `get_ranking()`이 닉네임·이미지·칭호·상태메시지·분야 기록을 돌려줌. `save_progress(data, base_rev, force, stats)`: 저장할 때 `rank_stats`가 projects는 기록에서 직접 세고(2026-12-04부터 별 3개 완료만, 같은 날 같은 프로젝트 1번 — `supabase/ranking-3star.sql`). 동점은 그 점수에 먼저 도달한 사람이 위(`supabase/ranking-tiebreak.sql`): stats에 projects_at(완료 기록 ts로 계산)·office_at·teamwork_at(저장 시 점수가 바뀌면 갱신, 기존 기록은 마지막 저장 시각)을 저장하고 `get_ranking`이 함께 돌려줌. 화면 정렬은 `Ranking.tsx` rankBy: 점수 → 도달 시각 → 닉네임. 순위 숫자는 여전히 공동 N위. 설계왕 순위 밖(별 3개 0건)인 사람은 순위 '-'에 별 3개 미만 완료 수(projects2+projects1, 그날 최고 별점 기준)를 회색 '★1~2 n건'으로 표시(순위 밖 목록은 ★1~2 건수 많은 순, 미집계는 맨 아래). 최종 SQL은 `supabase/ranking-stars.sql`(앞의 두 파일 내용 포함), office·teamwork는 앱 값을 받되 기록으로 정한 상한(office ≤ 구매 가구 종류+본 에피소드+11, teamwork ≤ 간식 점수+대화 일수×3+전체 완료×9)을 넘지 못하게 함.
@@ -271,6 +273,7 @@ scripts/check-answers.ts  정답 자동 점검
 
 
 ## 19. 문의 게시판 (2026-11-28)
+> 2026-12-23에 익명 게시판으로 바뀜: 35절을 보세요. 아래는 예전 기록입니다.
 - 홈 랭킹 바로 아래 “문의 게시판” 버튼 → App view `board` → `components/InquiryBoard.tsx`.
 - 포스트잇 색상 6종·유형(문의/건의/오류 제보)·검색/내 글·글쓰기·댓글·본인/운영자 삭제·관리자 답변/접수상태 제공. 레퍼런스는 분위기만 참고하고 CSS로 그렸음.
 - 데이터 타입·입력 검증: `src/data/board.ts`. API 호출: `src/board.ts`, 기존 `cloud.ts`의 로그인 세션을 재사용하는 `callBoardRpc`.
@@ -332,6 +335,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 예전 그림·생성 스크립트: `unused/office-art-backup-20261218/`.
 
 ## 23. 프로필 캐릭터 얼굴·화면 색 (2026-12-18) — 14-1절 프로필, 16절 남색 배경 내용보다 우선
+> 프로필 사진은 2026-12-23에 없앰(35절). 화면 색 내용은 그대로입니다.
 - 프로필 사진: 동물 12종은 그대로 두고, 끝의 "+ 캐릭터"로 얼굴을 직접 만든다(`components/FaceMaker.tsx`). 동료 얼굴이나 랜덤에서 시작할 수 있음. 게임 속 대화·장면에는 여전히 플레이어 얼굴을 넣지 않음.
   - 저장: 서버 SQL은 바꾸지 않음. `profiles.avatar`에 `f1_`로 시작하는 24자 글자로 저장(`data/face.ts` `encodeFace`/`decodeFace`). 서버 제한이 24자라 항목을 더 늘릴 자리가 없음. `HAIRS`·`SKINS`·`EYES`·`BROWS`·`OUTFITS`는 뒤에만 추가할 것(순서가 바뀌면 저장된 얼굴이 달라짐, test-mates.ts가 검사).
   - 프로필 사진은 어디서나 `ProfileAvatar`(AnimalAvatar.tsx)로 보여 준다. 예전 버전 앱에서는 캐릭터 얼굴 대신 정해진 동물이 보임.
@@ -353,6 +357,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 앱 안인지 구분: `env.ts` `IS_APP`(주소가 `capacitor:`). 백업은 내려받기 대신 공유 창, 자동 새로고침(update.ts)은 동작하지 않음, 웹 푸시는 지원 안 됨.
 
 ## 26. 공지사항·사무실 갈색 (2026-12-18) — 23절의 사무실 색, 25절의 웹 푸시 내용보다 우선
+> 공지 쓰기·수정·삭제는 2026-12-23부터 운영자 페이지에서만 합니다(35절). 앱은 읽기만 합니다.
 - 1:1 채팅과 메시지 푸시 알림을 없앰(코드·SQL·함수 원본은 `unused/chat-20261218/`). 서버의 채팅 테이블은 그대로 둠. 예전 기기에 남은 `push-worker.js`는 `update.ts` `retireMessageWorker`가 해제함.
 - 공지사항: 홈 라운지 왼쪽 위 종 모양 버튼 → App view `notices` → `components/Notices.tsx`. 안 본 공지 수를 빨간 숫자로 표시(본 공지 id는 이 기기 `cloud-quest-notices-seen-v1`).
   - 서버: `supabase/notices.sql`(테이블 `notices`, 함수 `notice_list`·`notice_save`·`notice_delete`). 읽기는 로그인 전에도 가능, 쓰기는 `board_is_admin()`이 확인. 같은 파일이 로그인 아이디 `sooo`를 관리자로 등록.
@@ -381,12 +386,14 @@ scripts/check-answers.ts  정답 자동 점검
 - 확인: 가짜 통로로 백업·불러오기·덮어쓰기 확인·자동 백업·iCloud 꺼짐 표시·Safari에서 숨김을 미리보기로 확인. **실제 iCloud 저장과 EAS 빌드는 아직 확인 안 함.**
 
 ## 30. 계정 삭제 (2026-12-18)
+> 2026-12-23에 앱에서 없앰: 35절을 보세요. 아래는 예전 기록입니다.
 - App Store 규칙(계정을 만들 수 있는 앱은 앱 안에서 삭제 가능해야 함). 기록 탭 계정 카드 맨 아래 작은 "계정 삭제" → 지워지는 것 안내 + 비밀번호 확인 → 삭제.
 - 서버: Edge Function `supabase/functions/delete-account/index.ts`. 토큰을 `admin.auth.getUser`로 확인하고 그 사람만 `admin.auth.admin.deleteUser`. 계정을 가리키는 표는 모두 on delete cascade(공지사항 글쓴이만 set null)라 함께 지워짐. 배포 방법은 SERVER-SETUP.md "계정 삭제 함수".
 - 앱: `cloud.ts` `deleteAccount(password)` — 비밀번호로 다시 로그인해 본인 확인 → 함수 호출 → 이 기기 로그인과 계정 메타(`cloud-quest-account-v1`)를 비움. 이 기기도 처음 상태로 비움(31절 `clearDevice`). iCloud 백업은 남김.
 - 검사: test-board.ts(함수가 토큰 주인만 지우는지, 계정을 가리키는 참조가 모두 cascade/set null인지), 가짜 서버로 틀린 비밀번호·삭제·다시 로그인 실패·기기 기록 유지 확인. 2026-12-18 실제 Supabase에 함수를 올리고 테스트 페이지에서 테스트 계정 삭제를 사용자가 확인함.
 
-## 31. 로그아웃하면 기기를 처음 상태로 (2026-12-18) — 11절 동기화 규칙의 로그아웃 부분보다 우선
+## 31. 로그아웃하면 기기를 처음 상태로 (2026-12-18)
+> 2026-12-23에 로그인과 함께 없앰: 35절을 보세요. 아래는 예전 기록입니다.
 - 로그아웃하면 이 기기의 기록(progress)을 처음 상태(`emptyProgress`)로 비우고, 계정 메타를 비워 어느 계정에도 속하지 않은 기기로 만듦. 진행 중인 프로젝트도 비우고 iCloud 자동 백업도 끔(빈 기록이 iCloud 백업을 덮어쓰지 않게). `cloud.ts` `clearDevice`.
 - 기록은 계정(서버)에 남아 있어 다시 로그인하면 불러옴(기기가 비어 있으면 서버 기록 사용).
 - 로그인하지 않고 쌓은 기록은 가입하면(서버 기록 없는 새 계정) 그 계정에 올라감. 서버 기록이 있는 기존 계정에 로그인하면 합치지 않고 계정 기록으로 바꿈(`adopt`, 기기 기록은 버림).
@@ -419,3 +426,22 @@ scripts/check-answers.ts  정답 자동 점검
 - 시뮬레이션 재생 중에는 버튼을 숨긴다. "퀴즈만" 다시 하기는 퀴즈 사이만 이동한다.
 - 나가기: 머리글의 "그만두기" → "저장하고 나가기"(Play.tsx `onExit`, 이어하기 가능) 또는 "처음부터 다시 하기"(`onRestart`, 진행 내용을 버림). 다시 하기 두 종류는 저장하지 않으므로 "‹ 목록으로"만 있음.
 - 검사: `npx tsx scripts/test-play-flow.ts`.
+
+## 35. 로그인·랭킹 없앰, 익명 게시판, 운영자 페이지 (2026-12-23) — 11·14·19·23·26·30·31절보다 우선
+- 사용자 앱에는 로그인·가입·계정·프로필·랭킹·서버 동기화가 없다. 기록은 기기 저장 공간에만 있고 옮길 때는 파일·iCloud 백업을 쓴다. 없앤 코드는 `unused/login-ranking-20261223/`.
+- **기존 기기 기록 보호**: `src/oldAccount.ts` `forgetOldLogin`이 앱을 열 때 예전 로그인 키 4개만 이름을 정확히 적어 지운다. `cloud-quest-progress-v1`·`cloud-quest-session-v1`·`cloud-quest-progress-other-account`와 `test:` 쪽 키는 건드리지 않는다. 검사: `scripts/test-old-data.ts`(예전 test-sync.ts 대체).
+- 칭호(`data/titles.ts`): 기록 탭 "모은 칭호" 카드(Home.tsx `TitleCard`, 접으면 3개만)에서 보여 준다. 대표 칭호 고르기는 없다.
+  - 칭호 하나마다 `TITLE_GOLD`(30G), "신입 아키텍트"는 0G. 저장하지 않고 `goldEarned`가 지금 가진 칭호 수로 계산하므로 두 번 주지 않는다. 프로젝트를 추가해 "올 클리어"가 풀리면 30G가 줄고, 이미 썼으면 잔액은 0에서 멈춘다(다시 벌면 모자란 만큼부터 채워짐).
+  - 알림: 프로젝트 완료는 결과 화면, 출석·구매·선물·대화는 위쪽 알림(App.tsx `titleNews`). 문제를 풀던 중이면 나온 뒤에 보인다.
+- 익명 게시판: 화면 `components/InquiryBoard.tsx`, 호출 `src/board.ts`·`src/server.ts`(supabase-js 없이 fetch), 입력 검사 `data/board.ts`.
+  - 기기 비밀 값과 닉네임은 `src/boardDevice.ts`. 비밀 값은 글을 쓰거나 신고할 때 처음 만들고, 서버에는 해시만 저장하며, 백업에는 넣지 않는다. 그래서 기기를 바꾸면 내 글·비공개 글을 다시 볼 수 없다.
+  - 분류 값: `question` 문제 문의 / `bug` 오류 제보 / `etc` 기타(`data/board.ts`와 SQL이 같아야 함). "내 글"은 분류와 함께 쓸 수 있는 별도 단추다.
+  - 닉네임은 랜덤 또는 직접 입력. 규칙은 `data/nicknames.ts` `nicknameError`(2~12자, 완성된 한글·영문·숫자·한 칸 공백, 사칭 말 금지)이고 마지막 판정은 SQL `anon_board_nickname_ok`. 한쪽을 바꾸면 다른 쪽도 고쳐 다시 실행한다(test-board.ts가 비교). 닉네임은 겹칠 수 있고 본인 확인에 쓰지 않는다.
+  - 신고는 신고한 기기에서만 바로 가려진다. 기기 값은 마음대로 새로 만들 수 있어서, 신고 수로 자동 숨기면 한 사람이 남의 글을 내릴 수 있기 때문에 자동 숨김은 두지 않았다.
+  - 횟수 제한은 기기별 + 전체 두 가지(SQL `anon_board_count`). 기기별 제한만으로는 막을 수 없고, 전체 제한은 누가 다 써 버리면 다른 사람도 잠시 못 쓰는 한계가 있다.
+  - 해설의 "문제 문의": Play `onReport` → App `report` 상태. 풀던 Play 화면을 없애지 않고 가려 두므로 닫으면 그 자리로 돌아온다.
+- 운영자 페이지: `admin.html` + `src/admin/`. 사용자 앱과 별도 묶음이고 앱에는 링크가 없다. 기존 관리자 계정으로 로그인하며, 서버 함수가 부를 때마다 `board_is_admin()`을 확인한다. 로그인 키는 `cloud-quest-admin-auth`. 주소는 실제·테스트 페이지 주소 뒤에 `admin.html`.
+- 서버: `supabase/anon-board.sql`(새 표 4개, 함수 16개), 권한 검사 `supabase/tests/anon-board-access.sql`. 예전 표·함수·계정은 그대로 둔다. 안내는 SERVER-SETUP.md "익명 게시판".
+- 미리보기 가짜 서버(`demoServer.ts`)도 새 함수만 흉내 낸다. 운영자 `sooo` / `demo-admin`(미리보기에서만). localStorage `cloud-quest-demo-mode`를 `unready`·`offline`으로 두면 준비 중·연결 안 됨 화면을 볼 수 있다.
+- 테스트 페이지와 실제 앱은 같은 Supabase를 쓰므로 테스트 페이지에서 쓴 글도 실제 게시판에 보인다.
+- 확인: 가짜 서버와 크롬 320·375·820 폭에서 확인함. SQL은 PGlite(PostgreSQL 17.5·19)에 Supabase 역할·기본 권한을 흉내 내어 적용·재실행·권한·횟수 제한·되돌리기까지 실행해 확인함. **동시 요청 잠금, 실제 Supabase와 아이폰에서는 아직 확인하지 않음.**

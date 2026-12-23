@@ -1,6 +1,6 @@
 // 사무실 탭: 장면 배치(동료·가구 자리), 가구 상점 품목, 성과 기념품
 // 장면은 아이소메트릭 방(scripts/office-room.ts가 그린 room.png)이고, 위치는 방 바닥 좌표(x: 오른쪽 벽 방향, y: 왼쪽 벽 방향, z: 높이)다.
-// 가구 그림은 같은 스크립트가 만든 src/assets/office/*.png, officeArt.ts의 그림은 랭킹·메뉴 같은 작은 아이콘에만 쓴다.
+// 가구 그림은 같은 스크립트가 만든 src/assets/office/*.png, officeArt.ts의 그림은 골드·홈 상단 같은 작은 아이콘에만 쓴다.
 
 /** 동료 위치(바닥 좌표, 발 위치) */
 /** 동료 기본 자리 3개(팀장·선배·동기 순) */
@@ -172,7 +172,7 @@ export const MEMENTOS: Memento[] = [
   { id: 'm_junior', name: '주니어 승급 트로피', art: 'm_silver', how: '주니어 아키텍트로 승급' },
   { id: 'm_senior', name: '시니어 승급 트로피', art: 'm_gold', how: '시니어 아키텍트로 승급' },
   { id: 'm_all', name: '올 클리어 황금 구름', art: 'm_cloud', how: '모든 프로젝트 완료' },
-  // 공동 기념품은 4개까지: 서버 랭킹(ranking-stars.sql)의 꾸미기 점수 상한이 기념품 11개 기준이다
+  // 공동 기념품은 4개
   { id: 't_drip', name: '탕비실 공용 드립 세트', art: 'r_lead', how: '세 동료 모두와 "익숙한 동료" 달성', team: true },
   { id: 't_plant', name: '우리 팀 다육이', art: 'r_senior', how: '간식·선물 8종류 나누기', team: true },
   { id: 'team_photo', name: '팀 사진 액자', art: 'team_photo', how: '세 동료 모두와 "믿음직한 동료" 달성', team: true },

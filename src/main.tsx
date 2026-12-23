@@ -8,8 +8,12 @@ import './feel.css'
 import './screens.css'
 import App from './App.tsx'
 import { installDemoServer } from './demoServer'
+import { forgetOldLogin } from './oldAccount'
 
-// 미리보기 빌드에서만: 가짜 서버로 계정 기능 체험
+// 예전 버전의 로그인 흔적만 지운다. 학습 기록은 그대로 둔다
+forgetOldLogin()
+
+// 미리보기 빌드에서만: 가짜 서버로 게시판·공지 체험
 if (import.meta.env.VITE_DEMO_SERVER === '1') installDemoServer()
 
 // 아이폰 Safari는 터치 리스너가 있어야 누르는 순간 :active(눌림 표시)를 보여 준다

@@ -17,8 +17,6 @@
 /* 넓은 카드형 버튼은 조금만 */
 .pitem,
 .note-list button,
-.rk-list button,
-.rk-mebar,
 .mission,
 .o-act,
 .bottom-nav > button,
@@ -49,17 +47,7 @@
   animation: feel-fade-in 0.28s ease-out;
 }
 /* 가운데 창으로 뜨는 넓은 화면에서는 아래에서 살짝만 올라온다 */
-@media (min-width: 700px) {
-  .sheet-back > .rk-sheet,
-  .sheet-back > .rk-edit {
-    animation-name: feel-pop-in;
-  }
-}
-@media (min-width: 900px) {
-  .sheet-back > .auth-sheet {
-    animation-name: feel-pop-in;
-  }
-}
+
 /* 닫을 때(useSheet가 붙임) */
 .feel-closing {
   animation: feel-fade-out 0.24s ease-in forwards !important;

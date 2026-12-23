@@ -1,10 +1,10 @@
 import { PROJECTS, LEVELS } from './data/projects'
 import { KEY_PREFIX } from './env'
-import { ATTEND_GOLD, BONDS, FRIENDS, LEVEL_GOLD, PRACTICE_PEEK_RATE, PRACTICE_RATE, PROJECT_POINTS, REVIEW_RATE, STAR_BONUS, TALK_POINTS } from './data/rewards'
+import { ATTEND_GOLD, TITLE_GOLD, BONDS, FRIENDS, LEVEL_GOLD, PRACTICE_PEEK_RATE, PRACTICE_RATE, PROJECT_POINTS, REVIEW_RATE, STAR_BONUS, TALK_POINTS } from './data/rewards'
 import { DEFAULT_PLACED, FURNITURE, GIFT_KINDS_NEED, MEMENTOS, SLOTS } from './data/office'
 import { DESK, DESK_ID, isHost, isMate, layoutFromLegacy, MATE_PREFIX, type Layout, type Place } from './data/officeLayout'
 import type { Design } from './types'
-import { TITLES } from './data/ranking'
+import { FIRST_TITLE, TITLES } from './data/titles'
 import { seatOf, type SeatId } from './data/cast'
 import { buildMates, SEAT_IDS, type Mate, type Mates } from './data/mates'
 import { DEFAULT_TEAM, LEGACY_TEAM } from './data/team'
@@ -269,22 +269,11 @@ export function deleteCompletion(p: Progress, ts: number): Progress {
   return { ...p, completions: normalizeCompletions(p.completions.filter((c) => c.ts !== ts)) }
 }
 
-/** 플레이 기록이 없는 처음 상태인지(앱을 열면 생기는 출석·하루 목표 설정만 있는 경우 포함) */
-export function isEmptyProgress(p: Progress) {
-  return (
-    p.completions.length === 0 &&
-    !p.gifts?.length &&
-    !p.talks?.length &&
-    !p.purchases?.length &&
-    !p.seenEpisodes?.length &&
-    !p.practices?.length
-  )
-}
-
 export const emptyProgress = empty
 
 // ── 골드·출석·선물 ──
 // 골드는 따로 저장하지 않고 기록(완료·출석·선물)에서 계산한다. 완료 기록을 지우면 그 보상도 함께 빠진다.
+// 칭호 골드도 지금 가진 칭호 수로 계산한다. 그래서 두 번 주지 않고, 칭호가 사라지면(프로젝트가 늘어 '올 클리어'가 풀리는 때 등) 그만큼 줄어든다.
 
 /** 완료 기록 하나로 받은 골드. 같은 날 반복은 0, 다른 날 복습은 기본 골드 절반 */
 export function completionGold(c: Completion) {
@@ -311,9 +300,13 @@ export function goldEarned(p: Progress) {
     PREVIEW_GOLD +
     p.completions.reduce((s, c) => s + completionGold(c), 0) +
     (p.practices ?? []).reduce((s, x) => s + practiceGold(x), 0) +
-    (p.attendance?.length ?? 0) * ATTEND_GOLD
+    (p.attendance?.length ?? 0) * ATTEND_GOLD +
+    titleGold(ownedTitles(p))
   )
 }
+
+/** 이 칭호들로 받는 골드 */
+export const titleGold = (ids: Iterable<string>) => [...ids].filter((id) => id !== FIRST_TITLE).length * TITLE_GOLD
 
 export function goldSpent(p: Progress) {
   return (p.gifts ?? []).reduce((s, g) => s + g.cost, 0) + (p.purchases ?? []).reduce((s, x) => s + x.cost, 0)
@@ -484,18 +477,14 @@ export function giveGift(p: Progress, to: SeatId, item: string, cost: number, po
   return { ...p, gifts: [...(p.gifts ?? []), { ts: Date.now(), to, item, cost, points }] }
 }
 
-// ── 랭킹 ──
-/** 랭킹 분야별 내 기록(서버가 저장할 때 다시 확인한다) */
-export function rankStats(p: Progress) {
-  // 설계왕: 별 3개 완료만(같은 날 같은 프로젝트는 1번) — 서버 rank_stats와 같은 기준
-  const projects = new Set(p.completions.filter((c) => c.stars === 3).map((c) => `${c.projectId}|${c.date}`)).size
-  const bought = new Set((p.purchases ?? []).map((x) => x.item)).size
-  const office = bought + earnedMementos(p).size
-  const teamworkSum = SEAT_IDS.reduce((s, seat) => s + teamwork(p, seat), 0)
-  return { projects, office, teamwork: teamworkSum }
+// ── 칭호 ──
+/** before에는 없고 after에 새로 생긴 칭호 id */
+export const newTitles = (before: Progress, after: Progress) => {
+  const had = ownedTitles(before)
+  return [...ownedTitles(after)].filter((id) => !had.has(id))
 }
 
-/** 보유한 공통 칭호 id */
+/** 보유한 칭호 id */
 export function ownedTitles(p: Progress) {
   const m = earnedMementos(p)
   const bought = new Set((p.purchases ?? []).map((x) => x.item)).size

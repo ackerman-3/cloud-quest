@@ -1,6 +1,77 @@
-# 서버(Supabase) 설정 안내 — 여러 사람이 함께 쓰기
+# 서버(Supabase) 설정 안내
 
-클라우드 퀘스트는 원래 기기에만 기록을 저장합니다. 아래 설정을 마치면 **초대 코드로 가입 → 아이디·비밀번호 로그인 → 기록이 서버에 저장**됩니다. 같은 계정이면 아이폰·PC 등 여러 기기에서 이어서 할 수 있습니다. 나중에 만들 명예의 전당은 이 서버 기록으로 순위를 매깁니다.
+> **2026-12-23부터** 앱에는 로그인·랭킹·기록 동기화가 없습니다. 서버는 **익명 게시판과 공지사항**에만 쓰고, 학습 기록은 각자 기기에만 저장됩니다.
+> 이미 서버를 쓰고 있다면 바로 아래 "익명 게시판"만 하면 됩니다. 1~7단계는 처음부터 새로 만들 때와 운영자 계정을 만들 때 보는 예전 안내입니다.
+
+## 익명 게시판 (2026-12-23)
+
+### 무엇이 생기나
+`supabase/anon-board.sql`은 새 표 4개(글, 답글, 신고, 횟수 기록)와 새 함수 16개만 만듭니다. 예전 게시판의 글, 계정, 학습 기록은 읽거나 바꾸지 않습니다. 예전 게시판 글은 새 게시판으로 옮기지 않습니다. 그래서 지금 쓰는 앱도 그대로 동작합니다.
+
+### 실행 순서
+1. `supabase/board.sql`과 `supabase/notices.sql`을 이미 실행한 프로젝트여야 합니다(지금 공지사항이 보이면 된 것입니다).
+2. Supabase → 왼쪽 메뉴 **SQL Editor** → **New query**.
+3. `supabase/anon-board.sql` 내용을 **전부** 붙여 넣고 **Run**. 결과에 "익명 게시판 준비 완료"가 보이면 끝입니다. 다시 실행해도 괜찮습니다.
+4. **New query**를 하나 더 열어 `supabase/tests/anon-board-access.sql`을 **전부** 붙여 넣고 **Run**. "익명 게시판 권한 검사 통과"가 보여야 합니다. 검사용으로 만든 자료는 저절로 되돌립니다.
+   - 빨간 오류가 나오면 새 query에서 `ROLLBACK;`을 실행하고, 오류 글을 Claude에게 보여 주세요. 이때는 앱을 올리지 마세요.
+5. 테스트 페이지에 앱을 올린 뒤 아래를 확인합니다.
+   - 홈 → 문의 게시판에서 공개 글과 비공개 글을 하나씩 써 봅니다.
+   - 다른 브라우저(또는 다른 기기)로 열었을 때 비공개 글이 안 보이는지 봅니다.
+   - 테스트 페이지 주소 뒤에 `admin.html`을 붙여 열고 운영자 계정으로 로그인해, 비공개 글이 보이고 답글이 달리는지 봅니다.
+   - 확인용 글은 지웁니다. 테스트 페이지와 실제 앱은 **같은 서버**를 써서 실제 게시판에도 보입니다.
+
+SQL을 실행하기 전에 앱을 먼저 올려도 됩니다. 그동안 게시판만 "준비 중"으로 보입니다.
+
+### 되돌리기
+- **잠깐 닫기(글은 남음)** — SQL Editor에서 실행합니다. 다시 열려면 `anon-board.sql`을 한 번 더 실행합니다.
+```sql
+revoke execute on function
+  public.anon_board_list(text, integer, text, boolean, text),
+  public.anon_board_get(text, uuid, integer),
+  public.anon_board_create(text, uuid, text, text, text, text, text, boolean, text),
+  public.anon_board_reply(text, uuid, uuid, text, text),
+  public.anon_board_delete(text, text, uuid),
+  public.anon_board_report(text, text, uuid)
+from anon;
+```
+- **완전히 지우기** — 새 게시판의 글과 답글이 **모두 사라지고 되살릴 수 없습니다.** 꼭 필요할 때만 SQL Editor에서 실행합니다. 새로 만든 함수 16개와 표 4개만 지우고, 예전 게시판(`board_`…)·공지·계정·기록은 그대로 둡니다.
+```sql
+begin;
+drop function if exists
+  public.anon_board_device(text, boolean),
+  public.anon_board_nickname_ok(text),
+  public.anon_board_lock(),
+  public.anon_board_count(text, text),
+  public.anon_board_list(text, integer, text, boolean, text),
+  public.anon_board_get(text, uuid, integer),
+  public.anon_board_create(text, uuid, text, text, text, text, text, boolean, text),
+  public.anon_board_reply(text, uuid, uuid, text, text),
+  public.anon_board_delete(text, text, uuid),
+  public.anon_board_report(text, text, uuid),
+  public.anon_board_admin_list(integer, text, text),
+  public.anon_board_admin_get(uuid, integer),
+  public.anon_board_admin_reply(uuid, uuid, text),
+  public.anon_board_admin_status(uuid, text),
+  public.anon_board_admin_hide(text, uuid, boolean),
+  public.anon_board_admin_delete(text, uuid);
+drop table if exists public.anon_board_events, public.anon_board_reports, public.anon_board_replies, public.anon_board_posts;
+commit;
+notify pgrst, 'reload schema';
+```
+
+### 알아 둘 한계
+- 로그인이 없어서 기기에 저장된 비밀 값으로 본인을 확인합니다. 기기를 바꾸거나 앱을 지우면 자기 글을 지우거나 비공개 글을 다시 볼 수 없습니다.
+- 한 기기가 보낼 수 있는 횟수를 제한하지만, 비밀 값은 새로 만들 수 있어 이것만으로는 도배를 막지 못합니다. 그래서 전체 횟수도 제한합니다. 누군가 전체 횟수를 다 쓰면 다른 사람도 잠시 글을 못 씁니다. 숫자는 `anon-board.sql`의 `anon_board_count`에서 바꿉니다.
+- 신고된 글은 신고한 기기에서만 가려집니다. 모두에게 숨기려면 운영자 페이지에서 "숨기기"를 누릅니다.
+
+### 운영자 페이지
+- 주소: 앱 주소 뒤에 `admin.html`. 예: `https://ackerman-3.github.io/cloud-quest/admin.html`
+- 기존 관리자 계정(`board_admins`에 있는 계정)의 아이디와 비밀번호로 로그인합니다. 주소를 다른 사람이 알아도 관리자 계정이 아니면 서버가 거절합니다.
+- 함께 쓰는 컴퓨터에서는 쓰고 난 뒤 **로그아웃**을 누르세요.
+
+---
+
+# 예전 안내 (로그인·랭킹이 있던 때)
 
 - 비용: Supabase 무료 플랜으로 충분합니다(월 활성 사용자 5만 명, DB 500MB).
 - **주의:** 무료 프로젝트는 **1주일 동안 아무도 접속하지 않으면 일시 정지**됩니다. 정지되면 대시보드에서 프로젝트를 열어 **Restore**를 누르면 됩니다. 그동안 앱은 기기 저장으로 계속 동작합니다.
@@ -44,7 +115,7 @@
 2. 두 값을 복사
    - **Project URL** (`https://xxxx.supabase.co`, Project Settings → Data API 또는 General에 있음)
    - **Publishable key** (`sb_publishable_…`). 이 탭이 없으면 Legacy 탭의 **anon public** 키
-3. `src/data/server.ts`의 `SUPABASE_URL`, `SUPABASE_KEY`에 넣기 → 저장 → `git-save.bat`
+3. `src/data/server.ts`의 주소와 키에 넣기 → 저장 → `git-save.bat`
    - Claude에게 두 값을 보내 주면 넣어 드립니다.
    - ⚠️ **secret 키(`sb_secret_…`)와 service_role 키는 절대 앱·채팅·GitHub에 넣지 마세요.** Publishable 키는 공개돼도 괜찮습니다(기록 보호는 2단계의 보안 규칙이 담당).
 
@@ -85,6 +156,7 @@ update auth.users
 
 
 ## 문의 게시판 (2026-11-28)
+> 예전 게시판입니다. 지금은 맨 위 "익명 게시판"을 보세요.
 
 홈 랭킹 아래 포스트잇형 문의 게시판을 추가했습니다. 적용 순서는 `BOARD-SETUP.md`를 따르세요.
 
@@ -99,13 +171,15 @@ update auth.users
 
 1. Supabase → SQL Editor → New query에 `supabase/notices.sql` 내용을 **전부** 붙여 넣고 Run합니다(`board.sql`을 이미 실행한 프로젝트여야 합니다).
 2. 결과 표의 "관리자 아이디"에 `sooo`가 보이면 끝입니다. 다시 실행해도 괜찮습니다.
-3. 앱에서 `sooo`로 로그인 → 홈 → 공지사항 → **+ 공지 쓰기**.
+3. 운영자 페이지(앱 주소 뒤에 `admin.html`)에서 `sooo`로 로그인 → 공지사항 → **+ 공지 쓰기**.
 
-읽기는 로그인하지 않아도 되고, 등록·수정·삭제는 서버가 `board_admins`에 있는 계정인지 확인합니다. `board_admins`에 있으면 문의 게시판 관리자도 됩니다.
+읽기는 누구나 할 수 있고, 등록·수정·삭제는 서버가 `board_admins`에 있는 계정인지 확인합니다. `board_admins`에 있으면 문의 게시판 운영자도 됩니다.
 
 예전 채팅의 SQL·함수·설명은 `unused/chat-20261218/`에 있습니다. 서버의 채팅 테이블(`direct_messages`, `dm_push_subscriptions`)과 `message-push` 함수는 지우지 않았고 앱에서 쓰지만 않습니다.
 
 ## 계정 삭제 함수 (2026-12-18)
+> 2026-12-23부터 새 앱은 이 함수를 쓰지 않습니다.
+
 App Store에 올리는 앱은 앱 안에서 계정을 삭제할 수 있어야 합니다. 기록 탭 계정 카드 아래 "계정 삭제"가 이 함수를 부릅니다.
 1. 왼쪽 메뉴 **Edge Functions** → **Deploy a new function** → **Via Editor**
 2. 함수 이름: `delete-account` (정확히 이 이름)

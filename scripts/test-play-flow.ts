@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { PROJECTS } from '../src/data/projects'
 import { changeDesign, countSimRun, goBack, goNext, isPassed, passStep, savedStep, starsOf, startFlow } from '../src/playFlow'
-import { completionGold, emptyProgress, goldBalance, loadSession, rankStats, recordCompletion, saveSession, SESSION_KEY } from '../src/store'
+import { completionGold, newTitles, titleGold, emptyProgress, goldBalance, loadSession, recordCompletion, saveSession, SESSION_KEY } from '../src/store'
 
 const storage = new Map<string, string>()
 Object.assign(globalThis, {
@@ -77,8 +77,11 @@ const step = () => {
   else {
     done++
     const r = recordCompletion(p, project.id, starsOf(false, 3), false)
+    const got = newTitles(p, r.next)
+    const shown = completionGold(r.completion) + titleGold(got)
+    assert.ok(got.includes('first_project') && titleGold(got) === got.length * 30)
+    assert.equal(goldBalance(r.next) - goldBalance(p), shown, '결과 화면의 골드 합계 = 실제로 늘어난 잔액')
     p = r.next
-    assert.equal(goldBalance(p), completionGold(r.completion))
   }
 }
 f = startFlow()
@@ -86,6 +89,6 @@ for (let i = 0; i < total - 1; i++) step()
 for (let i = 0; i < total - 1; i++) f = goBack(f)
 assert.deepEqual([f.step, f.reached, done], [0, total - 1, 0], '처음까지 되돌아가도 완료 기록은 없음')
 for (let i = 0; i < total; i++) step()
-assert.deepEqual([done, p.completions.length, rankStats(p).projects], [1, 1, 1], '완료 기록·골드·랭킹은 한 번만')
+assert.deepEqual([done, p.completions.length], [1, 1], '완료 기록·골드는 한 번만')
 
 console.log('프로젝트 앞뒤 이동 검사 통과')

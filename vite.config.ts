@@ -19,5 +19,6 @@ export default defineConfig({
   base: './',
   define: { __BUILD__: JSON.stringify(BUILD) },
   plugins: [react(), ...(single ? [viteSingleFile()] : [versionFile()])],
-  build: single ? { outDir: 'dist-single', assetsInlineLimit: 100_000_000 } : { outDir: 'dist' },
+  // 사용자 앱(index.html)과 운영자 페이지(admin.html)를 따로 묶는다. 단일 파일 미리보기에는 사용자 앱만 들어간다
+  build: single ? { outDir: 'dist-single', assetsInlineLimit: 100_000_000 } : { outDir: 'dist', rollupOptions: { input: ['index.html', 'admin.html'] } },
 })

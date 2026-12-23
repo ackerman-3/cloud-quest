@@ -29,10 +29,7 @@ body::before {
   left: env(safe-area-inset-left, 0px);
   right: env(safe-area-inset-right, 0px);
 }
-.rk-mebar {
-  left: calc(10px + env(safe-area-inset-left, 0px));
-  right: calc(10px + env(safe-area-inset-right, 0px));
-}
+
 .sheet-back, .d-bottom {
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
@@ -56,8 +53,7 @@ body::before {
   :root { --app-max: 100%; }
   .lobby-scene { height: clamp(420px, 54vh, 620px); border-radius: 0; }
   .mission { max-width: none; margin-inline: 12px; width: auto; }
-  .ranking, .rk-mebar { max-width: none; }
-  .nt-list, .nt-empty, .nt-msg { width: calc(100% - 24px); }
+  .nt-list, .nt-empty { width: calc(100% - 24px); }
   .stage { height: min(60vh, 640px); }
 }
 @media (min-width: 840px) and (pointer: coarse) {

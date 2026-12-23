@@ -11,6 +11,7 @@ export function QuizView({
   solved,
   onSolved,
   onPeek,
+  onReport,
   onBack,
   onDone,
 }: {
@@ -20,6 +21,7 @@ export function QuizView({
   solved: boolean
   onSolved: () => void
   onPeek: () => void
+  onReport: () => void
   onBack?: () => void
   onDone: () => void
 }) {
@@ -40,6 +42,12 @@ export function QuizView({
     setPick(null)
     setPhase('ask')
   }
+
+  const reportButton = (
+    <button type="button" className="quiz-report" onClick={onReport}>
+      문제 문의
+    </button>
+  )
 
   return (
     <div className="quiz-wrap">
@@ -98,6 +106,7 @@ export function QuizView({
             <p>{quiz.options.find((o) => o.id === pick)?.why}</p>
             <p className="hint">힌트: {quiz.hint}</p>
             <div className="row-end">
+              {reportButton}
               <button
                 className="ghost"
                 onClick={() => {
@@ -131,6 +140,7 @@ export function QuizView({
               </ul>
             </details>
             <div className="row-end">
+              {reportButton}
               <button className="primary" onClick={onDone}>
                 다음 →
               </button>
@@ -152,6 +162,7 @@ export function QuizView({
                 ))}
             </ul>
             <div className="row-end">
+              {reportButton}
               <button className="primary" onClick={retry}>
                 원래 문제로 돌아가 다시 풀기
               </button>

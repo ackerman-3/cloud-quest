@@ -12,9 +12,8 @@
 - **올리기:** AI는 사용자가 그때그때 승인한 것만 push합니다. 테스트 페이지(cloud-quest-test의 main) → 사용자 확인 → 실제 앱(cloud-quest의 main) 순서로, 각각 따로 승인받습니다.
   - 이번 작업에서 바꾼 파일만 커밋하고 `git add -A`는 쓰지 않습니다. 강제 push는 테스트 저장소에만 씁니다.
   - bat 파일은 사용자가 직접 올릴 때 씁니다. `git-test.bat`은 테스트 페이지에만, `git-save.bat`은 실제 앱에 올립니다.
-- **서버:** Supabase(계정·동기화·랭킹). 설정은 `SERVER-SETUP.md`에 있습니다.
+- **서버:** Supabase(익명 게시판·공지사항). 로그인·동기화·랭킹은 2026-12-23에 앱에서 없앴습니다. 설정은 `SERVER-SETUP.md`에 있습니다.
   - `sb_secret_…` 키와 service_role 키는 앱, 채팅, GitHub 어디에도 넣지 않습니다.
-  - 확인 필요: 사용자가 `supabase/ranking.sql`을 Supabase SQL 편집기에서 실행했는지 아직 확인되지 않았습니다. 랭킹 저장에는 4개 인자를 받는 `save_progress`가 필요합니다.
 
 ## 2. 작업 방식
 1. 코드를 고칩니다.
@@ -22,11 +21,12 @@
    ```
    npx tsc -b
    npm run lint
-   npx tsx scripts/test-sync.ts
+   npx tsx scripts/test-old-data.ts
+   npx tsx scripts/test-board.ts
    npx tsx scripts/check-answers.ts
    ```
 3. 화면을 확인합니다.
-   - 미리보기 빌드: `SINGLE=1 VITE_DEMO_SERVER=1 npx vite build` (가짜 서버 포함, 초대 코드 `demo`)
+   - 미리보기 빌드: `SINGLE=1 VITE_DEMO_SERVER=1 npx vite build` (가짜 서버 포함. 운영자 페이지까지 보려면 `SINGLE=1` 없이 빌드)
    - 실제 빌드: `npx vite build`
 4. 바뀐 파일만 PC 폴더에 반영합니다. 반영한 뒤에는 md5로 같은지 확인합니다.
 5. 바뀐 점과 검사 결과를 보여 주고, 사용자가 승인하면 테스트 페이지에 올립니다. 사용자가 테스트 페이지를 확인한 뒤 따로 승인하면 실제 앱에 올립니다(자세한 규칙은 1절 "올리기").
@@ -96,7 +96,6 @@
 
 ## 6. 남은 일 / 다음에 할 수 있는 것
 - 사용자가 테스트 페이지를 확인하고, 괜찮으면 실제 앱에 올리는 것을 따로 승인해야 합니다(1절 "올리기").
-- `supabase/ranking.sql`을 실행했는지 사용자에게 다시 확인합니다.
 - 사용자가 새 인물을 주면 5절 순서대로 추가합니다.
 
 
@@ -184,3 +183,9 @@
 ## 24. 프로젝트 진행 중 "‹ 이전" (2026-12-23)
 - 자세한 내용은 AI-GUIDE.md 34절. 검사 추가: `npx tsx scripts/test-play-flow.ts`(GitHub Actions에도 연결함). 웹만 바뀌었고 실제 아이폰에서는 아직 확인하지 않음.
 - 같은 날 머리글을 두 줄로 줄이고 "메인으로"를 없앰. 나가기는 그만두기 창의 "저장하고 나가기"(이어하기 가능).
+
+## 25. 로그인·랭킹 없앰, 익명 게시판, 운영자 페이지 (2026-12-23)
+- 자세한 내용은 AI-GUIDE.md 35절. 위의 계정·랭킹·동기화·프로필 내용은 예전 기록입니다.
+- 순서: 사용자가 SQL Editor에서 `supabase/anon-board.sql` 실행 → `supabase/tests/anon-board-access.sql`로 권한 검사 → 테스트 페이지에 올려 확인 → 실제 앱. SQL을 실행하기 전에는 게시판이 "준비 중"으로 보이고 나머지는 그대로 동작함.
+- 올리기 전에 알릴 것: 서버에만 기록이 있는 사람(로그아웃한 기기 등)은 새 버전에서 기록을 불러올 수 없으므로, 지금 버전에서 로그인해 기기로 불러온 뒤 백업해 두어야 함.
+- SQL은 PGlite(저장소 밖 임시 폴더)로 실행해 확인함. 아직 안 한 것: 실제 Supabase에서 SQL 실행, 공개용 키만으로 부르는 방식의 실제 서버 확인, 실제 아이폰 확인. 칭호는 기록 탭에서 보여 주고 하나마다 30G를 주기로 정함(AI-GUIDE.md 35절).

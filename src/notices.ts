@@ -1,14 +1,14 @@
-// 공지사항 불러오기·등록. 읽기는 로그인하지 않아도 되고, 쓰기는 서버가 관리자인지 확인한다.
+// 공지사항 불러오기. 누구나 읽을 수 있고, 쓰기·수정·삭제는 운영자 페이지(src/admin)에서만 한다.
 import { useSyncExternalStore } from 'react'
-import { callNoticeRpc, cloudEnabled } from './cloud'
-import { unseenCount, validateNotice, type Notice, type NoticeDraft } from './data/notices'
+import { serverEnabled } from './data/server'
+import { unseenCount, type Notice } from './data/notices'
 import { KEY_PREFIX } from './env'
+import { rpc, ServerError } from './server'
 
 const SEEN_KEY = KEY_PREFIX + 'cloud-quest-notices-seen-v1'
 
 interface NoticeState {
   notices: Notice[] | null
-  isAdmin: boolean
   error: string | null
   seen: string[]
 }
@@ -20,7 +20,7 @@ function loadSeen(): string[] {
     return []
   }
 }
-let state: NoticeState = { notices: null, isAdmin: false, error: null, seen: typeof localStorage === 'undefined' ? [] : loadSeen() }
+let state: NoticeState = { notices: null, error: null, seen: typeof localStorage === 'undefined' ? [] : loadSeen() }
 const listeners = new Set<() => void>()
 const set = (next: Partial<NoticeState>) => {
   state = { ...state, ...next }
@@ -29,13 +29,13 @@ const set = (next: Partial<NoticeState>) => {
 let request = 0
 
 export async function refreshNotices() {
-  if (!cloudEnabled) return
+  if (!serverEnabled) return
   const mine = ++request
   try {
-    const r = await callNoticeRpc<{ is_admin: boolean; notices: Notice[] }>('notice_list')
-    if (mine === request) set({ notices: r.notices, isAdmin: r.is_admin, error: null })
+    const r = await rpc<{ notices: Notice[] }>('notice_list')
+    if (mine === request) set({ notices: r.notices, error: null })
   } catch (e) {
-    if (mine === request) set({ isAdmin: false, error: (e as Error).message })
+    if (mine === request) set({ error: e instanceof ServerError && e.kind === 'unready' ? '공지사항을 준비 중이에요.' : '공지를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.' })
   }
 }
 
@@ -51,20 +51,10 @@ export function markNoticesSeen() {
   }
 }
 
-export async function saveNotice(draft: NoticeDraft, requestId: string) {
-  const d = validateNotice(draft)
-  await callNoticeRpc<string>('notice_save', { p_id: d.id, p_title: d.title, p_body: d.body, p_pinned: d.pinned, p_request_id: requestId })
-  await refreshNotices()
-}
-export async function deleteNotice(id: string) {
-  await callNoticeRpc<null>('notice_delete', { p_id: id })
-  await refreshNotices()
-}
-
 export function useNotices() {
   const s = useSyncExternalStore((f) => {
     listeners.add(f)
     return () => listeners.delete(f)
   }, () => state)
-  return { ...s, enabled: cloudEnabled, unseen: unseenCount(s.notices ?? [], s.seen) }
+  return { ...s, enabled: serverEnabled, unseen: unseenCount(s.notices ?? [], s.seen) }
 }

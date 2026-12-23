@@ -1,7 +1,4 @@
 import { IS_TEST } from '../env'
-import { AccountCard } from './Account'
-import { fetchRanking, useCloud } from '../cloud'
-import { CATEGORIES } from '../data/ranking'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
@@ -9,13 +6,11 @@ import { LEVELS, PROJECTS } from '../data/projects'
 import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
-import { GOLD } from '../data/rewards'
+import { GOLD, TITLE_GOLD } from '../data/rewards'
+import { FIRST_TITLE, TITLES } from '../data/titles'
 import noticeArt from '../assets/nav/notice.png'
-import rankArt from '../assets/nav/rank.png'
 import { ItemArt, PixelArt } from './Office'
-import { ProfileAvatar } from './AnimalAvatar'
 import { ConfirmDialog } from './ConfirmDialog'
-import { ProfileEditor } from './ProfileEditor'
 import loungeImg from '../assets/lounge.webp'
 import xmasDecor from '../assets/xmas/decor.png'
 import xmasLightsA from '../assets/xmas/lights-a.png'
@@ -48,12 +43,58 @@ import {
   today,
   todayCount,
   unlockedLevel,
-  ownedTitles,
   type Progress,
   type Session,
   matesOf,
+  ownedTitles,
   talkedToday,
 } from '../store'
+
+/** 기록 탭 "모은 칭호": 접으면 받은 칭호 몇 개만, 펼치면 전체와 얻는 방법 */
+function TitleCard({ p }: { p: Progress }) {
+  const [open, setOpen] = useState(false)
+  const owned = ownedTitles(p)
+  const got = TITLES.filter((t) => owned.has(t.id))
+  const SHORT = 3
+  return (
+    <section className="card title-card">
+      <div className="card-head">
+        <h2>
+          모은 칭호 <span className="tt-count">{got.length}/{TITLES.length}</span>
+        </h2>
+        <button className="ghost small" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+          {open ? '닫기' : '전체 보기'}
+        </button>
+      </div>
+      {open ? (
+        <>
+          <p className="muted small-note">칭호를 받을 때마다 {TITLE_GOLD}{GOLD}를 받아요.</p>
+          <ul className="tt-list">
+            {TITLES.map((t) => (
+              <li key={t.id} className={owned.has(t.id) ? '' : 'locked'}>
+                <span aria-hidden>{owned.has(t.id) ? '🏅' : '🔒'}</span>
+                <span>
+                  <b>{t.name}</b>
+                  <small>{t.how}</small>
+                </span>
+                <em>{owned.has(t.id) ? '받음' : t.id === FIRST_TITLE ? '' : `+${TITLE_GOLD}${GOLD}`}</em>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : (
+        <p className="tt-chips">
+          {got.slice(-SHORT).map((t) => (
+            <span key={t.id} className="pill">
+              🏅 {t.name}
+            </span>
+          ))}
+          {got.length > SHORT && <span className="muted">+{got.length - SHORT}</span>}
+        </p>
+      )}
+    </section>
+  )
+}
 
 function Calendar({ p }: { p: Progress }) {
   const days = studyDays(p)
@@ -193,13 +234,12 @@ export function Home({
   onGift,
   newNotices,
   onNotices,
-  onRanking,
   onBoard,
   section,
   onTab,
 }: {
   progress: Progress
-  setProgress: (p: Progress, opts?: { replace?: boolean }) => void
+  setProgress: (p: Progress) => void
   session: Session | null
   onStart: (id: string) => void
   onPractice: (id: string, kind: PracticeKind) => void
@@ -208,30 +248,10 @@ export function Home({
   onGift: () => void
   newNotices: number
   onNotices?: () => void
-  onRanking: () => void
   onBoard: () => void
   section: 'home' | 'projects' | 'records'
   onTab: (t: 'projects' | 'records' | 'study') => void
 }) {
-  const cloud = useCloud()
-  // 라운지 랭킹 블록에 보여 줄 내 순위(로그인했을 때만, 홈을 열 때 한 번)
-  const [myRank, setMyRank] = useState<string | null>(null)
-  useEffect(() => {
-    if (section !== 'home' || !cloud.signedIn) return setMyRank(null)
-    let live = true
-    fetchRanking()
-      .then((rows) => {
-        const me = rows.find((r) => r.is_me)
-        if (!live || !me) return
-        const c = CATEGORIES[0]
-        const better = rows.filter((r) => r[c.id] > me[c.id]).length
-        setMyRank(me[c.id] > 0 ? `${c.name} ${better + 1}위` : `${rows.length}명 참여 중`)
-      })
-      .catch(() => {})
-    return () => {
-      live = false
-    }
-  }, [section, cloud.signedIn])
   // 홈에서는 페이지를 끌어내릴 때 드러나는 바탕을 상단 바 색으로
   useEffect(() => {
     document.documentElement.classList.toggle('home-dark', section === 'home')
@@ -245,12 +265,9 @@ export function Home({
   const sheetNote = noteOf ? noteForProject(noteOf) : undefined
   const [showBackup, setShowBackup] = useState(false)
   const [msg, setMsg] = useState<string | null>(null)
-  const [accountMsg, setAccountMsg] = useState<string | null>(null)
-  const [editProfile, setEditProfile] = useState(false)
   const [askReset, setAskReset] = useState(false)
-  // 백업 확인 창: 물어본 때의 계정(uid)과 불러올 기록을 담아 두고, 그사이 계정이 바뀌면 취소한다
-  const [askBackup, setAskBackup] = useState<({ kind: 'restore'; p: Progress } | { kind: 'save' | 'auto' }) & { uid?: string } | null>(null)
-  if (askBackup && askBackup.uid !== cloud.userId) setAskBackup(null)
+  // 백업 확인 창: 불러올 기록은 물어본 때의 것을 담아 둔다
+  const [askBackup, setAskBackup] = useState<{ kind: 'restore'; p: Progress } | { kind: 'save' | 'auto' } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   // iCloud 백업(아이폰 앱에서만): 'off' = iCloud를 쓸 수 없음, at = iCloud에 있는 백업 시각(null이면 없음)
   const icloudOn = hasICloud()
@@ -321,7 +338,7 @@ export function Home({
   const restore = (text: string) => {
     const p = importJson(text)
     if (!p) return setMsg('백업 형식이 올바르지 않아요.')
-    setAskBackup({ kind: 'restore', p, uid: cloud.userId })
+    setAskBackup({ kind: 'restore', p })
   }
 
   const fmtAt = (t: number) => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
@@ -372,24 +389,17 @@ export function Home({
   return (
     <div className="home">
       {sheetNote && <NoteSheet note={sheetNote} onClose={() => setNoteOf(null)} />}
-      {editProfile && cloud.signedIn && (
-        <ProfileEditor
-          initial={{ nickname: cloud.nickname ?? '', avatar: cloud.avatar, title: cloud.title, status: cloud.status }}
-          seed={cloud.userId}
-          owned={ownedTitles(progress)}
-          onClose={() => setEditProfile(false)}
-          onSaved={() => setEditProfile(false)}
-        />
-      )}
       {section === 'home' && (
         <>
       <header className="hud">
-        <button className="hud-me" onClick={() => (cloud.signedIn ? setEditProfile(true) : onTab('records'))} aria-label={cloud.signedIn ? '프로필 설정' : '로그인하러 가기'}>
-          <span className={`hud-avatar ${cloud.signedIn ? 'pet' : ''}`}>{cloud.signedIn ? <ProfileAvatar name={cloud.avatar} seed={cloud.userId} /> : <PixelArt name="i_laptop" />}</span>
+        <button className="hud-me" onClick={() => onTab('records')} aria-label={`${lvl.name}, 학습 기록 보기`}>
+          <span className="hud-avatar">
+            <PixelArt name="i_laptop" />
+          </span>
           <span className="hud-who">
             <b>
               {IS_TEST && <em className="test-badge">테스트</em>}
-              {cloud.signedIn ? cloud.nickname ?? cloud.username : lvl.name}
+              {lvl.name}
             </b>
             <span className="hud-xp">
               <i style={{ width: `${xpPct}%` }} />
@@ -436,13 +446,6 @@ export function Home({
               </button>
             )}
           </div>
-          <button className="lobby-rank" onClick={onRanking}>
-            <img src={rankArt} alt="" className="lobby-rank-art" draggable={false} />
-            <span>
-              <b>랭킹</b>
-              <small>{cloud.signedIn ? myRank ?? '내 순위 보기' : '참여자 순위'}</small>
-            </span>
-          </button>
           <button className="lobby-inquiry" onClick={onBoard}>
             <span className="ib-mini-note" aria-hidden>✎</span>
             <span><b>문의 게시판</b></span>
@@ -633,8 +636,6 @@ export function Home({
 
       {section === 'records' && (
         <>
-      <AccountCard onMessage={setAccountMsg} progress={progress} />
-      {accountMsg && <p className="ok-note account-msg">{accountMsg}</p>}
       <section className="card cal-card">
         <h2>학습 달력</h2>
         <Calendar p={progress} />
@@ -672,6 +673,8 @@ export function Home({
         </ul>
       </section>
 
+      <TitleCard p={progress} />
+
       <section className="card">
         <div className="card-head">
           <h2>설정 · 백업</h2>
@@ -679,7 +682,7 @@ export function Home({
             {showBackup ? '닫기' : '열기'}
           </button>
         </div>
-        {!cloud.signedIn && !(icloudOn && icAuto) && (daysSinceBackup === null || daysSinceBackup >= 7) ? (
+        {!(icloudOn && icAuto) && (daysSinceBackup === null || daysSinceBackup >= 7) ? (
           <p className="warn-note">
             {daysSinceBackup === null ? '아직 백업한 적이 없어요.' : `마지막 백업이 ${daysSinceBackup}일 전이에요.`} 기록은 이 기기의 브라우저에만 저장돼요.
           </p>
@@ -709,7 +712,7 @@ export function Home({
                         : '아직 iCloud에 백업하지 않았어요. 새 아이폰에서도 같은 Apple ID면 불러올 수 있어요.'}
                 </p>
                 <div className="row-wrap">
-                  <button disabled={icBusy || ic === 'off' || ic === 'loading'} onClick={() => (icAt ? setAskBackup({ kind: 'save', uid: cloud.userId }) : void icSave())}>
+                  <button disabled={icBusy || ic === 'off' || ic === 'loading'} onClick={() => (icAt ? setAskBackup({ kind: 'save' }) : void icSave())}>
                     ☁️ iCloud에 백업
                   </button>
                   <button disabled={icBusy || ic === 'off' || ic === 'loading' || !icAt} onClick={() => void icLoad()}>
@@ -717,7 +720,7 @@ export function Home({
                   </button>
                 </div>
                 <label className="bk-auto">
-                  <input type="checkbox" checked={icAuto} disabled={icBusy || ic === 'off' || ic === 'loading'} onChange={(e) => (e.target.checked && icAt ? setAskBackup({ kind: 'auto', uid: cloud.userId }) : void toggleAuto(e.target.checked))} />
+                  <input type="checkbox" checked={icAuto} disabled={icBusy || ic === 'off' || ic === 'loading'} onChange={(e) => (e.target.checked && icAt ? setAskBackup({ kind: 'auto' }) : void toggleAuto(e.target.checked))} />
                   기록이 바뀌면 iCloud에 자동으로 백업
                 </label>
               </div>
@@ -781,23 +784,11 @@ export function Home({
               )}
             </div>
             <ul className="notes">
-              {cloud.signedIn ? (
-                <>
-                  <li>기록은 이 기기와 로그인한 계정에 함께 저장돼요. 바뀐 기록은 몇 초 뒤 계정에 자동으로 올라가요.</li>
-                  <li>홈 화면 아이콘을 삭제해도 다시 로그인하면 기록을 불러올 수 있어요. 인터넷이 끊긴 채 바꾼 기록은 연결된 뒤에 올라가니, 그 전에 삭제하면 그 부분은 사라질 수 있어요.</li>
-                  <li>Safari와 홈 화면 앱은 저장소가 따로지만, 같은 계정으로 로그인하면 기록이 이어져요.</li>
-                  <li>로그아웃하면 이 기기의 기록은 처음 상태로 비워져요. 기록은 계정에 남아 있어서 다시 로그인하면 불러와요.</li>
-                  {icloudOn && <li>iCloud 백업은 이 앱 전용 iCloud 공간에 저장돼요. 계정과 별개로 한 번 더 보관해 두는 용도예요.</li>}
-                </>
-              ) : (
-                <>
-                  <li>기록은 이 기기·이 브라우저의 저장소(localStorage)에만 저장돼요.</li>
-                  <li>홈 화면 아이콘을 삭제하면 기록도 함께 지워져요. 삭제 전에 꼭 백업하거나 로그인해 두세요. 로그인하면 아이콘을 지워도 기록이 계정에 남아요.</li>
-                  <li>로그인하지 않고 쌓은 기록도 가입하거나 로그인하면 그 계정에 저장돼요.</li>
-                  <li>Safari에서 바로 쓰는 것과 홈 화면 앱은 저장소가 따로예요. 홈 화면 앱으로 쓰는 것을 권장해요.</li>
-                  {icloudOn && <li>iCloud 백업은 이 앱 전용 iCloud 공간에 저장돼요. 앱을 지웠다 다시 깔거나 새 아이폰으로 바꿔도 같은 Apple ID면 불러올 수 있어요.</li>}
-                </>
-              )}
+              <li>기록은 이 기기·이 브라우저의 저장소(localStorage)에만 저장돼요. 다른 기기로 옮기려면 백업한 뒤 그 기기에서 복원하세요.</li>
+              <li>홈 화면 아이콘을 삭제하면 기록도 함께 지워져요. 삭제 전에 꼭 백업해 두세요.</li>
+              <li>Safari에서 바로 쓰는 것과 홈 화면 앱은 저장소가 따로예요. 홈 화면 앱으로 쓰는 것을 권장해요.</li>
+              <li>문의 게시판의 내 글 표시는 백업에 들어가지 않아요.</li>
+              {icloudOn && <li>iCloud 백업은 이 앱 전용 iCloud 공간에 저장돼요. 앱을 지웠다 다시 깔거나 새 아이폰으로 바꿔도 같은 Apple ID면 불러올 수 있어요.</li>}
             </ul>
           </div>
         )}
@@ -814,7 +805,7 @@ export function Home({
           onStay={() => setAskBackup(null)}
           onLeave={() => {
             setAskBackup(null)
-            setProgress(askBackup.p, { replace: true })
+            setProgress(askBackup.p)
             setMsg('복원했어요.')
           }}
         >

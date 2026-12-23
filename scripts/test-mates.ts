@@ -3,15 +3,13 @@ import assert from 'node:assert/strict'
 import { ALTS, castProject, lineKey, seatOf, type SeatId } from '../src/data/cast'
 import { CHARS } from '../src/data/characters'
 import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIRS, mateFrom, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
-import { decodeFace, encodeFace } from '../src/data/face'
 import { FURNITURE, MEMENTOS, recommendFurniture, rollDice } from '../src/data/office'
 import { ART } from '../src/data/officeArt'
 import { EXTRA_LIKES, PRESENT_TASTES } from '../src/data/presents'
 import { PROJECTS } from '../src/data/projects'
-import { FRIENDS, friend, GIFTS, giftPoints, giftReplies, wishOf } from '../src/data/rewards'
-import { mergeProgress } from '../src/merge'
+import { FRIENDS, friend, GIFTS, giftPoints, giftReplies, TITLE_GOLD, wishOf } from '../src/data/rewards'
 import { drawAvatar, HEIGHT, WIDTH } from '../src/art/avatar'
-import { earnedMementos, emptyProgress, giveGift, importJson, layoutOf, loadProgress, logTalk, matesOf, ownedTitles, PROGRESS_KEY, rankStats, setMates, setPlacement, teamwork, type Progress } from '../src/store'
+import { buyItem, deleteCompletion, earnedMementos, emptyProgress, exportJson, giveGift, goldBalance, goldEarned, goldSpent, importJson, layoutOf, loadProgress, logTalk, matesOf, newTitles, ownedTitles, titleGold, PROGRESS_KEY, setMates, setPlacement, teamwork, type Progress } from '../src/store'
 
 const storage = new Map<string, string>()
 Object.assign(globalThis, {
@@ -50,12 +48,11 @@ assert.deepEqual(lay['mate:lead'], { x: 30, y: 60 }, '팀에 있던 사람 위�
 assert.ok(!lay.ep_lead1 && !lay.r_lead && lay.shelf_basic, '없앤 기념품은 빠지고 가구는 남음')
 const moved = setPlacement(old, 'mate:lead', { x: 40, y: 70 })
 assert.deepEqual(layoutOf(moved)['mate:lead'], { x: 40, y: 70 }, '옮긴 위치 저장')
-assert.equal(rankStats(old).teamwork, 81 + 20)
 console.log('OK 처음 모습·옛 팀·팀워크·배치 이어받기')
 
 assert.equal(matesOf(old).lead.gender, 'f', '기본 팀장은 여자')
 
-// ── 꾸미기 저장·합치기·망가진 값 ──
+// ── 꾸미기 저장·망가진 값 ──
 const mine = setMates(old, { lead: { ...matesOf(old).lead, name: '김팀장', persona: 'jake' } })
 assert.deepEqual([names(mine)[0], personas(mine)[0]], ['김팀장', 'jake'])
 assert.equal(teamwork(mine, 'lead'), teamwork(old, 'lead'), '성격을 바꿔도 팀워크 유지')
@@ -64,15 +61,10 @@ function loadProgressWith(p: Progress) {
   storage.set(PROGRESS_KEY, JSON.stringify(p))
   return loadProgress()
 }
-const at = (p: Progress, seat: SeatId, t: number): Progress => ({ ...p, mates: { ...p.mates, [seat]: { ...p.mates![seat]!, at: t } } })
-const a = at(setMates(old, { lead: { ...defaultMate('lead'), name: '먼저' } }), 'lead', 10)
-const b = at(setMates(old, { lead: { ...defaultMate('lead'), name: '나중' } }), 'lead', 20)
-assert.equal(matesOf(mergeProgress(a, b)).lead.name, '나중')
-assert.equal(matesOf(mergeProgress(b, a)).lead.name, '나중', '나중에 꾸민 쪽이 남음')
 const broken = { ...old, mates: { lead: { name: '  ', gender: 'x', persona: 'coding', look: { hair: 'red', hairStyle: 'none', top: '#12' } }, senior: 3 } } as unknown as Progress
 assert.deepEqual(personas(broken), ['boan', 'server', 'coding'], '망가진 값은 기본으로')
 for (const s of SEAT_IDS) drawAvatar(matesOf(broken)[s].look)
-console.log('OK 꾸미기 저장·두 기기 합치기·망가진 값')
+console.log('OK 꾸미기 저장·망가진 값')
 
 // 입이 움직여도 다른 부위는 바뀌지 않는다. 별은 안광과 별도로 저장한다.
 for (const c of Object.values(CHARS)) {
@@ -255,22 +247,43 @@ assert.equal(logTalk(logTalk(p, 'lead').next, 'lead').gained, 0)
 assert.ok(FURNITURE.length > 0)
 console.log('OK 공동 기념품 4개')
 
-// ── 프로필 캐릭터 얼굴: 저장 글자 ↔ 외형 ──
+// ── 칭호 골드: 칭호 하나에 30G, 처음 가진 칭호는 0G, 기록에서 계산하므로 두 번 주지 않는다 ──
 {
-  const samples = [...PERSONAS.map((x) => mateFrom(x.id).look), ...HAIRS.map((h) => ({ ...randomLook('f'), hairStyle: h.id })), ...Array.from({ length: 300 }, (_, i) => randomLook(i % 2 ? 'm' : 'f'))]
-  for (const l of samples) {
-    const code = encodeFace(l)
-    assert.match(code, /^[a-z0-9_]{1,24}$/, '서버가 받는 프로필 글자')
-    const back = decodeFace(code)!
-    assert.ok(back, '다시 읽을 수 있음')
-    assert.equal(encodeFace(back), code, '다시 저장해도 같은 얼굴')
-    assert.deepEqual([back.hairStyle, eyeOf(back), outfitOf(back), !!back.sideSmile, !!back.glasses], [l.hairStyle, eyeOf(l), outfitOf(l), !!l.sideSmile, !!l.glasses])
-  }
-  for (const bad of ['a_cat', 'i_laptop', '', null, undefined, 'f1_', 'f1_' + 'z'.repeat(21)]) assert.equal(decodeFace(bad), null, '동물·잘못된 값은 얼굴이 아님')
-  // 이미 저장된 얼굴이 바뀌지 않았는지(목록 순서를 바꾸면 여기서 걸린다)
-  const golden = decodeFace('f1_10l0358008v95w6h79ogu')!
-  assert.deepEqual([golden.hairStyle, golden.hair, golden.browStyle, golden.vneck, golden.sideSmile], ['comma', '#5b3a28', 'arch', '#a9c6ac', true])
-  console.log('OK 프로필 캐릭터 얼굴 저장·읽기')
+  assert.equal(TITLE_GOLD, 30)
+  let q = emptyProgress()
+  assert.deepEqual([[...ownedTitles(q)], goldBalance(q)], [['rookie'], 0], '신입 아키텍트는 0G')
+  const day = (n: number) => `2026-11-${String(n).padStart(2, '0')}`
+  q = { ...q, attendance: [day(1), day(2)] }
+  const third = { ...q, attendance: [...q.attendance!, day(3)] }
+  assert.deepEqual([newTitles(q, third), goldBalance(third) - goldBalance(q)], [['att3'], 10 + 30], '출석으로 받은 칭호')
+  q = { ...third, attendance: [...third.attendance!, day(5), day(6), day(7)] }
+  assert.equal(goldEarned(q), 6 * 10 + 30, '같은 조건을 다시 채워도 한 번만')
+  assert.equal(goldBalance(importJson(exportJson(q))), goldBalance(q), '백업에서 복원해도 같은 골드')
+  assert.ok(!exportJson(q).includes('att3'), '칭호와 칭호 골드는 저장하지 않음')
+
+  // 가구 3개째: 값을 치르고 칭호 골드를 받는다
+  const [a, b, c] = FURNITURE
+  const rich = { ...emptyProgress(), completions: PROJECTS.map((x, i) => ({ projectId: x.id, date: day(1 + (i % 28)), ts: i + 1, stars: 3, peeked: false, counted: true, review: false })) }
+  const two = buyItem(buyItem(rich, a.id, a.price), b.id, b.price)
+  const three = buyItem(two, c.id, c.price)
+  assert.deepEqual([newTitles(two, three), goldBalance(three) - goldBalance(two)], [['decorator'], 30 - c.price])
+  assert.equal(titleGold(ownedTitles(three)), (ownedTitles(three).size - 1) * 30)
+
+  // 다 쓴 뒤 칭호가 사라져도(기록 삭제, 프로젝트 추가로 '올 클리어'가 풀림) 잔액은 음수가 되지 않는다
+  assert.ok(ownedTitles(rich).has('all_clear'))
+  const broke = buyItem(rich, a.id, goldBalance(rich))
+  assert.equal(goldBalance(broke), 0)
+  const fewer = deleteCompletion(broke, broke.completions[0].ts)
+  assert.ok(!ownedTitles(fewer).has('all_clear') && goldEarned(fewer) < goldSpent(fewer))
+  assert.equal(goldBalance(fewer), 0, '음수가 아니라 0')
+  const spare = PROJECTS.pop()!
+  const cleared = { ...emptyProgress(), completions: rich.completions.filter((x) => x.projectId !== spare.id) }
+  const before = goldBalance(cleared)
+  const spent = buyItem(cleared, a.id, before)
+  PROJECTS.push(spare)
+  assert.equal(before - goldBalance(cleared), 30, '프로젝트가 늘어 올 클리어가 풀리면 30G 줄어듦')
+  assert.deepEqual([goldEarned(spent) - goldSpent(spent), goldBalance(spent)], [-30, 0], '이미 썼으면 0에서 멈춤')
+  console.log('OK 칭호 골드: 한 번만·저장 안 함·음수 없음')
 }
 
 // ── 추천 가구: 없는 상품만, 가격대별 하나씩 ──
