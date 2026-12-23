@@ -19,6 +19,8 @@
 /* 아주 좁은 화면에서는 버튼을 위아래로 놓는다 */
 .cf-btns { margin-top: 20px; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
 .cf-btns button { padding-inline: 8px; }
+/* 실행 버튼이 두 개면 안전한 버튼은 아랫줄 전체 폭 */
+.cf-btns .ghost + .ghost + .primary { grid-column: 1 / -1; }
 .cf-btns .primary { background: var(--accent); border-color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {

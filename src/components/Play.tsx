@@ -3,6 +3,7 @@ import type { Design, Project } from '../types'
 import { Talk } from './Talk'
 import { QuizView } from './QuizView'
 import { Designer } from './Designer'
+import { ConfirmDialog } from './ConfirmDialog'
 import { saveSession, type PracticeKind, type Session } from '../store'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
@@ -68,23 +69,14 @@ export function Play({
     <div className="play">
       {noteOpen && note && <NoteSheet note={note} onClose={() => setNoteOpen(false)} />}
       {quitOpen && (
-        <div className="modal" onClick={() => setQuitOpen(false)}>
-          <div className="modal-body" onClick={(e) => e.stopPropagation()}>
-            <h3>프로젝트를 그만둘까요?</h3>
-            <p>지금까지 진행한 내용은 저장되지 않아요. 완료 기록과 별점에도 들어가지 않아요.</p>
-            <div className="quit-actions">
-              <button className="primary" onClick={() => onQuit(true)}>
-                처음부터 다시 하기
-              </button>
-              <button className="ghost" onClick={() => onQuit(false)}>
-                그만두고 나가기
-              </button>
-              <button className="ghost" onClick={() => setQuitOpen(false)}>
-                계속 진행하기
-              </button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="프로젝트를 그만둘까요?"
+          leave="처음부터 다시 하기"
+          also={{ label: '그만두고 나가기', onRun: () => onQuit(false) }}
+          stay="계속 진행하기"
+          onLeave={() => onQuit(true)}
+          onStay={() => setQuitOpen(false)}
+        />
       )}
       {/* 머리글(2026-12-19): 버튼 줄 + 큰 제목(최대 2줄) + 단계 막대 */}
       <header className="play-head pg">

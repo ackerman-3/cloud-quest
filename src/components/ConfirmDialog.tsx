@@ -20,10 +20,11 @@ function swallowClicks() {
  * - children: 덧붙일 설명(없어도 된다).
  * - stay: 안전한 쪽. 처음 초점이 가고, 바깥 누르기·Esc도 이쪽과 같다.
  * - leave: 물어본 일을 실행하는 쪽. 창 하나에서 한 번만 실행된다.
+ * - also: 실행할 일이 두 가지일 때 두 번째 실행 버튼. 있으면 안전한 버튼은 아랫줄 전체 폭이 된다.
  * confirm()과 달리 답이 나중에 오므로, 대상(지울 글 등)은 창을 띄울 때 상태에 담아 두고 onLeave에서 그것을 쓴다.
  * <dialog>의 showModal()이 뒤 화면을 누르지 못하게 막고, 닫을 때 초점을 원래 자리로 돌려준다.
  */
-export function ConfirmDialog({ title, children, stay, leave, onStay, onLeave }: { title: string; children?: ReactNode; stay: string; leave: string; onStay: () => void; onLeave: () => void }) {
+export function ConfirmDialog({ title, children, stay, leave, also, onStay, onLeave }: { title: string; children?: ReactNode; stay: string; leave: string; also?: { label: string; onRun: () => void }; onStay: () => void; onLeave: () => void }) {
   const id = useId()
   const box = useRef<HTMLDialogElement>(null)
   const safe = useRef<HTMLButtonElement>(null)
@@ -40,11 +41,11 @@ export function ConfirmDialog({ title, children, stay, leave, onStay, onLeave }:
   }, [])
 
   const tooSoon = () => performance.now() - openedAt.current < GUARD_MS
-  const onRun = () => {
+  const run = (action: () => void) => {
     if (tooSoon() || left.current) return
     left.current = true
     swallowClicks()
-    onLeave()
+    action()
   }
   const onSafe = () => {
     swallowClicks()
@@ -87,9 +88,14 @@ export function ConfirmDialog({ title, children, stay, leave, onStay, onLeave }:
         <h2 id={`${id}-t`}>{title}</h2>
         {children && <p id={`${id}-d`}>{children}</p>}
         <div className="o-btns cf-btns">
-          <button className="ghost" onClick={onRun}>
+          <button className="ghost" onClick={() => run(onLeave)}>
             {leave}
           </button>
+          {also && (
+            <button className="ghost" onClick={() => run(also.onRun)}>
+              {also.label}
+            </button>
+          )}
           <button className="primary" ref={safe} onClick={onSafe}>
             {stay}
           </button>
