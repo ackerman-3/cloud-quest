@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Design, PNode, Project } from '../types'
 import { Canvas, SvcIcon } from './Canvas'
+import { ConfirmDialog } from './ConfirmDialog'
 import { SCOPE_HINT, svc } from '../data/services'
 import { costIndex, deadSet, diffWithAnswer, findBox, gradeDesign, isLoose, runScenarios } from '../engine'
 
@@ -34,6 +35,7 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
   const [hoverZone, setHoverZone] = useState<string | null>(null)
   const [grading, setGrading] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [ask, setAsk] = useState<'clear' | 'answer' | null>(null)
   const [selEdge, setSelEdge] = useState<string | null>(null)
   const drag = useRef<{ d: Drag; x0: number; y0: number; moved: boolean; canMove: boolean } | null>(null)
   const toastTimer = useRef<number>(0)
@@ -42,6 +44,16 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
     setToast(m)
     clearTimeout(toastTimer.current)
     toastTimer.current = window.setTimeout(() => setToast(null), 2600)
+  }
+
+  const applyAnswer = () => {
+    setDesign(structuredClone(spec.answer))
+    setShowAnswer(false)
+    setSelNode(null)
+    setFrom(null)
+    setConnect(false)
+    setArmed(null)
+    say('정답 구성으로 배치했어요. ▶ 시뮬레이션으로 확인해 보세요.')
   }
 
   const nodeName = (id: string) => {
@@ -380,13 +392,7 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
               🔗 {connect ? '연결 끝내기' : '연결'}
             </button>
             <button onClick={() => setShowAnswer(true)}>💡 정답 보기</button>
-            <button
-              onClick={() => {
-                if (confirm('배치한 서비스와 연결을 모두 지울까요?')) setDesign({ nodes: [], edges: [] })
-              }}
-            >
-              ↺ 초기화
-            </button>
+            <button onClick={() => setAsk('clear')}>↺ 초기화</button>
             <button className="primary" onClick={startSim}>
               ▶ 시뮬레이션
             </button>
@@ -510,19 +516,7 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
                 </ul>
                 <AnswerDiff diff={diffWithAnswer(spec, design)} />
                 <div className="row-end">
-                  <button
-                    className="ghost"
-                    onClick={() => {
-                      if (design.nodes.length > 0 && !confirm('지금 배치한 내용을 지우고 정답 구성 전체로 바꿀까요?')) return
-                      setDesign(structuredClone(spec.answer))
-                      setShowAnswer(false)
-                      setSelNode(null)
-                      setFrom(null)
-                      setConnect(false)
-                      setArmed(null)
-                      say('정답 구성으로 배치했어요. ▶ 시뮬레이션으로 확인해 보세요.')
-                    }}
-                  >
+                  <button className="ghost" onClick={() => (design.nodes.length > 0 ? setAsk('answer') : applyAnswer())}>
                     🧩 정답 전체로 배치하기
                   </button>
                   <button
@@ -566,6 +560,19 @@ export function Designer({ project, design, setDesign, peeked, onPeek, simRuns, 
         </div>
       )}
       {toast && <div className="toast">{toast}</div>}
+      {ask && (
+        <ConfirmDialog
+          title={ask === 'clear' ? '배치한 내용을 모두 지울까요?' : '정답 구성으로 바꿀까요?'}
+          stay="취소"
+          leave={ask === 'clear' ? '모두 지우기' : '바꾸기'}
+          onStay={() => setAsk(null)}
+          onLeave={() => {
+            setAsk(null)
+            if (ask === 'clear') setDesign({ nodes: [], edges: [] })
+            else applyAnswer()
+          }}
+        />
+      )}
     </div>
   )
 }

@@ -2,11 +2,14 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useCloud, type CloudState } from '../cloud'
 import { addBoardComment, addBoardReply, boardMeta, createBoardPost, deleteBoardComment, deleteBoardPost, getBoardPost, listBoard, setBoardStatus } from '../board'
 import { BOARD_CATEGORIES, NOTE_COLORS, boardLength, categoryName, type BoardCategory, type BoardDetail, type BoardList, type PostDraft } from '../data/board'
+import { ConfirmDialog } from './ConfirmDialog'
 import '../board.css'
 
 const newDraft = (): PostDraft => ({ title: '', body: '', category: 'inquiry', color: 'lemon', is_secret: false })
 const dateText = (date: string) => new Date(date).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 const message = (error: unknown) => error instanceof Error ? error.message : '처리하지 못했어요. 다시 시도해 주세요.'
+/** 확인 창에 물어볼 일. 지울 글·댓글은 물어본 때의 번호를 담아 둔다 */
+type Ask = { kind: 'close' } | { kind: 'post'; id: string } | { kind: 'comment'; id: string; what: string; postId: string; offset: number }
 type Props = { onBack: () => void; onLogin: () => void }
 
 /** 계정이 바뀌면 화면 상태도 새로 만든다. 비밀글·입력 초안은 localStorage에 저장하지 않는다. */
@@ -36,6 +39,7 @@ function BoardSession({ onBack, onLogin, cloud }: Props & { cloud: CloudState })
   const [replyTo, setReplyTo] = useState<string | null>(null)
   const [reply, setReply] = useState('')
   const [secretReply, setSecretReply] = useState(false)
+  const [ask, setAsk] = useState<Ask | null>(null)
   const replyRequest = useRef('')
   const postRequest = useRef('')
   const commentRequest = useRef('')
@@ -143,8 +147,15 @@ function BoardSession({ onBack, onLogin, cloud }: Props & { cloud: CloudState })
   }
   const back = () => {
     if (working) return
-    if (view === 'compose' && (draft.title.trim() || draft.body.trim()) && !window.confirm('작성 중인 메모를 닫을까요? 내용은 저장되지 않아요.')) return
+    if (view === 'compose' && (draft.title.trim() || draft.body.trim())) return setAsk({ kind: 'close' })
     if (view === 'list') onBack(); else toList()
+  }
+
+  const runAsk = (a: Ask) => {
+    setAsk(null)
+    if (a.kind === 'close') toList()
+    else if (a.kind === 'post') void mutate(() => deleteBoardPost(a.id), () => { setView('list'); setDetail(null); setRefresh((n) => n + 1); setNotice('메모를 삭제했어요.') })
+    else void mutate(() => deleteBoardComment(a.id), () => { if (replyTo === a.id) setReplyTo(null); return loadDetail(a.postId, a.offset) })
   }
 
   const head = <header className="ib-head">
@@ -196,7 +207,7 @@ function BoardSession({ onBack, onLogin, cloud }: Props & { cloud: CloudState })
         <article className={`ib-detail note-${detail.post.color}`}><i className="ib-pin" aria-hidden /><div className="ib-note-top"><span>{categoryName(detail.post.category)}{detail.post.is_secret ? ' · 🔒 비밀글' : ''}</span><em className={detail.post.status === 'answered' ? 'answered' : ''}>{detail.post.status === 'answered' ? '답변 완료' : '접수'}</em></div>
           <h1>{detail.post.title}</h1><p className="ib-byline">{detail.post.nickname}{detail.post.is_mine ? ' · 나' : ''} · {dateText(detail.post.created_at)}</p><p className="ib-body">{detail.post.body}</p>
           <div className="ib-post-actions">{admin && <button disabled={working} onClick={() => void mutate(() => setBoardStatus(detail.post.id, detail.post.status === 'open' ? 'answered' : 'open'), () => loadDetail(detail.post.id, detail.comments_offset))}>{detail.post.status === 'open' ? '답변 완료로 표시' : '다시 접수로 표시'}</button>}
-          {(admin || detail.post.is_mine) && <button className="ib-delete" disabled={working} onClick={() => { if (window.confirm('이 메모와 댓글을 모두 삭제할까요?')) void mutate(() => deleteBoardPost(detail.post.id), () => { setView('list'); setDetail(null); setRefresh((n) => n + 1); setNotice('메모를 삭제했어요.') }) }}>글 삭제</button>}</div>
+          {(admin || detail.post.is_mine) && <button className="ib-delete" disabled={working} onClick={() => setAsk({ kind: 'post', id: detail.post.id })}>글 삭제</button>}</div>
         </article>
         <section className="ib-comments"><h2>이 메모에 남긴 이야기 <span>{detail.post.comment_count}</span></h2>
           {!detail.comments.length && <p className="ib-privacy">아직 댓글이 없어요. 첫 이야기를 남겨 주세요.</p>}
@@ -211,7 +222,7 @@ function BoardSession({ onBack, onLogin, cloud }: Props & { cloud: CloudState })
               <article className={`ib-comment ${c.parent_id ? 'ib-reply' : ''} ${c.is_admin ? 'from-admin' : ''}`}><div>{c.parent_id && <span className="ib-reply-mark" aria-hidden>↳</span>}<b>{c.nickname}</b>{c.is_admin && <em>운영자</em>}{c.is_mine && <small>나</small>}{c.is_secret && <span>🔒 {c.parent_id ? '비밀 답글' : '비밀 댓글'}</span>}<time dateTime={c.created_at}>{dateText(c.created_at)}</time></div><p className="ib-body">{c.body}</p>
                 <div className="ib-comment-actions">
                   <button type="button" className="ib-reply-btn" disabled={working} onClick={() => startReply(root, c.parent_id ? c.nickname : undefined)}>답글</button>
-                  {(c.is_mine || admin) && <button className="ib-delete" disabled={working} onClick={() => { if (window.confirm(replies ? `이 댓글과 답글 ${replies}개를 모두 삭제할까요?` : c.parent_id ? '이 답글을 삭제할까요?' : '이 댓글을 삭제할까요?')) void mutate(() => deleteBoardComment(c.id), () => { if (replyTo === c.id) setReplyTo(null); return loadDetail(detail.post.id, detail.comments_offset) }) }}>삭제</button>}
+                  {(c.is_mine || admin) && <button className="ib-delete" disabled={working} onClick={() => setAsk({ kind: 'comment', id: c.id, what: replies ? `댓글과 답글 ${replies}개를 모두` : c.parent_id ? '답글을' : '댓글을', postId: detail.post.id, offset: detail.comments_offset })}>삭제</button>}
                 </div>
               </article>
               {lastOfThread && replyTo === root && <form onSubmit={submitReply} className="ib-reply-form">
@@ -231,5 +242,13 @@ function BoardSession({ onBack, onLogin, cloud }: Props & { cloud: CloudState })
         </section>
       </>}
     </>}
-  </main></div>
+  </main>
+    {ask && <ConfirmDialog
+      title={ask.kind === 'close' ? '작성 중인 메모가 있어요' : ask.kind === 'post' ? '메모와 댓글을 모두 삭제할까요?' : `${ask.what} 삭제할까요?`}
+      stay={ask.kind === 'close' ? '계속 쓰기' : '취소'}
+      leave={ask.kind === 'close' ? '저장 안 하고 닫기' : '삭제'}
+      onStay={() => setAsk(null)}
+      onLeave={() => runAsk(ask)}
+    />}
+  </div>
 }

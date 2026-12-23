@@ -10,6 +10,7 @@ import navProjects from './assets/nav/projects.png'
 import navRecords from './assets/nav/records.png'
 import navStudy from './assets/nav/study.png'
 import { CharsContext } from './components/chars'
+import { ConfirmDialog } from './components/ConfirmDialog'
 import { Study } from './components/Study'
 import { Ranking } from './components/Ranking'
 import { InquiryBoard } from './components/InquiryBoard'
@@ -66,6 +67,8 @@ export default function App() {
   // 그만두기 → 처음부터 다시 할 때 Play를 새로 띄우기 위한 번호
   const [playRun, setPlayRun] = useState(0)
   const [view, setView] = useState<View>({ v: 'home' })
+  // 다른 프로젝트가 진행 중일 때 새로 시작할지 묻는 창: id = 시작할 프로젝트, from = 버릴 프로젝트
+  const [askStart, setAskStart] = useState<{ id: string; from: string } | null>(null)
   const { signedIn, userId } = useCloud()
   const notices = useNotices()
   // 공지사항: 앱을 열 때, 다시 화면에 돌아올 때, 계정이 바뀔 때 새로 불러온다
@@ -127,6 +130,7 @@ export default function App() {
       switched: () => {
         saveSession(null)
         setSession(null)
+        setAskStart(null)
       },
     })
     const onVis = () => document.visibilityState === 'visible' && void syncNow()
@@ -186,16 +190,30 @@ export default function App() {
 
   const toast = notice && <div className="toast top-toast">{notice}</div>
 
-  const start = (id: string) => {
+  /** drop: 버려도 된다고 답한 진행 중 프로젝트. 그사이 다른 프로젝트로 바뀌었으면 다시 묻는다 */
+  const start = (id: string, drop?: string) => {
     const s = loadSession()
     if (s && s.projectId !== id) {
-      const p = PROJECTS.find((x) => x.id === s.projectId)
-      if (!confirm(`진행 중인 "${p?.title}"이(가) 있어요. 새로 시작하면 진행 상황이 사라져요. 계속할까요?`)) return
+      if (s.projectId !== drop) return setAskStart({ id, from: s.projectId })
       saveSession(null)
     }
     setView({ v: 'play', id, resume: s && s.projectId === id ? s : null })
     window.scrollTo(0, 0)
   }
+
+  const startDialog = askStart && (
+    <ConfirmDialog
+      key={askStart.from}
+      title="진행 중인 프로젝트가 있어요"
+      stay="그대로 두기"
+      leave="새로 시작"
+      onStay={() => setAskStart(null)}
+      onLeave={() => {
+        setAskStart(null)
+        start(askStart.id, askStart.from)
+      }}
+    />
+  )
 
   const practice = (id: string, kind: PracticeKind) => {
     setView({ v: 'play', id, only: kind })
@@ -348,6 +366,7 @@ export default function App() {
             )}
           </div>
         </div>
+        {startDialog}
       </div>
     )
   }
@@ -369,7 +388,7 @@ export default function App() {
       ) : tab === 'office' ? (
         <Office progress={progress} setProgress={setProgress} />
       ) : tab === 'study' ? (
-        <Study onStart={start} unlocked={unlockedLevel(progress)} />
+        <Study onStart={(id) => start(id)} unlocked={unlockedLevel(progress)} />
       ) : (
         <Home
           section={tab}
@@ -395,7 +414,7 @@ export default function App() {
           progress={progress}
           setProgress={setProgress}
           session={session}
-          onStart={start}
+          onStart={(id) => start(id)}
           onPractice={practice}
           onResume={() => session && setView({ v: 'play', id: session.projectId, resume: session })}
           onReset={() => {
@@ -442,6 +461,7 @@ export default function App() {
           </button>
         ))}
       </nav>
+      {startDialog}
     </div>
     </CharsContext>
   )

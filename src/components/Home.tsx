@@ -14,6 +14,7 @@ import noticeArt from '../assets/nav/notice.png'
 import rankArt from '../assets/nav/rank.png'
 import { ItemArt, PixelArt } from './Office'
 import { ProfileAvatar } from './AnimalAvatar'
+import { ConfirmDialog } from './ConfirmDialog'
 import { ProfileEditor } from './ProfileEditor'
 import loungeImg from '../assets/lounge.webp'
 import xmasDecor from '../assets/xmas/decor.png'
@@ -247,6 +248,9 @@ export function Home({
   const [accountMsg, setAccountMsg] = useState<string | null>(null)
   const [editProfile, setEditProfile] = useState(false)
   const [askReset, setAskReset] = useState(false)
+  // 백업 확인 창: 물어본 때의 계정(uid)과 불러올 기록을 담아 두고, 그사이 계정이 바뀌면 취소한다
+  const [askBackup, setAskBackup] = useState<({ kind: 'restore'; p: Progress } | { kind: 'save' | 'auto' }) & { uid?: string } | null>(null)
+  if (askBackup && askBackup.uid !== cloud.userId) setAskBackup(null)
   const fileRef = useRef<HTMLInputElement>(null)
   // iCloud 백업(아이폰 앱에서만): 'off' = iCloud를 쓸 수 없음, at = iCloud에 있는 백업 시각(null이면 없음)
   const icloudOn = hasICloud()
@@ -317,15 +321,12 @@ export function Home({
   const restore = (text: string) => {
     const p = importJson(text)
     if (!p) return setMsg('백업 형식이 올바르지 않아요.')
-    if (!confirm(`완료 기록 ${p.completions.length}건으로 덮어쓸까요? 지금 기록은 사라져요.`)) return
-    setProgress(p, { replace: true })
-    setMsg('복원했어요.')
+    setAskBackup({ kind: 'restore', p, uid: cloud.userId })
   }
 
   const fmtAt = (t: number) => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
   const icAt = typeof ic === 'object' ? ic.at : null
-  const icSave = async (ask = true) => {
-    if (ask && icAt && !confirm(`iCloud에 있는 백업(${fmtAt(icAt)})을 지금 기록(완료 ${progress.completions.length}건)으로 바꿀까요?`)) return false
+  const icSave = async () => {
     setIcBusy(true)
     const r = await icloudSave(exportJson(progress))
     setIcBusy(false)
@@ -347,8 +348,7 @@ export function Home({
     restore(r.text)
   }
   const toggleAuto = async (on: boolean) => {
-    if (on && icAt && !confirm('자동 백업을 켜면 iCloud 백업이 이 기기의 기록으로 계속 바뀌어요. 다른 기기에서 쓰던 기록이 있다면 먼저 "iCloud에서 불러오기"를 하세요. 켤까요?')) return
-    if (on && !(await icSave(false))) return
+    if (on && !(await icSave())) return
     setICloudAuto(on)
     setIcAuto(on)
     if (on) setMsg('자동 백업을 켰어요. 기록이 바뀌면 잠시 뒤 iCloud에 저장돼요.')
@@ -709,7 +709,7 @@ export function Home({
                         : '아직 iCloud에 백업하지 않았어요. 새 아이폰에서도 같은 Apple ID면 불러올 수 있어요.'}
                 </p>
                 <div className="row-wrap">
-                  <button disabled={icBusy || ic === 'off' || ic === 'loading'} onClick={() => void icSave()}>
+                  <button disabled={icBusy || ic === 'off' || ic === 'loading'} onClick={() => (icAt ? setAskBackup({ kind: 'save', uid: cloud.userId }) : void icSave())}>
                     ☁️ iCloud에 백업
                   </button>
                   <button disabled={icBusy || ic === 'off' || ic === 'loading' || !icAt} onClick={() => void icLoad()}>
@@ -717,7 +717,7 @@ export function Home({
                   </button>
                 </div>
                 <label className="bk-auto">
-                  <input type="checkbox" checked={icAuto} disabled={icBusy || ic === 'off' || ic === 'loading'} onChange={(e) => void toggleAuto(e.target.checked)} />
+                  <input type="checkbox" checked={icAuto} disabled={icBusy || ic === 'off' || ic === 'loading'} onChange={(e) => (e.target.checked && icAt ? setAskBackup({ kind: 'auto', uid: cloud.userId }) : void toggleAuto(e.target.checked))} />
                   기록이 바뀌면 iCloud에 자동으로 백업
                 </label>
               </div>
@@ -805,6 +805,49 @@ export function Home({
       </section>
       <footer className="foot">학습용 시나리오이며 실제 서비스 가격·할당량은 AWS 문서를 확인하세요.</footer>
         </>
+      )}
+      {askBackup?.kind === 'restore' && (
+        <ConfirmDialog
+          title={`완료 기록 ${askBackup.p.completions.length}건으로 덮어쓸까요?`}
+          stay="취소"
+          leave="덮어쓰기"
+          onStay={() => setAskBackup(null)}
+          onLeave={() => {
+            setAskBackup(null)
+            setProgress(askBackup.p, { replace: true })
+            setMsg('복원했어요.')
+          }}
+        >
+          지금 기록은 사라져요.
+        </ConfirmDialog>
+      )}
+      {askBackup?.kind === 'save' && (
+        <ConfirmDialog
+          title="iCloud 백업을 지금 기록으로 바꿀까요?"
+          stay="취소"
+          leave="바꾸기"
+          onStay={() => setAskBackup(null)}
+          onLeave={() => {
+            setAskBackup(null)
+            void icSave()
+          }}
+        >
+          {icAt && `${fmtAt(icAt)} 백업 → 지금 완료 ${progress.completions.length}건`}
+        </ConfirmDialog>
+      )}
+      {askBackup?.kind === 'auto' && (
+        <ConfirmDialog
+          title="자동 백업을 켤까요?"
+          stay="취소"
+          leave="켜기"
+          onStay={() => setAskBackup(null)}
+          onLeave={() => {
+            setAskBackup(null)
+            void toggleAuto(true)
+          }}
+        >
+          다른 기기의 기록이 있다면 먼저 불러오세요.
+        </ConfirmDialog>
       )}
     </div>
   )
