@@ -8,7 +8,7 @@
    transform 대신 scale 속성을 써서, 이미 transform으로 자리를 잡은 버튼도 움직이지 않게 한다. */
 :where(button, [role='button']) {
   transition: scale 0.16s cubic-bezier(0.25, 1, 0.5, 1);
-  touch-action: manipulation; /* 두 번 눌러 확대 대기를 없애 바로 반응 */
+  touch-action: pan-x pan-y; /* 두 번 눌러 확대 대기를 없애 바로 반응(두 손가락 확대도 막음, screens.css) */
 }
 :where(button, [role='button']):not(:disabled):active {
   scale: var(--press, 0.97);

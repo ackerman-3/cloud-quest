@@ -15,6 +15,12 @@ if (import.meta.env.VITE_DEMO_SERVER === '1') installDemoServer()
 // 아이폰 Safari는 터치 리스너가 있어야 누르는 순간 :active(눌림 표시)를 보여 준다
 document.addEventListener('touchstart', () => {}, { passive: true })
 
+// 화면 전체 확대·축소 막기: 아이폰·아이패드 Safari는 viewport의 확대 금지를 따르지 않아 두 손가락 동작을 여기서도 막는다
+// (사무실 확대는 useZoom이 touch 이벤트로 따로 하므로 그대로 된다. 맥·PC의 확대는 막지 않는다)
+if (navigator.maxTouchPoints > 0) {
+  for (const type of ['gesturestart', 'gesturechange']) document.addEventListener(type, (e) => e.preventDefault(), { passive: false })
+}
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <App />

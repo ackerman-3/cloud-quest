@@ -293,7 +293,7 @@ export function Canvas(p: Props) {
         <button
           type="button"
           className="edge-del"
-          aria-label="선 삭제"
+          aria-label="연결 끊기"
           style={{ left: mids[p.selectedEdge].x, top: mids[p.selectedEdge].y }}
           onPointerDown={(e) => e.stopPropagation()}
           onClick={(e) => {

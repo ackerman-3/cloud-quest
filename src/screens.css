@@ -9,6 +9,13 @@
   :root { --sat: round(calc(env(safe-area-inset-top, 0px) * 0.9), 1px); }
 }
 
+/* 화면 전체 확대·축소를 막는다(2026-12-23): 손가락으로는 스크롤만. index.html의 viewport, main.tsx의 gesturestart와 한 묶음이고,
+   사무실 장면만 useZoom으로 따로 확대한다. 아이폰은 글자가 16px보다 작은 입력 칸을 누르면 화면을 키우므로 16px로 맞춘다 */
+html { touch-action: pan-x pan-y; }
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
 /* 상태바 자리를 남색으로 채운다. 아이폰 듀오처럼 시계·카메라가 옆에 오는 화면에서는 그 옆 자리도 채운다 */
 body::before {
   inset: 0;

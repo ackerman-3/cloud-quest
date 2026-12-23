@@ -114,18 +114,18 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
   const removeEdge = (a: string, b: string) => {
     setDesign({ ...design, edges: design.edges.filter(([x, y]) => !(x === a && y === b)) })
     setSelEdge(null)
-    say('연결을 지웠어요.')
+    say('연결을 끊었어요.')
   }
 
   const toggleEdge = (a: string, b: string) => {
     const fixedHas = (spec.fixedEdges ?? []).some(([x, y]) => (x === a && y === b) || (x === b && y === a))
-    if (fixedHas) return say('기본으로 연결된 선이에요.')
-    // 이미 연결된 두 요소를 다시 이으면 선을 지운다(선의 × 로도 지울 수 있음)
+    if (fixedHas) return say('기본으로 연결된 선이라 끊을 수 없어요.')
+    // 이미 연결된 두 요소를 다시 이으면 연결을 끊는다(선을 골라 "연결 끊기"나 × 로도 끊을 수 있음)
     const same = ([x, y]: [string, string]) => (x === a && y === b) || (x === b && y === a)
     const has = design.edges.some(same)
     setDesign({ ...design, edges: has ? design.edges.filter((e) => !same(e)) : [...design.edges, [a, b]] })
     setSelEdge(null)
-    say(has ? '연결을 지웠어요.' : `${nodeName(a)} → ${nodeName(b)} 연결`)
+    say(has ? '연결을 끊었어요.' : `${nodeName(a)} → ${nodeName(b)} 연결`)
   }
 
   const zoneAt = (x: number, y: number) =>
@@ -246,6 +246,9 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
 
   const grade = grading && !sim ? gradeDesign(spec, design) : null
 
+  // 고른 선(초기화 등으로 이미 없어진 선이면 비움)
+  const pickedEdge = design.edges.find(([a, b]) => `${a}|${b}` === selEdge)
+
   const cost = costIndex(design)
   const refCost = costIndex(spec.answer)
 
@@ -264,11 +267,13 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
       <div className="d-help">
         {connect
           ? from
-            ? `"${nodeName(from)}"과 연결할 대상을 누르세요. 이미 연결된 대상을 누르면 선이 지워지고, × 를 누르면 서비스가 삭제돼요.`
-            : '연결 모드: 출발 요소를 누르세요. 선을 누르면 × 로 지울 수 있어요.'
+            ? `"${nodeName(from)}"과 연결할 대상을 누르세요. 이미 연결된 대상을 누르면 연결이 끊어지고, × 를 누르면 서비스가 삭제돼요.`
+            : '연결하기: 출발할 곳을 누르세요. 이어 둔 선을 누르면 연결을 끊을 수 있어요.'
           : armed
             ? `"${svc(armed).name}"을(를) 놓을 영역을 누르세요.`
-            : selNode || selEdge
+            : selEdge
+            ? '연결 끊기나 × 를 누르면 연결이 끊어져요. 빈 곳을 누르면 선택이 풀려요.'
+            : selNode
             ? '× 를 누르면 삭제돼요. 빈 곳을 누르면 선택이 풀려요.'
             : '서비스를 끌어다 놓거나, 누른 뒤 영역을 누르세요. 배치한 아이콘을 한 번 더 누르면 × 로 삭제할 수 있어요.'}
       </div>
@@ -356,13 +361,24 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
         </div>
       )}
 
+      {pickedEdge && !sim && (
+        <div className="node-actions">
+          <span>
+            {nodeName(pickedEdge[0])} → {nodeName(pickedEdge[1])}
+          </span>
+          <button className="ghost small" onClick={() => removeEdge(pickedEdge[0], pickedEdge[1])}>
+            연결 끊기
+          </button>
+        </div>
+      )}
+
       {design.edges.length > 0 && !sim && (
         <div className="edge-list">
           {design.edges.map(([a, b]) => (
             <button
               key={`${a}-${b}`}
               className={`edge-chip ${grade?.wrongEdges.has(`${a}|${b}`) ? 'wrong' : ''}`}
-              onClick={() => removeEdge(a, b)} title="눌러서 삭제">
+              onClick={() => removeEdge(a, b)} title="눌러서 연결 끊기">
               {nodeName(a)} → {nodeName(b)} <b>×</b>
             </button>
           ))}
@@ -399,12 +415,20 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
                 setSelEdge(null)
               }}
             >
-              🔗 {connect ? '연결 끝내기' : '연결'}
+              <span aria-hidden="true">🔗</span>
+              {connect ? '연결 끝내기' : '연결하기'}
             </button>
-            <button onClick={openAnswer}>💡 정답 보기</button>
-            <button onClick={() => setAsk('clear')}>↺ 초기화</button>
+            <button onClick={openAnswer}>
+              <span aria-hidden="true">💡</span>
+              정답 보기
+            </button>
+            <button onClick={() => setAsk('clear')}>
+              <span aria-hidden="true">↺</span>
+              초기화
+            </button>
             <button className="primary" onClick={startSim}>
-              ▶ 시뮬레이션
+              <span aria-hidden="true">▶</span>
+              시뮬레이션
             </button>
           </div>
         </div>
@@ -498,38 +522,42 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
       )}
 
       {showAnswer && (
-        <div className="modal" onClick={() => setShowAnswer(false)}>
+        <div className="modal answer" onClick={() => setShowAnswer(false)}>
           <div className="modal-body wide" onClick={(e) => e.stopPropagation()}>
-            <h3>정답 구성</h3>
-            <div className="canvas-scroll">
-              <Canvas spec={spec} design={spec.answer} mode="view" flow="ok" />
-            </div>
-            <ul className="notes">
-              {spec.answerNote.map((n) => (
-                <li key={n}>{n}</li>
-              ))}
-            </ul>
-            <AnswerDiff diff={diffWithAnswer(spec, design)} />
-            <div className="row-end">
-              <button className="ghost" onClick={() => (design.nodes.length > 0 ? setAsk('answer') : applyAnswer())}>
-                🧩 정답 전체로 배치하기
+            <header className="sheet-head">
+              <h3>정답 구성</h3>
+              <button className="ghost small" onClick={() => setShowAnswer(false)}>
+                닫기
               </button>
-              <button
-                className="ghost"
-                onClick={() => {
-                  if (design.nodes.length === 0) return setNotice('아직 배치된 서비스가 없어요.')
-                  setGrading(true)
-                  setShowAnswer(false)
-                  setConnect(false)
-                  setFrom(null)
-                  setArmed(null)
-                }}
-              >
-                🔍 틀린 곳 보기
-              </button>
-              <button className="primary" onClick={() => setShowAnswer(false)}>
-                내 설계로 돌아가 다시 풀기
-              </button>
+            </header>
+            <div className="answer-scroll">
+              <div className="canvas-scroll">
+                <Canvas spec={spec} design={spec.answer} mode="view" flow="ok" />
+              </div>
+              <ul className="notes">
+                {spec.answerNote.map((n) => (
+                  <li key={n}>{n}</li>
+                ))}
+              </ul>
+              <AnswerDiff diff={diffWithAnswer(spec, design)} />
+              <div className="row-end">
+                <button className="ghost" onClick={() => (design.nodes.length > 0 ? setAsk('answer') : applyAnswer())}>
+                  🧩 정답 전체로 배치하기
+                </button>
+                <button
+                  className="ghost"
+                  onClick={() => {
+                    if (design.nodes.length === 0) return setNotice('아직 배치된 서비스가 없어요.')
+                    setGrading(true)
+                    setShowAnswer(false)
+                    setConnect(false)
+                    setFrom(null)
+                    setArmed(null)
+                  }}
+                >
+                  🔍 틀린 곳 보기
+                </button>
+              </div>
             </div>
           </div>
         </div>
