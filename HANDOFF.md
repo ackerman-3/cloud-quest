@@ -9,9 +9,9 @@
   - 실제 앱: `ackerman-3/cloud-quest`
   - 테스트 페이지: `ackerman-3/cloud-quest-test` → https://ackerman-3.github.io/cloud-quest-test/
 - **PC 폴더:** `C:\Users\김소현\cloud-quest`
-- **올리기:** 사용자가 직접 배치 파일을 실행합니다. AI가 push하지 않습니다.
-  - `git-test.bat`: 테스트 페이지에만 올림. 먼저 이걸로 확인합니다.
-  - `git-save.bat`: 실제 앱에 올림.
+- **올리기:** AI는 사용자가 그때그때 승인한 것만 push합니다. 테스트 페이지(cloud-quest-test의 main) → 사용자 확인 → 실제 앱(cloud-quest의 main) 순서로, 각각 따로 승인받습니다.
+  - 이번 작업에서 바꾼 파일만 커밋하고 `git add -A`는 쓰지 않습니다. 강제 push는 테스트 저장소에만 씁니다.
+  - bat 파일은 사용자가 직접 올릴 때 씁니다. `git-test.bat`은 테스트 페이지에만, `git-save.bat`은 실제 앱에 올립니다.
 - **서버:** Supabase(계정·동기화·랭킹). 설정은 `SERVER-SETUP.md`에 있습니다.
   - `sb_secret_…` 키와 service_role 키는 앱, 채팅, GitHub 어디에도 넣지 않습니다.
   - 확인 필요: 사용자가 `supabase/ranking.sql`을 Supabase SQL 편집기에서 실행했는지 아직 확인되지 않았습니다. 랭킹 저장에는 4개 인자를 받는 `save_progress`가 필요합니다.
@@ -29,7 +29,7 @@
    - 미리보기 빌드: `SINGLE=1 VITE_DEMO_SERVER=1 npx vite build` (가짜 서버 포함, 초대 코드 `demo`)
    - 실제 빌드: `npx vite build`
 4. 바뀐 파일만 PC 폴더에 반영합니다. 반영한 뒤에는 md5로 같은지 확인합니다.
-5. 사용자에게 `git-test.bat` 실행을 안내합니다.
+5. 바뀐 점과 검사 결과를 보여 주고, 사용자가 승인하면 테스트 페이지에 올립니다. 사용자가 테스트 페이지를 확인한 뒤 따로 승인하면 실제 앱에 올립니다(자세한 규칙은 1절 "올리기").
 
 참고: 지금까지는 미리보기를 Claude 아티팩트(slug `777ec401-302b-4dfc-b097-291d569f9c5c`)로 올려 보여 줬습니다.
 
@@ -95,7 +95,7 @@
 위 1·5·6번만 하면 됩니다. `ALTS`와 말투 대사 파일은 필요 없습니다.
 
 ## 6. 남은 일 / 다음에 할 수 있는 것
-- 사용자가 `git-test.bat`으로 테스트 페이지를 확인하고, 괜찮으면 `git-save.bat`을 실행해야 합니다.
+- 사용자가 테스트 페이지를 확인하고, 괜찮으면 실제 앱에 올리는 것을 따로 승인해야 합니다(1절 "올리기").
 - `supabase/ranking.sql`을 실행했는지 사용자에게 다시 확인합니다.
 - 사용자가 새 인물을 주면 5절 순서대로 추가합니다.
 

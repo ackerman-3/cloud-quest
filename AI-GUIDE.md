@@ -1,7 +1,7 @@
 # AI 협업 지침 — "클라우드 아키텍트 퀘스트" (cloud-quest)
 
 > 다른 AI와 이 앱을 이어서 만들 때 이 문서 전체를 붙여 넣거나 첨부해 주세요.
-> 개인 환경·작업 방식은 today-start의 AI-GUIDE.md와 같습니다(한국어, 초보 눈높이, AI가 코드 수정, 나는 확인·bat 실행).
+> 개인 환경·작업 방식은 today-start의 AI-GUIDE.md와 같습니다(한국어, 초보 눈높이, AI가 코드 수정, 나는 확인·올리기 승인). 올리기 규칙은 HANDOFF.md 1절 "올리기"를 따릅니다.
 
 ## 1. 앱 개요
 - 신입 아키텍트(플레이어)가 되어 AWS 기반으로 고객 프로젝트를 수행하는 학습 게임.
@@ -18,7 +18,7 @@
 | 프레임워크 | **Vite + React + TypeScript** (Expo 아님). 구성도 편집기·드래그 구현이 웹 표준 DOM으로 더 단순하기 때문 |
 | 서버 | 선택: Supabase(계정·기록 동기화, 2026-11-27~). `src/data/server.ts`가 비어 있으면 서버 없이 순수 정적 웹앱으로 동작 |
 | 호스팅 | **GitHub Pages** (공개 저장소 `cloud-quest`) → `https://<아이디>.github.io/cloud-quest/` |
-| 배포 | `git-save.bat`로 push → GitHub Actions(`.github/workflows/deploy.yml`)가 자동 빌드·배포 |
+| 배포 | 테스트 페이지 확인 후 사용자가 승인하면 `cloud-quest`의 main에 push(사용자가 직접 올릴 때는 `git-save.bat`) → GitHub Actions(`.github/workflows/deploy.yml`)가 자동 빌드·배포 |
 | 아이폰 | Safari로 주소 열기 → 공유 → 홈 화면에 추가 |
 
 - `vite.config.ts`의 `base: './'` 덕분에 저장소 이름이 바뀌어도 경로가 깨지지 않습니다.
@@ -193,8 +193,8 @@ scripts/check-answers.ts  정답 자동 점검
 - 하단 메뉴 순서: 프로젝트 · 학습 · 홈(가운데, 노란 원형 `.bn-center`) · 사무실 · 기록.
 
 ## 13. 테스트 페이지 (2026-11-27)
-- 테스트용 공개 저장소 `cloud-quest-test`(같은 GitHub 계정)에 `git-test.bat`으로 올림 → `https://<아이디>.github.io/cloud-quest-test/`. 같은 `deploy.yml`이 그 저장소에서도 빌드·배포.
-- `git-test.bat`: 처음 실행 때 테스트 저장소 주소를 받아 `test` 원격으로 등록 → 변경을 커밋하고 `git push -f test HEAD:main`. 실제 저장소(origin)에는 올리지 않음. 확인 후 `git-save.bat`을 실행하면 같은 커밋이 실제 앱으로 올라감.
+- 테스트용 공개 저장소 `cloud-quest-test`(같은 GitHub 계정)의 main에 사용자가 승인하면 AI가 올림(사용자가 직접 올릴 때는 `git-test.bat`) → `https://<아이디>.github.io/cloud-quest-test/`. 같은 `deploy.yml`이 그 저장소에서도 빌드·배포.
+- `git-test.bat`(사용자가 직접 올릴 때): 처음 실행 때 테스트 저장소 주소를 받아 `test` 원격으로 등록 → 변경을 커밋하고 `git push -f test HEAD:main`. 실제 저장소(origin)에는 올리지 않음. 확인 후 `git-save.bat`을 실행하면 같은 커밋이 실제 앱으로 올라감.
 - `src/env.ts`: 주소에 `-test/`가 있으면 테스트 모드. 같은 계정의 GitHub Pages는 localStorage를 공유하므로 모든 저장 키 앞에 `test:`를 붙여 실제 기록과 분리(진행 기록·이어하기·계정 메타·로그인 세션·업데이트 시도). 실제 주소의 키 이름은 그대로. 홈 상단에 빨간 "테스트" 표시.
 - 서버(Supabase)는 실제와 같은 프로젝트를 씀. 테스트 페이지에서는 테스트용 계정을 따로 만들어 쓰는 것을 권장(같은 계정으로 로그인하면 테스트에서 한 기록이 계정 기록에 합쳐짐).
 

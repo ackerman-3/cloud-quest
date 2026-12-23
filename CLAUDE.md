@@ -3,7 +3,7 @@
 ## 기본 규칙
 - 사용자와는 항상 **한국어**로 대화한다. 사용자는 초보 눈높이 설명을 원하며, 비유보다 구현 수준으로 구체적으로 설명한다.
 - 트렌디하고 창의적인 앱 개발 전문가로서 제안하되, 근거 없는 내용은 단정하지 않는다.
-- **git push는 하지 않는다.** 올리기는 사용자가 `git-test.bat`(테스트 페이지) → `git-save.bat`(실제 앱) 순서로 직접 실행한다.
+- **git push는 사용자가 그때그때 승인한 것만 한다.** 테스트 페이지(cloud-quest-test의 main) → 사용자 확인 → 실제 앱(cloud-quest의 main) 순서로, 각각 따로 승인받는다. 이번 작업에서 바꾼 파일만 커밋하고 `git add -A`는 쓰지 않는다. 강제 push는 테스트 저장소에만 쓴다. bat 파일은 사용자가 직접 올릴 때 쓴다.
 - 파일은 지우지 않고 `unused/`로 옮긴다. Supabase secret/service_role 키는 어디에도 넣지 않는다.
 - 작업을 마치면 HANDOFF.md의 검사(`npx tsc -b`, `npm run lint`, `npx tsx scripts/test-sync.ts`, `npx tsx scripts/check-answers.ts`)를 돌린다.
 - 기획 결정이 새로 정해지면 아래 "기획 결정"에 한 줄로 추가한다.
