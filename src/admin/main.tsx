@@ -11,9 +11,12 @@ import '../screens.css'
 import '../board.css'
 import './admin.css'
 import { installDemoServer } from '../demoServer'
+import { watchInputMode } from '../inputMode'
 import { AdminApp } from './AdminApp'
 
 if (import.meta.env.VITE_DEMO_SERVER === '1') installDemoServer()
+
+watchInputMode()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

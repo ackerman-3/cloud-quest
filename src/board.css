@@ -75,7 +75,7 @@
 .ib-kinds { grid-template-columns: 1fr; }
 @media (min-width: 700px) { .ib-kinds { grid-template-columns: repeat(3, 1fr); } }
 .ib-who button { display: grid; align-content: start; gap: 2px; min-height: 58px; padding: 10px 12px; background: var(--well); text-align: left; }
-.ib-who button.on { background: var(--soft); box-shadow: inset 0 0 0 2px var(--accent); }
+.ib-who button.on { background: var(--soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
 .ib-who b { font: 700 15px/1.4 var(--font-title); }
 .ib-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ib-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--sub); font-size: 13px; }

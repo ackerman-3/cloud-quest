@@ -102,9 +102,14 @@ button {
 button:disabled {
   cursor: default;
 }
-:is(button, input, select, textarea, summary, a):focus-visible {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* 초점 테두리: 키보드로 쓸 때만, 틈 없이 얇은 한 줄. 터치·마우스인지는 inputMode.ts가 알려 준다 */
+:is(button, input, select, textarea, summary, a):focus-visible,
+:root:not([data-input='pointer']) :is(.g-field, .goal):focus-within {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+:root[data-input='pointer'] :is(button, input, select, textarea, summary, a):focus-visible {
+  outline: none;
 }
 :is(button.primary, button.ghost, button.danger, button.go) {
   --f: var(--soft);
@@ -194,7 +199,7 @@ button.small::after {
 }
 .g-head button:focus-visible {
   outline-color: #fff;
-  outline-offset: -3px;
+  outline-offset: -2px;
 }
 .g-head-text {
   flex: 1;
@@ -535,9 +540,9 @@ button.g-row:active {
   font: inherit;
   font-size: 15px;
 }
-.g-field:focus-within {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
+/* 터치로 글자를 쓰는 칸은 초점 테두리 대신 칸의 선 색만 바꾼다 */
+:root[data-input='pointer'] :is(.g-field:focus-within, .g-input:not([aria-invalid='true']):focus) {
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .g-field input::placeholder,
 .g-input::placeholder {

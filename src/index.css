@@ -921,10 +921,6 @@ button.note-chip {
   opacity: 0;
   cursor: pointer;
 }
-.goal:focus-within {
-  outline: 3px solid var(--accent);
-  outline-offset: 2px;
-}
 .cal {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
@@ -1283,7 +1279,7 @@ button:is(.step-back, .skip-talk) {
 }
 .opt.picked {
   background: var(--soft);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .opt:is(.picked, .correct, .wrong) .opt-key {
   box-shadow: none;
@@ -1294,7 +1290,7 @@ button:is(.step-back, .skip-talk) {
 }
 .opt.correct {
   background: var(--good-bg);
-  box-shadow: inset 0 0 0 2px var(--good);
+  box-shadow: inset 0 0 0 1.5px var(--good);
   color: #0f5c39;
 }
 .opt.correct .opt-key {
@@ -1303,7 +1299,7 @@ button:is(.step-back, .skip-talk) {
 }
 .opt.wrong {
   background: var(--alert-bg);
-  box-shadow: inset 0 0 0 2px var(--alert);
+  box-shadow: inset 0 0 0 1.5px var(--alert);
   color: #8f2a24;
 }
 .opt.wrong .opt-key {
@@ -1554,7 +1550,7 @@ button.d-back {
 }
 .pal-card.on {
   background: var(--soft);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .pal-text {
   min-width: 0;
@@ -2202,7 +2198,7 @@ h2.o-sub.o-sub {
 .o-tile.on,
 .o-snack.on {
   background: var(--soft);
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .o-tile .g-tag {
   padding-inline: 6px;
@@ -2406,7 +2402,7 @@ h2.o-sub.o-sub {
   animation: o-popup 1.6s ease-out forwards;
 }
 .o-sheet button.ghost[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
 }
 .o-h3 {
   margin: 4px 0 -10px;
@@ -2906,7 +2902,7 @@ h2.o-sub.o-sub {
   inset: -4px;
 }
 .me-swatches button.on {
-  box-shadow: 0 0 0 2px var(--face), 0 0 0 4px var(--accent);
+  box-shadow: 0 0 0 2px var(--face), 0 0 0 3.5px var(--accent);
 }
 .me-chips {
   display: flex;
