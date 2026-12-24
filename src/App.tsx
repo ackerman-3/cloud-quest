@@ -410,7 +410,7 @@ export default function App() {
           setProgress={(next) => earn(progress, next)}
         />
       ) : tab === 'study' ? (
-        <Study onStart={(id) => start(id)} unlocked={unlockedLevel(progress)} gold={goldBalance(progress)} />
+        <Study onStart={(id) => start(id)} unlocked={unlockedLevel(progress)} gold={goldBalance(progress)} persona={progress.completions.length ? mates.senior.persona : null} />
       ) : (
         <Home
           section={tab}

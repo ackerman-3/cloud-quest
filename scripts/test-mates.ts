@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { ALTS, castProject, lineKey } from '../src/data/cast'
 import { CHARS } from '../src/data/characters'
+import { CHEERS, pickCheer } from '../src/data/cheers'
 import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIRS, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
 import { FURNITURE, MEMENTOS, recommendFurniture, rollDice } from '../src/data/office'
 import { ART } from '../src/data/officeArt'
@@ -265,4 +266,39 @@ console.log('OK 공동 기념품 4개')
   }
   assert.ok(seen.size > 6, '매번 다른 상품이 나옴')
   console.log('OK 추천 가구')
+}
+
+// ── 격려 한마디: 성격마다 3개, 같은 말이 잇달아 나오지 않음 ──
+{
+  assert.deepEqual(Object.keys(CHEERS).sort(), PERSONAS.map((x) => x.id).sort())
+  for (const { id, seat } of PERSONAS) {
+    assert.equal(new Set(CHEERS[id]).size, 3, id)
+    if (seat === 'peer') assert.ok(CHEERS[id].every((t) => t.length <= 14), `${id} 한 줄`)
+    const seen = new Set<string>()
+    let prev = ''
+    for (let i = 0; i < 100; i++) {
+      const t = pickCheer(id)
+      assert.ok(CHEERS[id].includes(t) && t !== prev, id)
+      seen.add((prev = t))
+    }
+    assert.equal(seen.size, 3, `${id} 문구가 모두 나옴`)
+  }
+  console.log('OK 격려 한마디')
+}
+
+// ── 성격 글에 예전 인물의 이름·개인 소재가 남지 않음 ──
+{
+  const texts = [
+    JSON.stringify(PERSONAS),
+    JSON.stringify(CHEERS),
+    JSON.stringify(FRIENDS),
+    ...FRIENDS.flatMap((f) => GIFTS.flatMap((g) => giftReplies(f, g))),
+    JSON.stringify(PRESENT_TASTES),
+    JSON.stringify(EXTRA_LIKES),
+    JSON.stringify(ALTS),
+    JSON.stringify(PROJECTS.flatMap((x) => x.steps.map((s) => (s.t === 'talk' ? s.lines : '')))),
+  ].join('\n')
+  const OLD = /케이 팀장|케이가|변의주|니콜라스|리바희|한지애|이예거|제이크|양정원|김선우|스티커|다육이|오로라|Glacier|먹보|헬스장|스쿼트|탁구|테니스|체스|힙합|피아노|민트초코|히비스커스|신메뉴|나이는 어려도|결승골|수비 라인|MVP|[A-Z][a-z’]+ (job|it|point|goes|done|me|work|round|timing|way)\b|Let’s|Honestly|Okay/
+  assert.equal(texts.match(OLD)?.[0], undefined)
+  console.log('OK 옛 인물 소재 없음')
 }

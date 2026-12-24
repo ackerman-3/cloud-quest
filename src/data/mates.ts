@@ -28,15 +28,15 @@ const SEAT_ROLE: Record<SeatId, string> = {
 /** 고를 수 있는 성격(자리마다 4가지). 프로젝트 말투는 cast.ts의 voice, 사무실 대화·취향은 FRIENDS */
 export const PERSONAS: { id: string; seat: SeatId; emoji: string; label: string; desc: string }[] = [
   { id: 'boan', seat: 'lead', emoji: '🗂️', label: '차분한 확인형', desc: '믿고 맡기되 마지막 확인은 꼭 하는 존댓말 팀장' },
-  { id: 'lead', seat: 'lead', emoji: '🌟', label: '칭찬 스티커형', desc: '잘한 일을 콕 집어 칭찬하고 스티커까지 붙여 주는 팀장' },
-  { id: 'bahee', seat: 'lead', emoji: '🧹', label: '무뚝뚝한 챙김형', desc: '짧은 반말에 깐깐하지만 은근히 챙겨 주는 팀장' },
-  { id: 'jake', seat: 'lead', emoji: '🏓', label: '밝은 승부사형', desc: '영어를 섞어 쓰고 장난기와 승부욕이 많은 팀장' },
+  { id: 'lead', seat: 'lead', emoji: '🌟', label: '든든한 칭찬형', desc: '잘한 일을 콕 집어 칭찬하고 믿어 주는 팀장' },
+  { id: 'bahee', seat: 'lead', emoji: '🛡️', label: '무뚝뚝한 챙김형', desc: '짧은 반말에 깐깐하지만 은근히 챙겨 주는 팀장' },
+  { id: 'jake', seat: 'lead', emoji: '🏆', label: '밝은 승부사형', desc: '장난기 많고 승부 앞에서는 진심인 팀장' },
   { id: 'server', seat: 'senior', emoji: '✏️', label: '그림 설명형', desc: '질문을 반기고 보드에 그려서 알려 주는 선배' },
-  { id: 'senior', seat: 'senior', emoji: '🪴', label: '조곤조곤 다정형', desc: '말수는 적지만 옆에서 챙겨 주는 다육이 집사 선배' },
+  { id: 'senior', seat: 'senior', emoji: '🤝', label: '조곤조곤 다정형', desc: '말수는 적지만 옆에서 차분히 챙겨 주는 선배' },
   { id: 'jiae', seat: 'senior', emoji: '🔧', label: '털털한 실험가형', desc: '새 기술이라면 일단 만들어 보는 반말 선배' },
   { id: 'jungwon', seat: 'senior', emoji: '⏱️', label: '영리한 현실파', desc: '평소엔 장난스럽고 업무에선 단호한 존댓말 선배' },
   { id: 'coding', seat: 'peer', emoji: '✅', label: '체크리스트형', desc: '배운 것을 하나씩 정리하는 친근한 동기' },
-  { id: 'peer', seat: 'peer', emoji: '🍖', label: '활발한 먹보형', desc: '먹는 것과 운동을 좋아하는 에너지 넘치는 동기' },
+  { id: 'peer', seat: 'peer', emoji: '🎈', label: '활발한 에너지형', desc: '무슨 일이든 신나게 같이 달리는 동기' },
   { id: 'yeager', seat: 'peer', emoji: '⚡', label: '직진 행동파', desc: '비효율을 못 참고 바로 움직이는 동기' },
   { id: 'sunwoo', seat: 'peer', emoji: '🌞', label: '햇살 리액션형', desc: '리액션이 크고 연습할 땐 진지한 동기' },
 ]

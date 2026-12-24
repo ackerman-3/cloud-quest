@@ -293,6 +293,39 @@ button.g-chip::after {
   height: 112px;
 }
 
+/* 그림과 동료를 한꺼번에 소리에서 빼기 위한 묶음. 자리 계산은 .g-strip 기준 그대로 */
+.g-strip-art {
+  display: contents;
+}
+/* 띠 위 말풍선. 동료가 오른쪽에 있을 때가 기본이고, 꼬리가 동료를 향한다. 누르는 것이 아니다 */
+.g-say {
+  position: absolute;
+  z-index: 2;
+  left: 14px;
+  top: 10px;
+  max-width: 200px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--face);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.g-say span {
+  display: block;
+}
+.g-say::after {
+  content: '';
+  position: absolute;
+  right: -7px;
+  top: 12px;
+  border: 5px solid transparent;
+  border-left: 8px solid var(--face);
+  border-right: 0;
+}
+
 /* ── 카드: 한 겹만 쓴다. 안쪽은 여백이나 1px 선으로 나눈다 ── */
 .card {
   min-width: 0;

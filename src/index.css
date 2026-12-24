@@ -424,6 +424,17 @@ button.lobby-board {
   background-position: 50% 47%;
   background-size: max(430px, 100%) auto;
 }
+/* 팀장이 왼쪽에 있어 말풍선은 오른쪽, 꼬리는 왼쪽 */
+.pj-strip .g-say {
+  left: 116px;
+  max-width: min(260px, calc(100% - 126px));
+}
+.pj-strip .g-say::after {
+  right: auto;
+  left: -7px;
+  border-right: 8px solid var(--face);
+  border-left: 0;
+}
 .pj-tabs button {
   flex-direction: column;
 }
@@ -585,28 +596,8 @@ button.note-chip {
 .study {
   position: relative;
 }
-.st-say {
-  position: absolute;
-  left: 14px;
-  top: 75px;
-  z-index: 2;
+.st-strip .g-say {
   width: 200px;
-  margin: 0;
-  padding: 8px 12px;
-  border-radius: var(--r-ctl);
-  background: var(--face);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-.st-say::after {
-  content: '';
-  position: absolute;
-  right: -7px;
-  top: 17px;
-  border: 5px solid transparent;
-  border-left: 8px solid var(--face);
-  border-right: 0;
 }
 .note-hits {
   margin: 10px 0 0;
@@ -911,6 +902,20 @@ button.note-chip {
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
+}
+/* 기념품 위 좁은 자리라 한 줄로만 */
+.rc-strip .g-say {
+  left: auto;
+  right: 98px;
+  top: 3px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+.rc-strip .g-say span {
+  display: inline;
+}
+.rc-strip .g-say::after {
+  top: 9px;
 }
 .goal {
   position: relative;

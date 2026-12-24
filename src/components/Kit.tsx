@@ -1,5 +1,6 @@
 // 모든 화면이 함께 쓰는 부품(머리글, 그림 띠, 금액, 별, 선 아이콘). 모양은 kit.css
-import type { CSSProperties, ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode } from 'react'
+import { pickCheer } from '../data/cheers'
 import type { Look } from '../pixel'
 import { PixelArt } from './Art'
 import { Sprite } from './Sprite'
@@ -110,16 +111,28 @@ export function TopBar({ title, sub, onBack, backLabel = '뒤로', backOff, chil
   )
 }
 
-/** 머리글 아래 방 그림 띠. 장식이라 소리로는 읽지 않는다 */
-export function Strip({ className, style, mate, flip, mateStyle, children }: { className?: string; style?: CSSProperties; mate: Look & { name?: string }; flip?: boolean; mateStyle: CSSProperties; children?: ReactNode }) {
+/** 머리글 아래 방 그림 띠. 그림은 장식이라 소리로 읽지 않고, 말풍선(say)만 읽는다 */
+export function Strip({ className, style, mate, flip, mateStyle, say, children }: { className?: string; style?: CSSProperties; mate: Look & { name?: string }; flip?: boolean; mateStyle: CSSProperties; say?: ReactNode; children?: ReactNode }) {
   return (
-    <div className={`g-strip ${className ?? ''}`} style={style} aria-hidden="true">
-      {children}
-      <span className="g-mate" style={mateStyle}>
-        <Sprite cfg={mate} flip={flip} />
-      </span>
+    <div className={`g-strip ${className ?? ''}`} style={style}>
+      <div className="g-strip-art" aria-hidden="true">
+        {children}
+        <span className="g-mate" style={mateStyle}>
+          <Sprite cfg={mate} flip={flip} />
+        </span>
+      </div>
+      {say}
     </div>
   )
+}
+
+/** 말풍선 속 글. 문장마다 줄을 바꿔 낱말 중간에서 어색하게 끊기지 않게 한다(기록 탭만 한 줄) */
+export const Sentences = ({ text }: { text: string }) => (text.match(/[^.!?]+[.!?]*\s*/g) ?? []).map((s) => <span key={s}>{s}</span>)
+
+/** 띠 위 동료의 격려 한마디. 탭에 들어올 때 한 번 고르고 나갈 때까지 그대로 둔다 */
+export function Cheer({ persona }: { persona: string }) {
+  const [text] = useState(() => pickCheer(persona))
+  return text ? <p className="g-say"><Sentences text={text} /></p> : null
 }
 
 /** 네모 칸 속 얼굴 */

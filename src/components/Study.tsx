@@ -7,7 +7,8 @@ import { Canvas, SvcIcon } from './Canvas'
 import { svc } from '../data/services'
 import { ItemArt, PixelArt } from './Art'
 import { CharsContext } from './chars'
-import { CoinChip, Icon, Strip, TopBar } from './Kit'
+import { pickCheer } from '../data/cheers'
+import { CoinChip, Icon, Sentences, Strip, TopBar } from './Kit'
 import officeImg from '../assets/office.webp'
 
 /** 노트마다 붙는 도트 그림(가구 그림 또는 아이콘) */
@@ -320,7 +321,10 @@ export function NoteSheet({ note, onClose }: { note: Note; onClose: () => void }
   )
 }
 
-export function Study({ onStart, unlocked, gold }: { onStart: (id: string) => void; unlocked: number; gold: number }) {
+/** persona: 격려할 선배의 성격. 완료한 프로젝트가 없으면 null이고 처음 안내를 보여 준다 */
+export function Study({ onStart, unlocked, gold, persona }: { onStart: (id: string) => void; unlocked: number; gold: number; persona: string | null }) {
+  // 노트를 열었다 닫아도 그대로 두려고 말풍선이 아니라 화면에서 고른다
+  const [cheer] = useState(() => persona && pickCheer(persona))
   const chars = useContext(CharsContext)
   const [open, setOpen] = useState<string | null>(null)
   const [q, setQ] = useState('')
@@ -363,16 +367,29 @@ export function Study({ onStart, unlocked, gold }: { onStart: (id: string) => vo
       <TopBar title="개념 노트">
         <CoinChip n={gold} />
       </TopBar>
-      <Strip className="st-strip" style={{ backgroundImage: `url(${officeImg})` }} mate={chars.senior} mateStyle={{ left: 222 }}>
+      <Strip
+        className="st-strip"
+        style={{ backgroundImage: `url(${officeImg})` }}
+        mate={chars.senior}
+        mateStyle={{ left: 222 }}
+        say={
+          <p className="g-say">
+            {cheer ? (
+              <Sentences text={cheer} />
+            ) : (
+              <>
+                처음이라면
+                <br />
+                「구성도 읽는 법」부터 보세요
+              </>
+            )}
+          </p>
+        }
+      >
         <span className="st-shelf">
           <ItemArt name="bookcase" />
         </span>
       </Strip>
-      <p className="st-say">
-        처음이라면
-        <br />
-        「구성도 읽는 법」부터 보세요
-      </p>
       <section className="card g-lift">
         <label className="g-field">
           <Icon name="search" />

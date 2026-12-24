@@ -8,7 +8,7 @@ import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
 import { ItemArt, PixelArt } from './Art'
-import { Check, CoinChip, Face, Flame, Icon, Price, Stars, Strip, TopBar } from './Kit'
+import { Check, Cheer, CoinChip, Face, Flame, Icon, Price, Stars, Strip, TopBar } from './Kit'
 import { TitleCard } from './Titles'
 import meetingImg from '../assets/meeting.webp'
 import loungeImg from '../assets/lounge.webp'
@@ -243,7 +243,8 @@ export function Home({
   const nextStep = nextL ? `${nextL.name.split(' ')[0]}까지 ${lvl.diff} ${Math.max(0, nextNeed)}건` : '최고 직급'
   const streakDays = streak(progress)
   const xpPct = nextL ? Math.min(100, (doneProjects(progress, unlocked).length / nextL.need) * 100) : 100
-  const mateChars = useMemo(() => charsOf(matesOf(progress)), [progress])
+  const mates = useMemo(() => matesOf(progress), [progress])
+  const mateChars = useMemo(() => charsOf(mates), [mates])
   const lobby = SEAT_IDS.map((id, i) => ({ id, ...LOBBY_SEATS[i] }))
   const talkedFriends = SEAT_IDS.filter((id) => talkedToday(progress, id)).length
   const quests: { label: string; count: string; done: boolean; go?: () => void }[] = [
@@ -403,7 +404,7 @@ export function Home({
         <TopBar title="프로젝트">
           <CoinChip n={goldBalance(progress)} />
         </TopBar>
-        <Strip className="pj-strip" style={{ backgroundImage: `url(${meetingImg})` }} mate={mateChars.lead} mateStyle={{ left: 28 }} />
+        <Strip className="pj-strip" style={{ backgroundImage: `url(${meetingImg})` }} mate={mateChars.lead} mateStyle={{ left: 28 }} say={<Cheer persona={mates.lead.persona} />} />
         <div className="g-tabs g-lift pj-tabs">
           {LEVELS.map((L) => {
             const total = PROJECTS.filter((p) => p.level === L.level).length
@@ -516,7 +517,7 @@ export function Home({
       <TopBar title="나의 성장 기록" sub={`${lvl.name} · ${nextL ? nextStep : '최고 직급이에요'}`}>
         <CoinChip n={goldBalance(progress)} />
       </TopBar>
-      <Strip className="rc-strip" mate={mateChars.peer} flip mateStyle={{ right: 18 }}>
+      <Strip className="rc-strip" mate={mateChars.peer} flip mateStyle={{ right: 18 }} say={!!shelf.length && <Cheer persona={mates.peer.persona} />}>
         <i className="rc-shelf" />
         <span className="rc-growth">
           <GrowthArt />
