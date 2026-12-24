@@ -3525,7 +3525,7 @@ h2.o-sub.o-sub {
 .canvas {
   border: 0;
   border-radius: var(--r-ctl);
-  box-shadow: 0 0 0 1px var(--line);
+  box-shadow: inset 0 0 0 1px var(--line); /* 바깥 선은 스크롤 상자에 잘려 모서리만 남는다 */
 }
 @media (max-width: 560px) {
   .node-label {
