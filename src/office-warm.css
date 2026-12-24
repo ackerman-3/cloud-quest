@@ -1,131 +1,31 @@
-/* 사무실 탭에서만 쓰는 따뜻한 원목 색(2026-12-18). 다른 화면은 index.css의 파란 분위기 그대로.
-   Office.tsx가 열려 있는 동안 html에 office-warm 클래스를 붙인다. 크기·배치는 바꾸지 않고 색만 바꾼다 */
-html.office-warm { --navy: #4a3543; --navy2: #6b5264; --sub: #75666d; --line: #eadfd3; --bg: #f3eadf; --accent: #8a5a3c; }
-html.office-warm .toast { background: rgba(74, 53, 67, 0.94); }
-html.office-warm .bottom-nav { box-shadow: 0 -4px 16px rgba(74, 53, 67, 0.06); }
-html.office-warm .sheet-head { border-bottom: 1px solid #f2e9de; }
-html.office-warm .o-slot span { background: #4a3543; }
-html.office-warm .o-name { color: #4a3543; border: 1.5px solid #4a3543; }
-html.office-warm .o-hint { color: #4a3543; box-shadow: 0 2px 8px rgba(74, 53, 67, 0.15); }
-html.office-warm .o-decor-bar { background: rgba(74, 53, 67, 0.9); }
-html.office-warm .o-actions { box-shadow: 0 4px 16px rgba(74, 53, 67, 0.08); }
-html.office-warm .o-reco button { border: 1px solid #eadfd3; }
-html.office-warm .o-dim { background: rgba(74, 53, 67, 0.28); }
-html.office-warm .o-sheet { box-shadow: 0 -8px 24px rgba(74, 53, 67, 0.18); }
-html.office-warm .o-grip::after { background: #dccfc2; }
-html.office-warm .o-portrait { border: 2px solid #eadfd3; }
-html.office-warm .o-tw-bar { background: #f0e6da; }
-html.office-warm .o-tw small b { color: #4a3543; }
-html.office-warm .o-bubble { background: #f8f3eb; }
-html.office-warm .o-who { color: #8a5a3c; }
-html.office-warm .o-btns .primary.on { background: #6b5264; }
-html.office-warm .o-snack { background: #fbf7f1; }
-html.office-warm .o-snack.on { border-color: #8a5a3c; background: #f8efe5; }
-html.office-warm .o-track li { border: 1px solid #eadfd3; background: #fdfaf5; }
-html.office-warm .o-prop { color: #55424e; }
-html.office-warm .o-tile { background: #fbf7f1; }
-html.office-warm .o-link { color: #8a5a3c; }
-html.office-warm .o-tabs { background: #f3eadf; }
-html.office-warm .o-tabs button.on { color: #4a3543; box-shadow: 0 1px 3px rgba(74, 53, 67, 0.1); }
-html.office-warm .o-shop-group h4 { color: #55424e; }
-html.office-warm .o-buy { border-top: 1px solid #eadfd3; }
-html.office-warm .o-share.sticky { box-shadow: 0 6px 14px rgba(74, 53, 67, 0.18); }
-html.office-warm .o-decor-help { color: #55424e; }
-html.office-warm .o-zoom button { color: #4a3543; box-shadow: 0 2px 6px rgba(74, 53, 67, 0.12); }
-html.office-warm .o-panel-grip i { background: #dccfc2; }
-html.office-warm .o-dock { border: 1.5px solid #eadfd3; box-shadow: 0 -2px 10px rgba(74, 53, 67, 0.08); color: #4a3543; }
-html.office-warm .o-dock-grip { background: #dccfc2; }
-html.office-warm .bottom-nav > button.bn-center .bn-icon { border: 3px solid #4a3543; box-shadow: 0 4px 0 #4a3543; }
-html.office-warm .play-btn { color: #4a3543; }
-html.office-warm { background: #4a3543; }
-html.office-warm body::before { border-color: #4a3543; }
-html.office-warm .o-act { --tint: #f8efe5; border: 1.5px solid #eadfd3; background: #fbf7f1; box-shadow: 0 2px 0 #eadfd3; }
-html.office-warm .o-trial-tag { background: #8a5a3c; }
-html.office-warm .o-count { background: #8a5a3c; }
-html.office-warm .o-trial-chip { background: #8a5a3c; }
-html.office-warm .o-pad button { background: #fbf7f1; color: #4a3543; }
-html.office-warm .o-float { background: #4a3543; box-shadow: 0 3px 10px rgba(74, 53, 67, 0.3); }
-html.office-warm .o-float button { background: #5b4353; }
-html.office-warm .o-shop-top { border-bottom: 1px solid #f3eadf; }
-html.office-warm .o-shop-close { background: #f3eadf; color: #4a3543; }
-html.office-warm .o-shop-close:active { background: #eadfd3; }
-html.office-warm .me-open { color: #55424e; }
-html.office-warm .me-stage { border: 2px solid #eadfd3; }
-html.office-warm .me-basic input { border: 1.5px solid #e0d3c6; color: #4a3543; }
-html.office-warm .me-seg { border: 1.5px solid #e0d3c6; }
-html.office-warm .me-seg button { color: #75666d; }
-html.office-warm .me-seg button.on { background: #8a5a3c; }
-html.office-warm .me-quick button { border: 1px solid #e0d3c6; background: #fbf7f1; color: #55424e; }
-html.office-warm .me-personas button { border: 2px solid #eadfd3; }
-html.office-warm .me-personas button.on { border-color: #8a5a3c; background: #f8efe5; }
-html.office-warm .me-say { background: #f8f3eb; }
-html.office-warm .me-say small { color: #8a5a3c; }
-html.office-warm .me-hairs button { border: 2px solid #eadfd3; }
-html.office-warm .me-hairs button.on { border-color: #8a5a3c; background: #f8efe5; }
-html.office-warm .me-swatches button { border: 2px solid #e0d3c6; }
-html.office-warm .me-swatches button.on { box-shadow: 0 0 0 3px #8a5a3c; }
-html.office-warm .me-chips button { border: 1.5px solid #e0d3c6; color: #55424e; }
-html.office-warm .me-chips button.on { border-color: #8a5a3c; background: #f8efe5; color: #7a4d31; }
-html.office-warm .g-wish:disabled { background: #fbf7f1; color: #75666d; }
-html.office-warm .g-wish:disabled em { background: #f0e6da; }
-html.office-warm { --ink: #33262f; --sub: #75666d; --line: #eadfd3; --bg: #f8f3eb; --accent: #8a5a3c; --tint: #fbf7f1; --tint-blue: #f8efe5; --sh-1: 0 1px 2px rgba(74, 53, 67, 0.05); --sh-2: 0 1px 2px rgba(74, 53, 67, 0.04), 0 4px 14px rgba(74, 53, 67, 0.05); --sh-3: 0 2px 6px rgba(74, 53, 67, 0.06), 0 12px 32px rgba(74, 53, 67, 0.12); }
-html.office-warm .bottom-nav > button { color: #7d6c74; }
-html.office-warm .bottom-nav > button.bn-center .bn-icon { box-shadow: 0 4px 14px rgba(74, 53, 67, 0.18); }
-html.office-warm .o-name { border: 1px solid rgba(74, 53, 67, 0.12); box-shadow: 0 1px 4px rgba(74, 53, 67, 0.16); }
-html.office-warm .o-panel-grip { color: #7d6c74; }
-html.office-warm .o-tile small.poor, html.office-warm .o-snack small.poor { color: #7d6c74; }
-html.office-warm .me-seg, html.office-warm .me-basic input, html.office-warm .me-chips button { border: 1px solid #e0d3c6; }
-html.office-warm .o-scene, html.office-warm .o-scene img, html.office-warm .o-world, html.office-warm .o-reco-art, html.office-warm .o-tile-art { image-rendering: pixelated; }
-html.office-warm { --wood: #d6a878; --wood-d: #a97a55; --shelf: #fffaf2; }
-html.office-warm .office-head { background: linear-gradient(180deg, #4a3543, #593f4e); box-shadow: inset 0 -1px 0 var(--wood-d), inset 0 -4px 0 var(--wood); color: #fff8ee; }
-html.office-warm .office-head h1 { color: #fff8ee; }
-html.office-warm .office-head p { color: #e2cfc6; }
-html.office-warm .office-head .o-gold { background: rgba(255, 248, 238, 0.1) !important; border-color: rgba(255, 236, 214, 0.24) !important; }
-html.office-warm .bottom-nav { background: var(--shelf); box-shadow: inset 0 3px 0 var(--wood), inset 0 4px 0 var(--wood-d), 0 -6px 18px rgba(74, 53, 67, 0.1); }
-html.office-warm .bottom-nav > button { color: #86747c; }
-html.office-warm .bottom-nav > button.on { color: var(--navy); }
-html.office-warm .bottom-nav > button.on .bn-icon { background: #f6e4cd; }
-html.office-warm .bottom-nav > button.bn-center .bn-icon { border: 3px solid var(--wood); background: var(--shelf); box-shadow: 0 0 0 1px var(--wood-d), 0 4px 10px rgba(74, 53, 67, 0.18); }
-html.office-warm .bottom-nav > button.bn-center.on .bn-icon { background: #ffe9b8; }
-html.office-warm .bottom-nav > button.bn-center:not(.on) .bn-icon { background: var(--shelf); }
-
-/* 동료 꾸미기 선택 표시(2026-12-19, 애플 스타일): 남색 2px 테두리 대신 호두색 하나로 통일.
-   1px 선 + 크림 배경 + 연한 바깥 링 + 작은 체크 원. 성별은 사무실 탭(.o-tabs)과 같은 세그먼트 */
-html.office-warm { --me-acc: #8a5a3c; --me-tint: #f8efe5; --me-ring: rgba(138, 90, 60, 0.12); --me-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.2l2.2 2.2 4.6-4.9' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
-html.office-warm .me-seg button, html.office-warm .me-personas button, html.office-warm .me-hairs button, html.office-warm .me-chips button, html.office-warm .me-swatches button { transition: background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease, scale 0.16s cubic-bezier(0.25, 1, 0.5, 1); }
-
-/* 성별: iOS 세그먼트 */
-html.office-warm .me-seg { border: 0; padding: 2px; gap: 2px; background: #f3eadf; border-radius: 10px; }
-html.office-warm .me-seg button { min-height: 36px; border-radius: 8px; background: transparent; color: #6b5c63; }
-html.office-warm .me-seg button.on { background: #fff; color: #33262f; box-shadow: 0 1px 2px rgba(74, 53, 67, 0.1), 0 2px 6px rgba(74, 53, 67, 0.08); }
-
-/* 성격 카드 */
-html.office-warm .me-personas button { position: relative; border: 1px solid #eadfd3; padding: 11px 13px; }
-html.office-warm .me-personas button.on { border-color: var(--me-acc); background: var(--me-tint); box-shadow: 0 0 0 3px var(--me-ring); }
-html.office-warm .me-personas button.on b { color: #33262f; }
-html.office-warm .me-personas button.on::after { content: ''; position: absolute; top: 8px; right: 8px; width: 18px; height: 18px; border-radius: 50%; background: var(--me-acc) var(--me-check) center / 11px no-repeat; box-shadow: 0 1px 2px rgba(74, 53, 67, 0.2); }
-
-/* 머리 칸 */
-html.office-warm .me-hairs button { position: relative; border: 1px solid #eadfd3; padding: 6px 3px; }
-html.office-warm .me-hairs button.on { border-color: var(--me-acc); background: var(--me-tint); box-shadow: 0 0 0 3px var(--me-ring); }
-html.office-warm .me-hairs button.on small { color: #33262f; }
-html.office-warm .me-hairs button.on::after { content: ''; position: absolute; top: 4px; right: 4px; width: 15px; height: 15px; border-radius: 50%; background: var(--me-acc) var(--me-check) center / 9px no-repeat; }
-
-/* 칩·색 원·성격 소개 */
-html.office-warm .me-chips button.on { border-color: var(--me-acc); background: var(--me-tint); color: var(--me-acc); box-shadow: 0 0 0 3px var(--me-ring); }
-html.office-warm .me-swatches button.on { border-color: #fff; box-shadow: 0 0 0 2px var(--me-acc), 0 2px 6px rgba(74, 53, 67, 0.18); }
-html.office-warm .me-say small { color: var(--me-acc); }
-
-/* 키보드 초점 */
-html.office-warm .me-seg button:focus-visible, html.office-warm .me-personas button:focus-visible, html.office-warm .me-hairs button:focus-visible, html.office-warm .me-chips button:focus-visible, html.office-warm .me-swatches button:focus-visible { outline: 2px solid var(--me-acc); outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { html.office-warm .me-seg button, html.office-warm .me-personas button, html.office-warm .me-hairs button, html.office-warm .me-chips button, html.office-warm .me-swatches button { transition: none; } }
-
-/* 사무실 탭에 남아 있던 파란색을 호두색 계열로(2026-12-19). 민트는 팀워크·잡기 표시용으로 그대로 */
-html.office-warm .o-act { --tone: #8a5a3c; --tint: #f8efe5; }
-html.office-warm .o-act.snack { --tone: #b07a17; --tint: #fff6e2; }
-html.office-warm .o-act.gift { --tone: #c4504a; --tint: #fff0ee; }
-html.office-warm .o-zoom button { border: 1.5px solid #e0d3c6; }
-html.office-warm .o-portrait, html.office-warm .me-stage { background: linear-gradient(160deg, #fbf1e4, #f1e4d3); }
-html.office-warm .o-tw-bar i, html.office-warm .o-pop { background: linear-gradient(90deg, #8a5a3c, #d6a878); }
-html.office-warm .o-tile.on { border-color: var(--me-acc); background: var(--me-tint); box-shadow: 0 0 0 3px var(--me-ring); }
-html.office-warm .o-tw small b, html.office-warm .o-pad button, html.office-warm .o-shop-close { color: #4a3543; }
+/* 사무실 탭의 따뜻한 원목 색. 모양은 다른 화면과 같고 여기서는 색 변수만 바꾼다.
+   Office.tsx가 열려 있는 동안 html에 office-warm 클래스를 붙인다 */
+html.office-warm {
+  --bar: #5c4351;
+  --bar-sub: #ead9cf;
+  --bar-well: #452f3c;
+  --trim: #d6a878;
+  --floor: #f6efe5;
+  --well: #fbf5ec;
+  --soft: #f6e9d9;
+  --soft-d: #e3cbad;
+  --pick: #e3cbad;
+  --line: #eadbc8;
+  --rule: #f0e5d7;
+  --field: #a08062;
+  --ink: #33262f;
+  --sub: #6a5860;
+  --accent: #8a5a3c;
+  --accent-d: #6c432a;
+  --accent-t: #7a4d31;
+  --meter: #ecdcc9;
+  --off: #ebe3da;
+  --off-ink: #6a5b54;
+  --home: #f3dfc6;
+  --veil: rgba(51, 35, 46, 0.5);
+  --tag-ink: #5b4636;
+}
+html.office-warm :is(.g-face, .o-portrait, .me-stage) { background: #f3e3cf; }
+html.office-warm :is(.g-field input, .g-input)::placeholder { color: #75636b; }
+/* 가구 그림은 화면에 맞춰 줄어들므로 장면에서도 도트를 또렷하게 */
+html.office-warm :is(.o-scene, .o-scene img, .o-world, .o-reco-art, .o-tile-art) { image-rendering: pixelated; }

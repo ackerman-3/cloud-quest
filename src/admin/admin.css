@@ -1,44 +1,35 @@
-/* 운영자 페이지. 색과 글꼴은 사용자 앱(index.css), 글·답글 모양은 board.css를 함께 쓴다 */
+/* 운영자 페이지. 색·버튼·카드는 kit.css, 글·답글 모양은 board.css를 함께 쓴다 */
 .ad { min-height: 100vh; padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
-.ad-head { position: sticky; top: var(--sat); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 6px 16px; color: #fff; background: #1c2c57; }
-.ad-head b { font: 800 17px var(--font-title); }
-.ad-head button { min-height: 40px; padding: 0 14px; border: 1px solid rgba(190, 213, 255, 0.4); border-radius: 99px; background: transparent; color: #fff; font-size: 13.5px; font-weight: 700; }
-.ad-tabs { display: grid; grid-template-columns: 1fr 1fr; background: #fff; border-bottom: 1px solid var(--line); }
-.ad-tabs button { min-height: 48px; border: 0; border-bottom: 3px solid transparent; border-radius: 0; background: none; color: var(--sub); font-weight: 700; }
-.ad-tabs button.on { color: var(--accent); border-bottom-color: var(--accent); }
-.ad-main { display: grid; gap: 12px; max-width: 820px; margin: 0 auto; padding: 16px; }
-.ad-main > * { min-width: 0; margin: 0; }
-.ad-main > .ghost { justify-self: start; min-height: 40px; }
-.ad-search, .ad-login input, .ad-form input:not([type='checkbox']), .ad-form textarea { width: 100%; padding: 11px 12px; border: 1px solid #cfd9ea; border-radius: 11px; background: #fff; color: var(--ink); font: inherit; font-size: 16px; font-weight: 400; }
-.ad-form textarea { resize: vertical; line-height: 1.6; }
-.ad-filters button { min-height: 40px; }
-.ad-list, .ad-notices { display: grid; gap: 10px; padding: 0; list-style: none; }
-.ad-list button { display: grid; gap: 6px; width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-align: left; font-size: 13px; line-height: 1.5; }
-.ad-list b { font-size: 15.5px; }
-.ad-list small, .ad-post small { color: var(--sub); }
+.ad-head { justify-content: space-between; }
+.ad-head b { font: 800 20px var(--font-title); letter-spacing: -0.03em; }
+.ad-tabs { max-width: 792px; margin: 17px auto 0; }
+.ad-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; max-width: 820px; margin: 0 auto; padding: 14px; }
+.ad-main > .ghost { justify-self: start; }
+.ad-main > .ib-comment { margin: 0; }
+@media (max-width: 819px) { .ad-tabs { margin-inline: 14px; } }
+.ad-main > .g-filters { align-items: center; }
+.ad-list, .ad-notices { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ad-list button { display: grid; gap: 6px; width: 100%; font-size: 13px; line-height: 1.5; text-align: left; }
+.ad-list b, .ad-notices b { font: 700 16px/1.4 var(--font-title); }
+.ad-list small, .ad-post small, .ad-notices small { color: var(--sub); font-size: 13px; }
 .ad-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
-.ad-marks i { padding: 0 7px; border-radius: 6px; background: #eef1f8; font-style: normal; line-height: 20px; }
-.ad-marks .bad { background: #b3352f; color: #fff; }
-.ad-marks .ok { background: #286455; color: #fff; }
-.ad-post { padding: 18px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); }
+.ad-marks i { padding: 0 8px; border-radius: var(--r-tag); background: var(--well); color: var(--tag-ink); font-style: normal; line-height: 22px; }
+.ad-marks i.bad { background: var(--bad); color: #fff; }
+.ad-marks i.ok { background: #dcf2e6; color: #0f5c39; }
 .ad-post h1 { margin: 8px 0 4px; font-size: 20px; line-height: 1.4; }
-.ad-post .ib-body { margin: 14px 0 0; }
-.ad-h2 { font-size: 16px; }
-.ad-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-.ad-tools button { min-height: 40px; padding: 0 12px; border: 1px solid #0000001f; border-radius: 10px; background: #ffffffc4; color: #33415a; font-size: 13px; font-weight: 700; }
-.ad-tools button.bad, .ib-comment small.bad { color: #b3352f; }
-.ad-main > .ad-reply { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-.ad-main > .ad-reply.from-admin { border-color: #b9cdf6; background: #e8f0ff; }
-.ad-reply > .ad-tools { margin-top: 8px; }
-.ad-new { min-height: 46px; }
-.ad-notices li { display: grid; gap: 6px; margin: 0; }
-.ad-notices p { margin: 0; font-size: 14px; line-height: 1.7; }
+.ad-post .ib-body { margin-top: 14px; }
+.ad-h2 { font-size: 17px; }
+.ad-tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.ad-tools button { padding: 0 12px; background: var(--soft); color: var(--accent-t); font: 700 13px/1 var(--font-title); }
+.ad-tools button.bad, .ib-comment small.bad { color: var(--bad); }
+.from-admin .ad-tools button { background: var(--face); }
+.ad-notices li { display: grid; gap: 6px; }
+.ad-notices p { margin: 0; line-height: 1.7; }
 .ad-form { display: grid; gap: 14px; }
-.ad-form label, .ad-login label { display: grid; gap: 6px; font-size: 14px; font-weight: 700; }
-.ad-form .ad-pin { display: flex; align-items: center; gap: 8px; }
-.ad-form .ad-pin input { width: 20px; height: 20px; margin: 0; }
-.ad-form .primary, .ad-login .primary { min-height: 48px; }
+.ad-form label, .ad-login label { display: grid; gap: 6px; font-weight: 700; }
+.ad-form .ad-pin { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.ad-pin input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 .ad-login { display: grid; gap: 16px; width: min(380px, 100% - 32px); margin: 12vh auto 0; }
-.ad-login h1 { margin: 0; font-size: 21px; }
-.ad-err { margin: 0; color: var(--bad); font-size: 14px; line-height: 1.5; }
-.ad-wait { padding: 30vh 16px 0; text-align: center; color: var(--sub); }
+.ad-login h1 { font-size: 20px; font-weight: 800; }
+.ad-err { margin: 0; color: var(--bad); line-height: 1.5; }
+.ad-wait { padding: 30vh 16px 0; color: var(--sub); text-align: center; }

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Line, SceneName } from '../types'
 import { ME } from '../data/characters'
 import { useChars } from './chars'
+import { Icon } from './Kit'
 import { Sprite } from './Sprite'
 import office from '../assets/office.webp'
 import meeting from '../assets/meeting.webp'
@@ -31,7 +32,7 @@ export function Stage({ scene, cast, speaking, talking }: { scene: SceneName; ca
 }
 
 /** "‹ 이전" 버튼. 대화·퀴즈는 내용 카드 왼쪽 위, 설계는 제목 줄 오른쪽 */
-export function BackButton({ label, className = 'step-back', onClick }: { label: string; className?: string; onClick: () => void }) {
+export function BackButton({ label, className = 'ghost small step-back', onClick }: { label: string; className?: string; onClick: () => void }) {
   return (
     <button
       type="button"
@@ -42,7 +43,8 @@ export function BackButton({ label, className = 'step-back', onClick }: { label:
         onClick()
       }}
     >
-      ‹ 이전
+      <Icon name="back" size={16} />
+      이전
     </button>
   )
 }
@@ -99,7 +101,7 @@ export function Talk({
   return (
     <div className="talk" onClick={next}>
       <Stage scene={scene} cast={cast} speaking={chars[line.who] ? line.who : undefined} talking={typing} />
-      <div className={`dialog ${line.who === 'me' ? 'mine' : ''}`}>
+      <div className={`card dialog ${line.who === 'me' ? 'mine' : ''}`}>
         {who && (
           <div className="speaker">
             <b>{who.name}</b>
@@ -111,17 +113,21 @@ export function Talk({
           <span>
             {i + 1} / {lines.length}
           </span>
-          {!typing && <span className="next-arrow">{i + 1 < lines.length ? '▼ 탭해서 계속' : '▶ 다음 단계'}</span>}
+          {!typing && <span className="next-arrow">
+              <Icon name={i + 1 < lines.length ? 'down' : 'right'} size={16} />
+              {i + 1 < lines.length ? '탭해서 계속' : '다음 단계'}
+            </span>}
         </div>
         {i > 0 ? <BackButton label="이전 대사로" onClick={prev} /> : onBack && <BackButton label="이전 단계로" onClick={onBack} />}
         <button
-          className="skip-talk"
+          className="ghost small skip-talk"
           onClick={(e) => {
             e.stopPropagation()
             onDone()
           }}
         >
-          대화 넘기기 ≫
+          대화 넘기기
+          <Icon name="right" size={16} />
         </button>
       </div>
     </div>

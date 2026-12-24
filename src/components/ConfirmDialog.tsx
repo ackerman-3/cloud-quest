@@ -75,7 +75,7 @@ export function ConfirmDialog({ title, children, stay, leave, also, onStay, onLe
       <div className="cf-card">
         <h2 id={`${id}-t`}>{title}</h2>
         {children && <p id={`${id}-d`}>{children}</p>}
-        <div className="o-btns cf-btns">
+        <div className="g-btns cf-btns">
           <button className="ghost" onClick={() => run(onLeave)}>
             {leave}
           </button>

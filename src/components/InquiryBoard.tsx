@@ -7,7 +7,9 @@ import { boardNickname, saveNickname } from '../boardDevice'
 import { BOARD_CATEGORIES, boardDate, boardDay, boardLength, BODY_MAX, categoryName, newDraft, REPLY_MAX, TITLE_MAX, type BoardCategory, type BoardDetail, type BoardKind, type BoardList, type PostDraft } from '../data/board'
 import { cleanNickname, nicknameError, randomNickname } from '../data/nicknames'
 import { refreshNotices, useNotices } from '../notices'
+import { PixelArt } from './Art'
 import { ConfirmDialog } from './ConfirmDialog'
+import { Check, Icon, TopBar } from './Kit'
 import { NoticeList, PinnedNotices } from './Notices'
 import '../board.css'
 
@@ -199,13 +201,14 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
     })
   }
 
+  const pinned = <PinnedNotices notices={news.notices} onOpen={(id) => show('notice', id)} />
   const nickBar = (
     <div className="ib-nick">
       <label htmlFor="ib-nickname">닉네임</label>
       <div>
-        <input id="ib-nickname" ref={nickInput} value={nickname} maxLength={20} autoComplete="off" disabled={working} aria-invalid={!!badNick} aria-describedby="ib-nick-note" onChange={(e) => editNick(e.target.value)} />
-        <button type="button" disabled={working} onClick={() => editNick(randomNickname(nickname))}>
-          🎲 랜덤
+        <input id="ib-nickname" className="g-input" ref={nickInput} value={nickname} maxLength={20} autoComplete="off" disabled={working} aria-invalid={!!badNick} aria-describedby="ib-nick-note" onChange={(e) => editNick(e.target.value)} />
+        <button type="button" className="ghost" disabled={working} onClick={() => editNick(randomNickname(nickname))}>
+          랜덤
         </button>
       </div>
       <small id="ib-nick-note" className={badNick ? 'bad' : ''} role={badNick ? 'alert' : undefined}>
@@ -216,16 +219,11 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
 
   return (
     <div className="inquiry-board">
-      <header className="ib-head">
-        <button type="button" onClick={back} disabled={working} aria-label={report ? '풀던 문제로' : view === 'list' ? '홈으로' : '게시판 목록으로'}>
-          ‹
-        </button>
-        <b role="heading" aria-level={1}>
-          {report ? '문제 문의' : view === 'compose' ? '글쓰기' : '게시판'}
-        </b>
-        {view === 'list' ? (
+      <TopBar title={report ? '문제 문의' : view === 'compose' ? '글쓰기' : '게시판'} onBack={back} backLabel={report ? '풀던 문제로' : view === 'list' ? '홈으로' : '게시판 목록으로'} backOff={working}>
+        {view === 'list' && (
           <button
             type="button"
+            className="g-icon-btn end"
             onClick={() => {
               void refreshNotices()
               if (section === 'ask') setRefresh((n) => n + 1)
@@ -233,39 +231,37 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
             aria-label="새로고침"
             disabled={section === 'ask' && !now}
           >
-            ↻
+            <Icon name="refresh" size={22} />
           </button>
-        ) : (
-          <span />
         )}
-      </header>
+      </TopBar>
       {view === 'list' && news.enabled && (
-        <div className="ib-sections" role="tablist" aria-label="게시판" onKeyDown={onTabKey}>
+        <div className="g-tabs ib-sections" role="tablist" aria-label="게시판" onKeyDown={onTabKey}>
           {(
             [
               ['ask', '문의'],
               ['notice', '공지'],
             ] as const
           ).map(([id, label]) => (
-            <button type="button" key={id} id={`ib-t-${id}`} role="tab" aria-selected={section === id} aria-controls="ib-panel" tabIndex={section === id ? 0 : -1} aria-label={id === 'notice' && news.unseen > 0 ? `공지, 새 공지 ${news.unseen}개` : undefined} onClick={() => show(id)}>
+            <button type="button" key={id} id={`ib-t-${id}`} className={section === id ? 'on' : ''} role="tab" aria-selected={section === id} aria-controls="ib-panel" tabIndex={section === id ? 0 : -1} aria-label={id === 'notice' && news.unseen > 0 ? `공지, 새 공지 ${news.unseen}개` : undefined} onClick={() => show(id)}>
               {label}
-              {id === 'notice' && news.unseen > 0 && <em aria-hidden>{news.unseen > 9 ? '9+' : news.unseen}</em>}
+              {id === 'notice' && news.unseen > 0 && <em className="g-num" aria-hidden>{news.unseen > 9 ? '9+' : news.unseen}</em>}
             </button>
           ))}
         </div>
       )}
       <main className="ib-main" id="ib-panel" {...(view === 'list' && news.enabled ? { role: 'tabpanel', 'aria-labelledby': `ib-t-${section}` } : {})}>
         {notice && (
-          <p className="ib-notice" role="status">
+          <p className="ok-note" role="status">
             {notice}
           </p>
         )}
         {error && (
-          <div className="ib-error" role="alert" ref={errorBox}>
+          <div className="bad-note" role="alert" ref={errorBox}>
             {error}
             {view === 'compose' && <small>쓴 글은 그대로 있어요.</small>}
             {view === 'detail' && !detail && (
-              <button type="button" onClick={toList}>
+              <button type="button" className="ghost small" onClick={toList}>
                 목록으로
               </button>
             )}
@@ -273,18 +269,22 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
         )}
 
         {view === 'list' && section === 'notice' && <NoticeList key={openNotice} start={openNotice} />}
-        {view === 'list' && section === 'ask' && <PinnedNotices notices={news.notices} onOpen={(id) => show('notice', id)} />}
         {view === 'list' &&
           section === 'ask' &&
           (now?.error ? (
-            <section className="ib-login">
-              <span className="ib-mark" aria-hidden>…</span>
-              <h2>문의를 불러오지 못했어요</h2>
-              <p>{now.error}</p>
-              <button type="button" className="ib-primary" onClick={() => setRefresh((n) => n + 1)}>
-                다시 시도
-              </button>
-            </section>
+            <>
+              {pinned}
+              <section className="ib-login">
+                <span className="ib-mark" aria-hidden>
+                  <Icon name="refresh" size={28} />
+                </span>
+                <h2>문의를 불러오지 못했어요</h2>
+                <p>{now.error}</p>
+                <button type="button" className="primary" onClick={() => setRefresh((n) => n + 1)}>
+                  다시 시도
+                </button>
+              </section>
+            </>
           ) : (
             <>
               <section className="ib-intro">
@@ -292,29 +292,14 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
                   <h2>무엇이든 편하게 남겨 주세요</h2>
                   <p>익명으로 문의와 의견을 나눠 보세요.</p>
                 </div>
-                <button type="button" className="ib-primary" onClick={() => go('compose')}>
+                <button type="button" className="primary" onClick={() => go('compose')}>
                   글쓰기
                 </button>
               </section>
-              <div className="ib-tabs" role="group" aria-label="글 종류">
-                {TABS.map((t) => (
-                  <button
-                    type="button"
-                    key={t.id}
-                    className={tab === t.id ? 'active' : ''}
-                    aria-pressed={tab === t.id}
-                    onClick={() => {
-                      setTab(t.id)
-                      setPage(0)
-                    }}
-                  >
-                    {t.label}
-                  </button>
-                ))}
-              </div>
+              {pinned}
               <div className="ib-find">
-                <label className="ib-search">
-                  <span aria-hidden>⌕</span>
+                <label className="g-field">
+                  <Icon name="search" />
                   <input
                     aria-label="제목과 내용 검색"
                     placeholder="검색"
@@ -328,15 +313,32 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
                 </label>
                 <button
                   type="button"
-                  className={mine ? 'on' : ''}
+                  className="ib-mine"
                   aria-pressed={mine}
                   onClick={() => {
                     setMine(!mine)
                     setPage(0)
                   }}
                 >
-                  <i aria-hidden>{mine ? '✓' : ''}</i>내 글
+                  <Check on={mine} />
+                  내 글
                 </button>
+              </div>
+              <div className="g-filters" role="group" aria-label="글 종류">
+                {TABS.map((t) => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    className={tab === t.id ? 'active' : ''}
+                    aria-pressed={tab === t.id}
+                    onClick={() => {
+                      setTab(t.id)
+                      setPage(0)
+                    }}
+                  >
+                    <span>{t.label}</span>
+                  </button>
+                ))}
               </div>
               {!now && (
                 <p className="ib-empty" role="status">
@@ -354,7 +356,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
                 <ul className="ib-list">
                   {now.list.posts.map((post) => (
                     <li key={post.id}>
-                      <button type="button" className="ib-row" onClick={() => openPost(post.id)}>
+                      <button type="button" className="card ib-row" onClick={() => openPost(post.id)}>
                         <PostIcon id={post.category} />
                         <span className="ib-row-text">
                           <span className="ib-row-top">
@@ -378,21 +380,24 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
               )}
               {now?.list && (page > 0 || now.list.has_more) && (
                 <nav className="ib-pages" aria-label="게시글 페이지">
-                  <button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+                  <button className="ghost small" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
                     이전
                   </button>
                   <span>{page + 1} 페이지</span>
-                  <button disabled={!now.list.has_more} onClick={() => setPage((p) => p + 1)}>
+                  <button className="ghost small" disabled={!now.list.has_more} onClick={() => setPage((p) => p + 1)}>
                     다음
                   </button>
                 </nav>
               )}
-              <p className="ib-privacy">🔒 비공개 글은 쓴 기기와 운영자에게만 보여요. 기기를 바꾸거나 앱을 지우면 다시 볼 수 없어요.</p>
+              <p className="ib-privacy lock">
+                <PixelArt name="i_lock" />
+                <span>비공개 글은 쓴 기기와 운영자에게만 보여요. 기기를 바꾸거나 앱을 지우면 다시 볼 수 없어요.</span>
+              </p>
             </>
           ))}
 
         {view === 'compose' && (
-          <form className="ib-compose" onSubmit={submitPost}>
+          <form className="card ib-compose" onSubmit={submitPost}>
             <h2>{report ? '어떤 점이 궁금한가요?' : '어떤 이야기를 남길까요?'}</h2>
             {nickBar}
             {draft.context ? (
@@ -415,14 +420,14 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
             )}
             <label className="ib-field">
               제목
-              <input required maxLength={TITLE_MAX} placeholder="한눈에 알 수 있는 제목" value={draft.title} disabled={working} onChange={(e) => edit({ ...draft, title: e.target.value })} />
+              <input className="g-input" required maxLength={TITLE_MAX} placeholder="한눈에 알 수 있는 제목" value={draft.title} disabled={working} onChange={(e) => edit({ ...draft, title: e.target.value })} />
               <small>
                 {boardLength(draft.title)}/{TITLE_MAX}
               </small>
             </label>
             <label className="ib-field">
               내용
-              <textarea required maxLength={BODY_MAX} rows={7} placeholder={report ? '문제나 해설에서 궁금하거나 이상한 점을 적어 주세요' : '궁금한 점이나 의견을 적어 주세요'} value={draft.body} disabled={working} onChange={(e) => edit({ ...draft, body: e.target.value })} />
+              <textarea className="g-input" required maxLength={BODY_MAX} rows={7} placeholder={report ? '문제나 해설에서 궁금하거나 이상한 점을 적어 주세요' : '궁금한 점이나 의견을 적어 주세요'} value={draft.body} disabled={working} onChange={(e) => edit({ ...draft, body: e.target.value })} />
               <small>{boardLength(draft.body)}/3,000</small>
             </label>
             <fieldset disabled={working}>
@@ -433,7 +438,9 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
                   <small>모두 보고 답글을 달아요</small>
                 </button>
                 <button type="button" className={draft.is_private ? 'on' : ''} aria-pressed={draft.is_private} onClick={() => edit({ ...draft, is_private: true })}>
-                  <b>🔒 비공개</b>
+                  <b>
+                    <Lock /> 비공개
+                  </b>
                   <small>나와 운영자만 봐요</small>
                 </button>
               </div>
@@ -443,10 +450,10 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
               {draft.is_private && ' 비공개 글은 이 기기에서만 다시 볼 수 있고, 기기를 바꾸거나 앱을 지우면 볼 수 없어요.'}
             </p>
             <div className="ib-actions">
-              <button type="button" className="ib-secondary" disabled={working} onClick={back}>
+              <button type="button" className="ghost" disabled={working} onClick={back}>
                 취소
               </button>
-              <button className="ib-primary" disabled={working || !draft.title.trim() || !draft.body.trim()}>
+              <button className="primary" disabled={working || !draft.title.trim() || !draft.body.trim()}>
                 {working ? '올리는 중…' : '글 올리기'}
               </button>
             </div>
@@ -455,10 +462,12 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
 
         {view === 'sent' && (
           <section className="ib-login">
-            <span className="ib-mark" aria-hidden>✓</span>
+            <span className="ib-mark" aria-hidden>
+              <Icon name="check" size={30} width={3} />
+            </span>
             <h2>문의를 남겼어요</h2>
             <p>답변은 홈의 게시판에서 볼 수 있어요.</p>
-            <button type="button" className="ib-primary" onClick={onBack}>
+            <button type="button" className="primary" onClick={onBack}>
               풀던 문제로 돌아가기
             </button>
           </section>
@@ -471,7 +480,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
         )}
         {view === 'detail' && detail && (
           <>
-            <article className="ib-detail">
+            <article className="card ib-detail">
               <div className="ib-detail-top">
                 <span>
                   <PostIcon id={detail.post.category} />
@@ -493,7 +502,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
                     글 삭제
                   </button>
                 ) : (
-                  <button disabled={working} onClick={() => setAsk({ do: 'report', kind: 'post', id: detail.post.id })}>
+                  <button className="ib-report" disabled={working} onClick={() => setAsk({ do: 'report', kind: 'post', id: detail.post.id })}>
                     신고
                   </button>
                 )}
@@ -505,9 +514,9 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
               </h2>
               {!detail.replies.length && <p className="ib-privacy">아직 답글이 없어요.</p>}
               {detail.replies.map((r) => (
-                <article key={r.id} className={`ib-comment ${r.is_operator ? 'from-admin' : ''}`}>
+                <article key={r.id} className={`card ib-comment ${r.is_operator ? 'from-admin' : ''}`}>
                   <div>
-                    {r.is_operator ? <em>운영자</em> : <b>{r.nickname}</b>}
+                    {r.is_operator ? <em className="g-tag op">운영자</em> : <b>{r.nickname}</b>}
                     {r.is_mine && <small>(나)</small>}
                     {r.is_hidden && <small>운영자가 가린 답글이에요</small>}
                     <time dateTime={r.created_at}>{boardDate(r.created_at)}</time>
@@ -529,25 +538,25 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
               ))}
               {(detail.replies_offset > 0 || detail.replies_more) && (
                 <nav className="ib-pages" aria-label="답글 페이지">
-                  <button disabled={working || detail.replies_offset === 0} onClick={() => void load(detail.post.id, detail.replies_offset - PAGE)}>
+                  <button className="ghost small" disabled={working || detail.replies_offset === 0} onClick={() => void load(detail.post.id, detail.replies_offset - PAGE)}>
                     이전 답글
                   </button>
                   <span>{Math.floor(detail.replies_offset / PAGE) + 1} 페이지</span>
-                  <button disabled={working || !detail.replies_more} onClick={() => void load(detail.post.id, detail.replies_offset + PAGE)}>
+                  <button className="ghost small" disabled={working || !detail.replies_more} onClick={() => void load(detail.post.id, detail.replies_offset + PAGE)}>
                     다음 답글
                   </button>
                 </nav>
               )}
               {!detail.post.is_hidden && (
-                <form onSubmit={submitReply} className="ib-comment-form">
+                <form onSubmit={submitReply} className="card ib-comment-form">
                   {nickBar}
                   <label className="ib-field">
                     답글 쓰기
-                    <textarea rows={3} required maxLength={REPLY_MAX} value={reply} disabled={working} onChange={(e) => setReply(e.target.value)} placeholder="개인정보는 적지 마세요" />
+                    <textarea className="g-input" rows={3} required maxLength={REPLY_MAX} value={reply} disabled={working} onChange={(e) => setReply(e.target.value)} placeholder="개인정보는 적지 마세요" />
                     <small>{boardLength(reply)}/1,500</small>
                   </label>
                   <div className="ib-actions">
-                    <button className="ib-primary" disabled={working || !reply.trim()}>
+                    <button className="primary" disabled={working || !reply.trim()}>
                       {working ? '등록 중…' : '답글 달기'}
                     </button>
                   </div>
@@ -591,6 +600,6 @@ function Lock() {
 }
 
 function Status({ post }: { post: { status: string; is_hidden: boolean } }) {
-  if (post.is_hidden) return <em>운영자가 가린 글</em>
-  return <em className={post.status === 'answered' ? 'answered' : ''}>{post.status === 'answered' ? '답변 완료' : '접수'}</em>
+  if (post.is_hidden) return <em className="g-tag">운영자가 가린 글</em>
+  return <em className={`g-tag ${post.status === 'answered' ? 'ok' : ''}`}>{post.status === 'answered' ? '답변 완료' : '접수'}</em>
 }

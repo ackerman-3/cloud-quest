@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { Quiz, SceneName } from '../types'
 import { useChars } from './chars'
+import { Icon } from './Kit'
 import { BackButton, Stage } from './Talk'
 
 type Phase = 'ask' | 'wrong' | 'right' | 'peek'
@@ -52,7 +53,7 @@ export function QuizView({
   return (
     <div className="quiz-wrap">
       <Stage scene={scene} cast={[quiz.who]} speaking={quiz.who} />
-      <div className="quiz-card">
+      <div className="card g-lift quiz-card">
         {onBack && <BackButton label="이전 단계로" onClick={onBack} />}
         <div className="speaker">
           <b>{asker.name}</b>
@@ -68,6 +69,7 @@ export function QuizView({
               return (
                 <button
                   key={o.id}
+                  aria-pressed={pick === o.id}
                   className={`opt ${pick === o.id ? 'picked' : ''} ${state}`}
                   disabled={phase === 'right'}
                   onClick={() => {
@@ -76,7 +78,8 @@ export function QuizView({
                   }}
                 >
                   <span className="opt-key">{'ABCD'[i]}</span>
-                  <span>{o.text}</span>
+                  <span className="opt-text">{o.text}</span>
+                  {state && <Icon name={state === 'correct' ? 'check' : 'close'} size={18} width={3} />}
                 </button>
               )
             })}
@@ -84,7 +87,7 @@ export function QuizView({
         )}
 
         {phase === 'ask' && (
-          <div className="row-end">
+          <div className="quiz-btns">
             <button
               className="ghost"
               onClick={() => {
@@ -94,7 +97,7 @@ export function QuizView({
             >
               모르겠어요 · 정답과 해설 보기
             </button>
-            <button className="primary" disabled={!pick} onClick={submit}>
+            <button className="go" disabled={!pick} onClick={submit}>
               제출
             </button>
           </div>
@@ -142,7 +145,8 @@ export function QuizView({
             <div className="row-end">
               {reportButton}
               <button className="primary" onClick={onDone}>
-                다음 →
+                다음
+                <Icon name="right" size={16} />
               </button>
             </div>
           </div>

@@ -16,15 +16,14 @@
 }
 /* 넓은 카드형 버튼은 조금만 */
 .pitem,
-.note-list button,
-.mission,
+.g-row,
 .ib-row,
-.ib-pinned button,
-.dt-row,
-.tl-next,
-.o-act,
-.bottom-nav > button,
-.cal-d {
+.nt-row,
+.o-tile,
+.o-snack,
+.o-reco button,
+.opt,
+.bottom-nav > button {
   --press: 0.985;
 }
 /* 끌기용 손잡이·사무실 물건처럼 이미 다른 반응이 있는 것은 그대로 */
@@ -32,7 +31,6 @@
 .edge-hit,
 .o-scene button,
 .lobby-mate,
-.play-btn,
 .canvas button {
   --press: 1;
 }
@@ -119,80 +117,13 @@
 @media (min-width: 900px) {
   .plist,
   .note-list {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: stretch;
   }
-  .plist > li > .pitem,
-  .note-list button {
-    height: 100%;
+  .note-list {
+    column-gap: 28px;
+  }
+  .note-list > li:nth-child(2) {
+    border-top: 0;
   }
 }
-
-/* ── 프로젝트 머리글(2026-12-23): 고객 이름·배지와 버튼 줄 + 제목(최대 2줄)과 단계 표시 줄 + 맨 아래 얇은 단계 띠 ── */
-.play-head.pg { display: block; padding: 0 0 14px; box-shadow: 0 4px 16px rgba(28, 44, 87, 0.14); }
-.pg > .pg-bar, .pg > .pg-titlebox { max-width: var(--app-max); margin-inline: auto; padding-inline: 12px; }
-.pg-bar { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 44px; }
-.play-head.pg .pg-bar button {
-  display: inline-flex; align-items: center; gap: 3px; height: 44px; min-height: 0; padding: 0 9px;
-  border: 0; border-radius: 12px; background: transparent; box-shadow: none;
-  color: #fff; font-family: var(--font-title); font-size: 15px; font-weight: 700; white-space: nowrap;
-  transition: background 0.15s, scale 0.16s cubic-bezier(0.25, 1, 0.5, 1);
-}
-.play-head.pg .pg-bar button:active { background: rgba(255, 255, 255, 0.14); }
-.play-head.pg .pg-list { gap: 0; padding-left: 4px; }
-.pg-list svg { width: 18px; height: 18px; }
-.pg-actions { display: flex; align-items: center; flex-shrink: 0; gap: 8px; margin-right: -9px; }
-.play-head.pg .pg-note { color: #d6e4ff; }
-.play-head.pg .pg-quit { color: #ffb4aa; }
-
-.pg-meta { display: flex; align-items: center; gap: 6px; min-width: 0; height: 16px; }
-.pg-meta small { min-width: 0; font-size: 12px; line-height: 16px; font-weight: 600; color: #b9cbef; }
-.pg-badge { flex-shrink: 0; padding: 0 7px; border-radius: 99px; font-size: 11px; line-height: 16px; font-weight: 800; background: rgba(255, 255, 255, 0.14); color: #e3ecff; }
-.pg-badge.warn { background: rgba(255, 196, 77, 0.2); color: #ffd98a; }
-.pg-now { flex-shrink: 0; margin: 0 0 2px; font-size: 12px; line-height: 16px; font-weight: 600; color: #c9d8f6; white-space: nowrap; }
-.pg-now b { font-family: var(--font-title); font-weight: 800; color: #fff; margin-right: 4px; }
-/* 제목은 버튼 줄 아래 빈틈으로 조금 올린다(버튼 줄이 위에 있어 누르는 영역은 그대로) */
-.pg-titlebox { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: -5px; }
-.pg-title { min-width: 0; margin: 0; font-family: var(--font-title); font-size: 17px; font-weight: 800; line-height: 1.28; letter-spacing: -0.3px; color: #fff; }
-
-@media (max-width: 639px) { .pg-more { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
-/* 가장 좁은 화면에서 배지가 둘이면 고객 이름은 한 글자도 온전히 안 들어가므로 숨긴다 */
-@media (max-width: 359px) { .pg-meta:has(.pg-badge + .pg-badge) small { display: none; } }
-
-/* 단계 띠: 머리글 아래 가장자리 전체 폭(예전 하늘색 선 자리) */
-.pg-progress { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 2px; height: 3px; margin: 0; padding: 0; list-style: none; }
-.pg-progress li { flex: 1; background: rgba(255, 255, 255, 0.16); transition: background 0.3s; }
-.pg-progress li.done { background: #7fb2ff; }
-.pg-progress li.cur { background: #fff; box-shadow: 0 0 8px rgba(160, 200, 255, 0.7); }
-.pg-progress li span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-@media (min-width: 640px) {
-  .pg > .pg-bar, .pg > .pg-titlebox { padding-inline: 20px; }
-  .play-head.pg { padding-bottom: 16px; }
-  .pg-title { font-size: 19px; }
-  .pg-meta small, .pg-now { font-size: 13px; }
-  .pg-progress { height: 4px; gap: 3px; }
-}
-@media (prefers-reduced-motion: reduce) { .pg-progress li { transition: none; } }
-
-/* ── "‹ 이전" 버튼(2026-12-23): 대화·퀴즈는 내용 카드 왼쪽 위("대화 넘기기 ≫"와 좌우로 짝), 설계는 제목 줄 오른쪽. 보이는 높이는 30px, 누르는 영역은 44px ── */
-.step-back {
-  position: absolute; top: -37px; left: 0; min-width: 52px; min-height: 30px; padding: 4px 12px 4px 10px;
-  border: 0; background: rgba(28, 44, 87, 0.75); color: #fff; font-size: 12px; white-space: nowrap;
-}
-.step-back::after { content: ''; position: absolute; inset: -7px 0; }
-.d-back { position: relative; flex-shrink: 0; min-width: 60px; white-space: nowrap; }
-.d-back::after { content: ''; position: absolute; inset: -6px 0; }
-.d-back.off { visibility: hidden; }
-.d-names { flex: 1; min-width: 0; }
-
-/* 설계 화면 요구사항 카드(2026-12-23): 카드를 누르면 접히고 펼쳐진다 */
-.designer .brief { padding: 0; cursor: pointer; }
-.brief-head {
-  display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 0 12px;
-  border: 0; border-radius: inherit; background: transparent; box-shadow: none; color: var(--sub); font-size: 13px; font-weight: 700;
-}
-.brief-head svg { width: 18px; height: 18px; transition: rotate 0.2s; }
-.brief-head[aria-expanded='true'] svg { rotate: 180deg; }
-.brief ul { margin: 0; padding: 0 12px 11px 28px; }
-@media (prefers-reduced-motion: reduce) { .brief-head svg { transition: none; } }

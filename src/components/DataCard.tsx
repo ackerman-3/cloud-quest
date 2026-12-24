@@ -5,6 +5,7 @@ import { inExpoApp, IS_APP, shareBackupInApp } from '../env'
 import { hasICloud, icloudAuto, icloudError, icloudInfo, icloudLoad, icloudSave, setICloudAuto } from '../icloud'
 import { exportJson, goldBalance, ownedTitles, readBackup, today, type Progress } from '../store'
 import { ConfirmDialog } from './ConfirmDialog'
+import { Icon } from './Kit'
 import { Sheet } from './Sheet'
 import '../records.css'
 
@@ -16,12 +17,12 @@ const fmtDay = (t: number) => today(new Date(t)).slice(5).replace('-', '.')
 
 function Row({ title, sub, danger, onClick }: { title: string; sub?: string; danger?: boolean; onClick: () => void }) {
   return (
-    <button type="button" className={`dt-row ${danger ? 'danger-row' : ''}`} onClick={onClick}>
-      <span>
+    <button type="button" className={`g-row ${danger ? 'dt-danger' : ''}`} onClick={onClick}>
+      <span className="g-row-text">
         <b>{title}</b>
         {sub && <small>{sub}</small>}
       </span>
-      <i aria-hidden>›</i>
+      <Icon name="right" size={18} className="g-chev" />
     </button>
   )
 }
@@ -140,7 +141,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
   const late = !autoOn && (days === null || days >= 7)
   const when = autoOn ? 'iCloud 자동 백업 켜짐' : progress.lastBackup ? `마지막 백업 ${fmtDay(progress.lastBackup)}${days ? ` · ${days}일 전` : ''}` : '아직 백업 안 함'
   const note = msg && (
-    <p className={msg.bad ? 'dt-bad' : 'ok-note'} role={msg.bad ? 'alert' : 'status'}>
+    <p className={msg.bad ? 'bad-note' : 'ok-note'} role={msg.bad ? 'alert' : 'status'}>
       {msg.text}
     </p>
   )
@@ -150,7 +151,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
       <section className="card data-card">
         <div className="card-head">
           <h2>데이터</h2>
-          <small className={late ? 'dt-late' : 'muted'}>{when}</small>
+          <small className={late ? 'g-tag dt-late' : 'muted'}>{when}</small>
         </div>
         <p className="dt-about">{autoOn ? '기록이 바뀌면 iCloud에 자동으로 백업돼요.' : '기록은 이 기기에만 저장돼요. 기기를 바꾸거나 앱을 지우기 전에 백업해 주세요.'}</p>
         <div className="dt-rows">
@@ -211,6 +212,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
               <label htmlFor="dt-paste">복사해 둔 백업 내용을 붙여 넣으세요</label>
               <textarea
                 id="dt-paste"
+                className="g-input"
                 rows={6}
                 autoFocus
                 autoCapitalize="off"
@@ -224,7 +226,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
                 }}
               />
               {note}
-              <div className="dt-btns">
+              <div className="g-btns">
                 <button type="button" className="ghost" onClick={() => show('load')}>
                   뒤로
                 </button>
@@ -249,7 +251,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
                   ? `마지막 iCloud 백업: ${fmtAt(ic.at)}`
                   : '아직 iCloud에 백업하지 않았어요.'}
           </p>
-          <div className="dt-btns">
+          <div className="g-btns">
             <button className="ghost" disabled={icWait || !icAt} onClick={() => void icLoad()}>
               iCloud에서 불러오기
             </button>
@@ -281,8 +283,8 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
                 <li>진행 중인 프로젝트</li>
               </ul>
               <p className="dt-about">하루 목표와 게시판에 쓴 글은 그대로예요.</p>
-              {autoOn && <p className="dt-bad">iCloud 자동 백업이 켜져 있어서 iCloud 백업도 잠시 뒤 빈 기록으로 바뀌어요. 남겨 두려면 먼저 자동 백업을 꺼 주세요.</p>}
-              <div className="dt-btns">
+              {autoOn && <p className="bad-note">iCloud 자동 백업이 켜져 있어서 iCloud 백업도 잠시 뒤 빈 기록으로 바뀌어요. 남겨 두려면 먼저 자동 백업을 꺼 주세요.</p>}
+              <div className="g-btns">
                 <button className="danger" onClick={() => setAsk({ kind: 'reset' })}>
                   초기화
                 </button>

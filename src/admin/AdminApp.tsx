@@ -52,7 +52,7 @@ export function AdminApp() {
     )
   return (
     <div className="ad">
-      <header className="ad-head">
+      <header className="g-head ad-head">
         <b>
           {IS_TEST && <em className="test-badge">테스트</em>}
           운영자 페이지
@@ -61,7 +61,7 @@ export function AdminApp() {
           로그아웃
         </button>
       </header>
-      <nav className="ad-tabs" aria-label="운영자 메뉴">
+      <nav className="g-tabs ad-tabs" aria-label="운영자 메뉴">
         <button type="button" className={tab === 'posts' ? 'on' : ''} aria-current={tab === 'posts' ? 'page' : undefined} onClick={() => setTab('posts')}>
           문의
         </button>
@@ -98,11 +98,11 @@ function Login({ message, onIn }: { message: string | null; onIn: () => void }) 
       <h1>운영자 페이지</h1>
       <label>
         아이디
-        <input value={id} onChange={(e) => setId(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
+        <input className="g-input" value={id} onChange={(e) => setId(e.target.value)} autoComplete="username" autoCapitalize="none" spellCheck={false} required />
       </label>
       <label>
         비밀번호
-        <input type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" required />
+        <input className="g-input" type="password" value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="current-password" required />
       </label>
       {error && (
         <p className="ad-err" role="alert">

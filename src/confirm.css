@@ -1,27 +1,25 @@
-/* 앱 안 확인 창(ConfirmDialog, 2026-12-23). 색은 화면 변수를 따라가서 사무실에서는 호두색(--accent)이 된다.
+/* 앱 안 확인 창(ConfirmDialog). 색은 화면 변수를 따라가서 사무실에서는 호두색이 된다.
    dialog 자체가 화면을 덮는 어두운 배경이고, 안의 .cf-card가 보이는 창이다 */
 .cf[open] {
   position: fixed; inset: 0; width: auto; height: auto; max-width: none; max-height: none; margin: 0; border: 0;
   display: grid; place-items: center; overflow: hidden; touch-action: none;
   padding: calc(16px + var(--sat)) calc(16px + env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
-  background: rgba(51, 38, 47, 0.42); color: var(--ink);
+  background: var(--veil); color: var(--ink);
   animation: feel-fade-in 0.2s ease-out;
 }
 .cf::backdrop { background: transparent; }
 .cf-card {
-  width: 100%; max-width: 344px; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
-  padding: 24px 20px 20px; border: 1px solid var(--line); border-radius: 20px; background: #fff; box-shadow: var(--sh-3);
-  text-align: center;
+  width: 100%; max-width: 335px; max-height: 100%; padding: 22px 16px 16px; border-radius: var(--r-dlg); background: var(--face);
+  overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; text-align: center;
   animation: feel-pop-in 0.32s cubic-bezier(0.32, 0.72, 0, 1);
 }
-.cf-card h2 { font-family: var(--font-title); font-size: 18px; font-weight: 700; line-height: 1.35; letter-spacing: -0.02em; }
-.cf-card p { margin: 8px 0 0; font-size: 14.5px; line-height: 1.55; color: var(--sub); }
+.cf-card h2 { font-size: 17px; font-weight: 800; line-height: 1.4; letter-spacing: -0.03em; }
+.cf-card p { margin: 6px 0 0; color: var(--sub); font-size: 15px; line-height: 1.55; }
 /* 아주 좁은 화면에서는 버튼을 위아래로 놓는다 */
-.cf-btns { margin-top: 20px; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); }
-.cf-btns button { padding-inline: 8px; }
+.cf-btns { grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); margin-top: 18px; }
+.cf-btns button { --px: 8px; min-height: 48px; }
 /* 실행 버튼이 두 개면 안전한 버튼은 아랫줄 전체 폭 */
 .cf-btns .ghost + .ghost + .primary { grid-column: 1 / -1; }
-.cf-btns .primary { background: var(--accent); border-color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) {
   .cf-card { animation: none; }

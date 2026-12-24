@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 // 폰트(둘 다 OFL, 화면에 나온 글자 조각만 불러옴): 본문 Pretendard, 제목·숫자·버튼 Wanted Sans
 import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css'
 import 'wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.css'
+import './kit.css'
 import './index.css'
 import './feel.css'
 import './screens.css'

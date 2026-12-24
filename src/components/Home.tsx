@@ -1,5 +1,5 @@
 import { IS_TEST } from '../env'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { DataCard } from './DataCard'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
@@ -7,15 +7,16 @@ import { LEVELS, PROJECTS } from '../data/projects'
 import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
-import { GOLD } from '../data/rewards'
-import { ItemArt, PixelArt } from './Office'
+import { ItemArt, PixelArt } from './Art'
+import { Check, CoinChip, Face, Flame, Icon, Price, Stars, Strip, TopBar } from './Kit'
 import { TitleCard } from './Titles'
+import meetingImg from '../assets/meeting.webp'
 import loungeImg from '../assets/lounge.webp'
 import xmasDecor from '../assets/xmas/decor.png'
 import xmasLightsA from '../assets/xmas/lights-a.png'
 import xmasLightsB from '../assets/xmas/lights-b.png'
 import { SEASON } from '../data/season'
-import { memento } from '../data/office'
+import { memento, MEMENTOS } from '../data/office'
 import { markTitlesSeen } from '../titlesSeen'
 
 const PAGE_SIZE = 5
@@ -78,28 +79,6 @@ function Calendar({ p }: { p: Progress }) {
   )
 }
 
-function LevelBars({ progress }: { progress: Progress }) {
-  return (
-    <div className="level-bars">
-      {LEVELS.map((L) => {
-        const n = PROJECTS.filter((p) => p.level === L.level).length
-        const d = doneProjects(progress, L.level).length
-        return (
-          <div key={L.level} className="lb">
-            <small>{L.name}</small>
-            <div className="bar thin">
-              <i style={{ width: `${(d / n) * 100}%` }} />
-            </div>
-            <small>
-              {d}/{n}
-            </small>
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
 /** 최근 7일 학습 여부 */
 function MiniWeek({ p }: { p: Progress }) {
   const counts = new Map<string, number>()
@@ -141,24 +120,27 @@ function RankRewards({ progress, onOpen }: { progress: Progress; onOpen: () => v
           사무실에 전시
         </button>
       </div>
-      <ul>
+      <ul className="g-rows">
         {rows.map((r, i) => {
           const m = memento(r.m)!
           const got = earned.has(r.m)
           const left = Math.max(0, r.need - r.cur)
           return (
-            <li key={r.m} className={`${got ? 'got' : ''} ${i === nextIdx ? 'next' : ''}`}>
+            <li key={r.m} className={`g-row ${got ? 'got' : ''}`}>
               <span className="rr-art">
                 <ItemArt name={m.art} />
               </span>
-              <span className="rr-text">
+              <span className="g-row-text">
                 <small>{r.title}</small>
                 <b>{m.name}</b>
                 {got ? (
-                  <small className="rr-ok">✓ 받았어요</small>
+                  <small className="rr-ok">
+                    <Icon name="check" size={14} width={3} />
+                    받았어요
+                  </small>
                 ) : (
                   <>
-                    <div className="bar thin">
+                    <div className="bar">
                       <i style={{ width: `${Math.min(100, (r.cur / r.need) * 100)}%` }} />
                     </div>
                     <small>
@@ -167,7 +149,7 @@ function RankRewards({ progress, onOpen }: { progress: Progress; onOpen: () => v
                   </>
                 )}
               </span>
-              {i === nextIdx && <span className="rr-next">다음 보상</span>}
+              {i === nextIdx && <span className="g-tag rr-next">다음 보상</span>}
             </li>
           )
         })}
@@ -228,10 +210,6 @@ export function Home({
   onTab: (t: 'projects' | 'records' | 'study') => void
 }) {
   // 홈에서는 페이지를 끌어내릴 때 드러나는 바탕을 상단 바 색으로
-  useEffect(() => {
-    document.documentElement.classList.toggle('home-dark', section === 'home')
-    return () => document.documentElement.classList.remove('home-dark')
-  }, [section])
   const [tab, setTab] = useState<1 | 2 | 3>(unlockedLevel(progress))
   // 난이도별 프로젝트 목록 페이지(한 페이지 5개). 난이도 탭마다 보던 페이지를 기억한다.
   const [pages, setPages] = useState<Record<number, number>>({ 1: 0, 2: 0, 3: 0 })
@@ -275,13 +253,14 @@ export function Home({
   ]
   const questsDone = quests.filter((q) => q.done).length
   const mission = sessionProject ?? nextRec
+  const gotMementos = earnedMementos(progress)
 
   return (
-    <div className="home">
+    <div className={`home g-page ${section}`}>
       {sheetNote && <NoteSheet note={sheetNote} onClose={() => setNoteOf(null)} />}
       {section === 'home' && (
         <>
-      <header className="hud">
+      <header className="g-head hud">
         <button className="hud-me" onClick={() => onTab('records')} aria-label={`${lvl.name}, 학습 기록 보기`}>
           <span className="hud-avatar">
             <PixelArt name="i_laptop" />
@@ -291,20 +270,17 @@ export function Home({
               {IS_TEST && <em className="test-badge">테스트</em>}
               {lvl.name}
             </b>
+            <small>{nextStep}</small>
             <span className="hud-xp">
               <i style={{ width: `${xpPct}%` }} />
-              <small>{nextStep}</small>
             </span>
           </span>
         </button>
-        <button className="hud-chip" onClick={() => onTab('records')} aria-label={`연속 학습 ${streakDays}일`}>
-          <span aria-hidden>🔥</span>
+        <button className="g-chip" onClick={() => onTab('records')} aria-label={`연속 학습 ${streakDays}일`}>
+          <Flame className="hud-flame" />
           {streakDays}일
         </button>
-        <button className="hud-chip gold" onClick={onGift} aria-label="보유 골드, 사무실로 이동">
-          <PixelArt name="i_coin" className="hud-coin" />
-          {goldBalance(progress).toLocaleString('ko-KR')}
-        </button>
+        <CoinChip n={goldBalance(progress)} onClick={onGift} label={`보유 ${goldBalance(progress).toLocaleString('ko-KR')}골드, 사무실로 이동`} />
       </header>
 
       <section className="lobby">
@@ -319,7 +295,7 @@ export function Home({
             </div>
           )}
           <div className="lobby-shortcuts">
-            <div className="lobby-goal" aria-label={`오늘의 목표 프로젝트 ${Math.min(tCount, goal)}/${goal}건`}>
+            <div className="lobby-goal" role="img" aria-label={`오늘의 목표 프로젝트 ${Math.min(tCount, goal)}/${goal}건`}>
               <span>오늘의 목표</span>
               <b>
                 {Math.min(tCount, goal)}/{goal}
@@ -329,10 +305,10 @@ export function Home({
               </i>
             </div>
           </div>
-          <button type="button" className="lobby-board" onClick={onBoard} aria-label={newNotices > 0 ? `게시판, 새 공지 ${newNotices}개` : '게시판'}>
+          <button type="button" className="ghost lobby-board" onClick={onBoard} aria-label={newNotices > 0 ? `게시판, 새 공지 ${newNotices}개` : '게시판'}>
             <BoardArt />
             <b>게시판</b>
-            {newNotices > 0 && <em aria-hidden="true">{newNotices > 9 ? '9+' : newNotices}</em>}
+            {newNotices > 0 && <em className="g-num" aria-hidden="true">{newNotices > 9 ? '9+' : newNotices}</em>}
           </button>
           {lobby.map((m) => (
             <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={onGift} aria-label={`${mateChars[m.id].name} — 사무실로 가기`}>
@@ -341,13 +317,11 @@ export function Home({
           ))}
         </div>
 
-        <div className="mission">
+        <div className="card mission">
           {mission ? (
             <>
               <div className="mission-head">
-                <span className="mission-client">
-                  <Sprite cfg={CHARS[mission.client]} talking={false} className="mission-client-sprite" />
-                </span>
+                <Face cfg={CHARS[mission.client]} />
                 <div className="mission-text">
                   <small className="mission-kicker">
                     {sessionProject ? '진행 중인 의뢰' : '다음 의뢰'} · {LEVELS[mission.level - 1].name.split(' ')[0]}
@@ -356,18 +330,18 @@ export function Home({
                   <p>의뢰처 {mission.org}</p>
                 </div>
               </div>
-              <ul className="mission-tags" aria-label="핵심 개념">
+              <ul className="tags" aria-label="핵심 개념">
                 {mission.topics.slice(0, 3).map((t) => (
                   <li key={t}>{t}</li>
                 ))}
               </ul>
               <div className="mission-actions">
                 {noteForProject(mission.id) && (
-                  <button className="mission-note" onClick={() => setNoteOf(mission.id)}>
+                  <button className="ghost mission-note" onClick={() => setNoteOf(mission.id)}>
                     개념 보기
                   </button>
                 )}
-                <button className="play-btn" onClick={sessionProject ? onResume : () => onStart(mission.id)}>
+                <button className="go" onClick={sessionProject ? onResume : () => onStart(mission.id)}>
                   {sessionProject ? '이어하기' : '프로젝트 시작'}
                 </button>
               </div>
@@ -376,7 +350,7 @@ export function Home({
             <div className="mission-done">
               <h2>모든 의뢰를 마쳤어요</h2>
               <p>복습으로 별 3개에 도전해 보세요.</p>
-              <button className="play-btn" onClick={() => onTab('projects')}>
+              <button className="go" onClick={() => onTab('projects')}>
                 프로젝트 목록
               </button>
             </div>
@@ -389,16 +363,14 @@ export function Home({
           <h2>오늘의 할 일</h2>
           <small className="muted">{questsDone}/{quests.length}</small>
         </div>
-        <ul>
+        <ul className="g-rows">
           {quests.map((q) => (
-            <li key={q.label} className={q.done ? 'done' : ''}>
-              <span className="q-check" aria-hidden>
-                {q.done ? '✓' : ''}
-              </span>
-              <span className="q-label">{q.label}</span>
+            <li key={q.label} className={`g-row ${q.done ? 'done' : ''}`}>
+              <Check on={q.done} />
+              <b className="g-row-text">{q.label}</b>
               <small className="q-count">{q.count}</small>
               {!q.done && q.go && (
-                <button className="ghost small" onClick={q.go}>
+                <button className="ghost small" onClick={q.go} aria-label={`${q.label} 하러 가기`}>
                   가기
                 </button>
               )}
@@ -424,22 +396,38 @@ export function Home({
       )}
 
       {section === 'projects' && (
-      <section className="card">
-        <div className="card-head">
-          <h2>프로젝트</h2>
-          <div className="tabs">
-            {LEVELS.map((L) => (
-              <button key={L.level} className={tab === L.level ? 'on' : ''} onClick={() => setTab(L.level)}>
-                {L.level > unlocked ? '🔒 ' : ''}
-                {L.diff}
+        <>
+        <TopBar title="프로젝트">
+          <CoinChip n={goldBalance(progress)} />
+        </TopBar>
+        <Strip className="pj-strip" style={{ backgroundImage: `url(${meetingImg})` }} mate={mateChars.lead} mateStyle={{ left: 28 }} />
+        <div className="g-tabs g-lift pj-tabs">
+          {LEVELS.map((L) => {
+            const total = PROJECTS.filter((p) => p.level === L.level).length
+            const done = doneProjects(progress, L.level).length
+            const locked = L.level > unlocked
+            return (
+              <button key={L.level} className={tab === L.level ? 'on' : ''} aria-pressed={tab === L.level} aria-label={`${L.diff}, ${total}개 중 ${done}개 완료${locked ? ', 잠김' : ''}`} onClick={() => setTab(L.level)}>
+                <span>
+                  {locked && <PixelArt name="i_lock" className="pj-lock" />}
+                  {L.diff}
+                  <small>
+                    {done}/{total}
+                  </small>
+                </span>
+                <span className="bar">
+                  <i style={{ width: `${(done / total) * 100}%` }} />
+                </span>
               </button>
-            ))}
-          </div>
+            )
+          })}
         </div>
-        <LevelBars progress={progress} />
         {tab > unlocked && (
-          <p className="locked-note">
-            🔒 {LEVELS[tab - 2].diff} 프로젝트를 {LEVELS[tab - 1].need}건 완료하면 "{LEVELS[tab - 1].name}"로 승급해 열려요.
+          <p className="card locked-note">
+            <PixelArt name="i_lock" className="pj-lock" />
+            <span>
+              {LEVELS[tab - 2].diff} 프로젝트를 {LEVELS[tab - 1].need}건 완료하면 "{LEVELS[tab - 1].name}"로 승급해 열려요.
+            </span>
           </p>
         )}
         {(() => {
@@ -459,37 +447,40 @@ export function Home({
             const doneToday = progress.completions.some((c) => c.projectId === p.id && c.date === today())
             const cleared = !locked && isCleared(progress, p.id)
             return (
-              <li key={p.id} className={cleared ? 'cleared' : ''}>
+              <li key={p.id} className={`card pcard ${cleared ? 'cleared' : ''} ${locked ? 'locked' : ''}`}>
                 <button className="pitem" disabled={locked} onClick={() => onStart(p.id)}>
-                  <div className="p-top">
-                    <span className="p-ava">
-                      <Sprite cfg={CHARS[p.client]} className="p-ava-spr" />
+                  <span className="p-top">
+                    <Face cfg={CHARS[p.client]} />
+                    <span className="p-name">
+                      <b>{p.title}</b>
+                      <small>
+                        {p.org} · {p.env}
+                      </small>
+                      {stars > 0 && <Stars n={stars} />}
                     </span>
-                    <b>{p.title}</b>
-                    <span className="stars">{stars ? '★'.repeat(stars) + '☆'.repeat(3 - stars) : ''}</span>
-                  </div>
-                  <small className="muted">
-                    {p.org} · {p.env}
-                  </small>
-                  <p>{p.summary}</p>
-                  <div className="tags">
+                  </span>
+                  <span className="p-sum">{p.summary}</span>
+                  <span className="tags">
                     {p.topics.map((t) => (
                       <span key={t}>{t}</span>
                     ))}
                     {doneToday && <span className="tag-today">오늘 완료</span>}
-                  </div>
+                  </span>
                 </button>
                 {noteForProject(p.id) && (
-                  <button className="note-chip" onClick={() => setNoteOf(p.id)} aria-label={`개념보기: ${noteForProject(p.id)!.title}`}>
-                    <span>📘</span>
-                    <small>개념보기</small>
+                  <button className="ghost small note-chip" onClick={() => setNoteOf(p.id)} aria-label={`개념보기: ${noteForProject(p.id)!.title}`}>
+                    개념
                   </button>
                 )}
                 {cleared && (
                   <div className="practice-row">
                     <span>다시 하기</span>
-                    <button onClick={() => onPractice(p.id, 'quiz')}>🧠 퀴즈</button>
-                    <button onClick={() => onPractice(p.id, 'design')}>🧩 구성도</button>
+                    <button className="ghost small" onClick={() => onPractice(p.id, 'quiz')}>
+                      퀴즈
+                    </button>
+                    <button className="ghost small" onClick={() => onPractice(p.id, 'design')}>
+                      구성도
+                    </button>
                   </div>
                 )}
               </li>
@@ -499,40 +490,46 @@ export function Home({
         {pageCount > 1 && (
           <div className="pager">
             <button className="pg-arrow" disabled={page === 0} onClick={() => go(page - 1)} aria-label="이전 페이지">
-              ‹
+              <Icon name="back" />
             </button>
             {Array.from({ length: pageCount }, (_, i) => (
-              <button key={i} className={`pg-num ${i === page ? 'on' : ''}`} onClick={() => go(i)}>
+              <button key={i} className={`pg-num ${i === page ? 'on' : ''}`} aria-current={i === page ? 'page' : undefined} onClick={() => go(i)}>
                 {i + 1}
               </button>
             ))}
             <button className="pg-arrow" disabled={page === pageCount - 1} onClick={() => go(page + 1)} aria-label="다음 페이지">
-              ›
+              <Icon name="right" />
             </button>
           </div>
         )}
             </>
           )
         })()}
-      </section>
-
+        </>
       )}
 
       {section === 'records' && (
         <>
-      <header className="rc-hero">
-        <div>
-          <h1>나의 성장 기록</h1>
-          <p>
-            {lvl.name} · {nextL ? nextStep : '최고 직급이에요'}
-          </p>
-        </div>
-        <GrowthArt />
-      </header>
+      <TopBar title="나의 성장 기록" sub={`${lvl.name} · ${nextL ? nextStep : '최고 직급이에요'}`}>
+        <CoinChip n={goldBalance(progress)} />
+      </TopBar>
+      <Strip className="rc-strip" mate={mateChars.peer} flip mateStyle={{ right: 18 }}>
+        <i className="rc-shelf" />
+        <span className="rc-growth">
+          <GrowthArt />
+        </span>
+        {MEMENTOS.filter((m) => gotMementos.has(m.id))
+          .slice(-3)
+          .map((m) => (
+            <span key={m.id} className="rc-item">
+              <ItemArt name={m.art} />
+            </span>
+          ))}
+      </Strip>
 
       <TitleCard key={run} p={progress} />
 
-      <section className="card rc-sum" aria-label="학습 요약">
+      <section className="card g-sum" aria-label="학습 요약">
         <div>
           <b>{doneProjects(progress).length}</b>
           <small>완료 프로젝트</small>
@@ -551,7 +548,8 @@ export function Home({
         <div className="card-head">
           <h2>학습 달력</h2>
           <label className="goal">
-            하루 목표
+            <span>하루 목표 {goal}건</span>
+            <Icon name="down" size={16} />
             <select value={goal} onChange={(e) => setProgress({ ...progress, dailyGoal: Number(e.target.value) })}>
               {[1, 2, 3, 4, 5].map((n) => (
                 <option key={n} value={n}>
@@ -574,7 +572,7 @@ export function Home({
           )}
         </div>
         {recent.length === 0 && <p className="muted">아직 완료한 프로젝트가 없어요. 신입 프로젝트부터 시작해 보세요.</p>}
-        <ul className="history">
+        <ul className="g-rows history">
           {recent.slice(0, moreRecent ? RECENT.more : RECENT.short).map(({ ts, c, x }) => {
             const p = PROJECTS.find((y) => y.id === (c ?? x)!.projectId)
             if (x)
@@ -582,9 +580,9 @@ export function Home({
                 <li key={ts}>
                   <span className="h-date">{x.date.slice(5).replace('-', '.')}</span>
                   <span className="h-title">{p?.title}</span>
-                  <span className="pill tiny">{x.kind === 'quiz' ? '퀴즈만' : '구성도만'}</span>
-                  {x.peeked && <span className="pill warn tiny">해설 참고</span>}
-                  {practiceGold(x) > 0 && <span className="h-gold">+{practiceGold(x)}{GOLD}</span>}
+                  <span className="g-tag">{x.kind === 'quiz' ? '퀴즈만' : '구성도만'}</span>
+                  {x.peeked && <span className="g-tag">해설 참고</span>}
+                  {practiceGold(x) > 0 && <Price n={practiceGold(x)} sign="+" />}
                 </li>
               )
             const cc = c!
@@ -592,11 +590,11 @@ export function Home({
               <li key={ts}>
                 <span className="h-date">{cc.date.slice(5).replace('-', '.')}</span>
                 <span className="h-title">{p?.title}</span>
-                <span className="stars">{'★'.repeat(cc.stars)}</span>
-                {cc.peeked && <span className="pill warn tiny">해설 참고</span>}
-                {!cc.counted && <span className="pill tiny">같은 날 반복</span>}
-                {cc.counted && cc.review && <span className="pill tiny">복습</span>}
-                {completionGold(cc) > 0 && <span className="h-gold">+{completionGold(cc)}{GOLD}</span>}
+                <Stars n={cc.stars} />
+                {cc.peeked && <span className="g-tag">해설 참고</span>}
+                {!cc.counted && <span className="g-tag">같은 날 반복</span>}
+                {cc.counted && cc.review && <span className="g-tag">복습</span>}
+                {completionGold(cc) > 0 && <Price n={completionGold(cc)} sign="+" />}
               </li>
             )
           })}

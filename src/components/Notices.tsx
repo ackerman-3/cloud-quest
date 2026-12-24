@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import type { Notice } from '../data/notices'
 import { markNoticesSeen, refreshNotices, useNotices } from '../notices'
+import { Icon } from './Kit'
 
 const dateText = (d: string) => new Date(d).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
 
@@ -20,7 +21,7 @@ export function NoticeList({ start }: { start: string | null }) {
   }, [notices])
 
   const failed = error && (
-    <div className={notices ? 'ib-error' : 'nt-empty'} role="alert">
+    <div className={notices ? 'bad-note' : 'ib-empty'} role="alert">
       <p>{error}</p>
       <button type="button" className="ghost small" onClick={() => void refreshNotices()}>
         다시 시도
@@ -30,7 +31,7 @@ export function NoticeList({ start }: { start: string | null }) {
   if (!notices)
     return (
       failed || (
-        <p className="nt-empty" role="status">
+        <p className="ib-empty" role="status">
           공지를 불러오는 중이에요…
         </p>
       )
@@ -38,23 +39,21 @@ export function NoticeList({ start }: { start: string | null }) {
   return (
     <>
       {failed}
-      {!notices.length && <p className="nt-empty">아직 올라온 공지가 없어요.</p>}
+      {!notices.length && <p className="ib-empty">아직 올라온 공지가 없어요.</p>}
       <ul className="nt-list">
         {notices.map((n) => (
-          <li key={n.id}>
+          <li key={n.id} className="card">
             <button type="button" className="nt-row" onClick={() => setOpen(open === n.id ? null : n.id)} aria-expanded={open === n.id}>
               <span className="nt-tags">
-                {n.pinned && <em>중요</em>}
-                {!seenBefore.has(n.id) && <i>NEW</i>}
+                {n.pinned && <em className="g-tag imp">중요</em>}
+                {!seenBefore.has(n.id) && <em className="g-tag new">NEW</em>}
                 <small>
                   {dateText(n.created_at)}
                   {n.updated_at && ' · 수정됨'}
                 </small>
               </span>
               <b>{n.title}</b>
-              <svg viewBox="0 0 24 24" aria-hidden>
-                <path d="M6 9 L12 15 L18 9" />
-              </svg>
+              <Icon name="down" className="g-chev" />
             </button>
             {open === n.id && (
               <div className="nt-body">
@@ -76,10 +75,10 @@ export function PinnedNotices({ notices, onOpen }: { notices: Notice[] | null; o
     <ul className="ib-pinned" aria-label="중요 공지">
       {pinned.map((n) => (
         <li key={n.id}>
-          <button type="button" onClick={() => onOpen(n.id)}>
-            <em>중요</em>
-            <b className="t-1">{n.title}</b>
-            <span aria-hidden>›</span>
+          <button type="button" className="g-row" onClick={() => onOpen(n.id)}>
+            <em className="g-tag imp">중요</em>
+            <b className="g-row-text t-1">{n.title}</b>
+            <Icon name="right" size={18} className="g-chev" />
           </button>
         </li>
       ))}

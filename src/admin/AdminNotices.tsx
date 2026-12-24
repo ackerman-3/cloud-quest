@@ -42,12 +42,12 @@ export function AdminNotices({ fail }: { fail: (e: unknown) => string }) {
         + 공지 쓰기
       </button>
       {message && (
-        <p className="ib-notice" role="status">
+        <p className="ok-note" role="status">
           {message}
         </p>
       )}
       {error && (
-        <div className="ib-error" role="alert">
+        <div className="bad-note" role="alert">
           {error}
           <button
             type="button"
@@ -145,11 +145,11 @@ function NoticeEditor({ initial, fail, onClose, onSaved }: { initial: NoticeDraf
           <form className="sheet-body ad-form" onSubmit={submit}>
             <label>
               제목
-              <input value={d.title} maxLength={NOTICE_TITLE_MAX} onChange={(e) => setD({ ...d, title: e.target.value })} required />
+              <input className="g-input" value={d.title} maxLength={NOTICE_TITLE_MAX} onChange={(e) => setD({ ...d, title: e.target.value })} required />
             </label>
             <label>
               내용
-              <textarea value={d.body} maxLength={NOTICE_BODY_MAX} rows={8} onChange={(e) => setD({ ...d, body: e.target.value })} required />
+              <textarea className="g-input" value={d.body} maxLength={NOTICE_BODY_MAX} rows={8} onChange={(e) => setD({ ...d, body: e.target.value })} required />
             </label>
             <label className="ad-pin">
               <input type="checkbox" checked={d.pinned} onChange={(e) => setD({ ...d, pinned: e.target.checked })} />

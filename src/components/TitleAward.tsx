@@ -1,8 +1,8 @@
 // 새 칭호를 받은 순간의 "칭호 획득!" 창. 언제 띄울지는 App.tsx와 titleAward.ts가 정한다.
 import { useId, useLayoutEffect, useRef } from 'react'
-import { GOLD } from '../data/rewards'
 import { tierName, titleOf } from '../data/titles'
 import { GUARD_MS, swallowClicks } from './dialogGuard'
+import { Price } from './Kit'
 import { TitleBadge } from './TitleBadge'
 import '../confirm.css'
 import '../records.css'
@@ -67,26 +67,23 @@ export function TitleAward({ ids, onClose }: { ids: string[]; onClose: () => voi
               <p>{one.how}</p>
             </div>
           ) : (
-            <ul className="aw-list">
+            <ul className="g-rows aw-list">
               {list.map((t) => (
-                <li key={t.id}>
+                <li key={t.id} className="g-row">
                   <TitleBadge t={t} got />
-                  <span>
+                  <span className="g-row-text">
                     <small className={`tl-tier t${t.tier}`}>{tierName(t)}</small>
                     <b>{t.name}</b>
                     <small>{t.how}</small>
                   </span>
-                  <em>
-                    +{t.gold}
-                    {GOLD}
-                  </em>
+                  <Price n={t.gold} sign="+" />
                 </li>
               ))}
             </ul>
           )}
           <p className="aw-gold">
-            {!one && '모두 '}+{total}
-            {GOLD}
+            {!one && '모두 '}
+            <Price n={total} sign="+" />
           </p>
         </div>
         <button type="button" className="primary" ref={ok} onClick={close}>

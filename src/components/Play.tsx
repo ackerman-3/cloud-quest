@@ -3,6 +3,8 @@ import type { Design, Project } from '../types'
 import { Talk } from './Talk'
 import { QuizView } from './QuizView'
 import { Designer } from './Designer'
+import { PixelArt } from './Art'
+import { Icon } from './Kit'
 import { ConfirmDialog } from './ConfirmDialog'
 import { saveSession, type PracticeKind, type Session } from '../store'
 import { changeDesign, countSimRun, goBack, goNext, isPassed, passStep, savedStep, starsOf, startFlow, type Flow } from '../playFlow'
@@ -108,13 +110,13 @@ export function Play({
         />
       )}
       {/* 머리글(2026-12-23): 고객 이름·배지와 버튼 한 줄 + 제목(최대 2줄)과 단계 표시 한 줄 + 맨 아래 단계 띠. .pg-more는 좁은 화면에서 숨기는 글자 */}
-      <header className="play-head pg">
+      <header className="g-head pg">
         <div className="pg-bar">
           <div className="pg-meta">
             <small className="t-1">{project.org}</small>
-            {only && <span className="pg-badge">{only === 'quiz' ? '퀴즈만' : '구성도만'}</span>}
+            {only && <span className="g-tag pg-badge">{only === 'quiz' ? '퀴즈만' : '구성도만'}</span>}
             {peeked && (
-              <span className="pg-badge warn" title={cost.title}>
+              <span className="g-tag pg-badge" title={cost.title}>
                 {cost.more && <span className="pg-more">{cost.more}</span>}
                 {cost.badge}
               </span>
@@ -123,14 +125,13 @@ export function Play({
           <div className="pg-actions">
             {note && (
               <button className="pg-note" onClick={() => setNoteOpen(true)} aria-label={`개념 노트 보기: ${note.title}`}>
-                <span aria-hidden="true">📘</span> 개념
+                <PixelArt name="i_book" className="pg-book" />
+                개념
               </button>
             )}
             {only ? (
               <button className="pg-list" onClick={onExit}>
-                <svg viewBox="0 0 20 20" aria-hidden="true">
-                  <path d="M12.5 4 6.5 10l6 6" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
+                <Icon name="back" size={18} />
                 목록으로
               </button>
             ) : (

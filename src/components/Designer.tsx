@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react'
 import type { Design, PNode, Project } from '../types'
 import { Canvas, SvcIcon } from './Canvas'
 import { ConfirmDialog } from './ConfirmDialog'
+import { Icon } from './Kit'
 import { BackButton } from './Talk'
 import { SCOPE_HINT, svc } from '../data/services'
 import { costIndex, deadSet, diffWithAnswer, findBox, gradeDesign, isLoose, runScenarios } from '../engine'
@@ -65,7 +66,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
     setFrom(null)
     setConnect(false)
     setArmed(null)
-    say('정답 구성으로 배치했어요. ▶ 시뮬레이션으로 확인해 보세요.')
+    say('정답 구성으로 배치했어요. 시뮬레이션으로 확인해 보세요.')
   }
 
   const nodeName = (id: string) => {
@@ -279,13 +280,13 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
       </div>
 
       {grade && (
-        <div className={`grade-panel ${grade.wrongCount + grade.missingCount === 0 ? 'ok' : ''}`}>
+        <div className={`card grade-panel ${grade.wrongCount + grade.missingCount === 0 ? 'ok' : ''}`}>
           <div className="grade-head">
             {grade.wrongCount + grade.missingCount === 0 ? (
-              <b>✅ 정답 구성과 같아요!</b>
+              <b>정답 구성과 같아요!</b>
             ) : (
               <b>
-                🔍 틀린 곳 {grade.wrongCount}개 · 빠진 것 {grade.missingCount}개
+                틀린 곳 {grade.wrongCount}개 · 빠진 것 {grade.missingCount}개
               </b>
             )}
 
@@ -346,7 +347,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
       </div>
 
       {selNode && !sim && (
-        <div className="node-actions">
+        <div className="card node-actions">
           <span>{nodeName(selNode)}</span>
           <button
             className="ghost small"
@@ -362,7 +363,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
       )}
 
       {pickedEdge && !sim && (
-        <div className="node-actions">
+        <div className="card node-actions">
           <span>
             {nodeName(pickedEdge[0])} → {nodeName(pickedEdge[1])}
           </span>
@@ -379,7 +380,8 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
               key={`${a}-${b}`}
               className={`edge-chip ${grade?.wrongEdges.has(`${a}|${b}`) ? 'wrong' : ''}`}
               onClick={() => removeEdge(a, b)} title="눌러서 연결 끊기">
-              {nodeName(a)} → {nodeName(b)} <b>×</b>
+              {nodeName(a)} → {nodeName(b)}
+              <Icon name="close" size={14} width={3} />
             </button>
           ))}
         </div>
@@ -406,7 +408,8 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
           </div>
           <div className="toolbar">
             <button
-              className={connect ? 'on' : ''}
+              className={connect ? 'primary' : 'ghost'}
+              aria-pressed={connect}
               onClick={() => {
                 setConnect((c) => !c)
                 setFrom(null)
@@ -415,19 +418,15 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
                 setSelEdge(null)
               }}
             >
-              <span aria-hidden="true">🔗</span>
               {connect ? '연결 끝내기' : '연결하기'}
             </button>
-            <button onClick={openAnswer}>
-              <span aria-hidden="true">💡</span>
+            <button className="ghost" onClick={openAnswer}>
               정답 보기
             </button>
-            <button onClick={() => setAsk('clear')}>
-              <span aria-hidden="true">↺</span>
+            <button className="ghost" onClick={() => setAsk('clear')}>
               초기화
             </button>
-            <button className="primary" onClick={startSim}>
-              <span aria-hidden="true">▶</span>
+            <button className="go" onClick={startSim}>
               시뮬레이션
             </button>
           </div>
@@ -467,7 +466,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
                 <b>{cur.title}</b>
                 <p>{cur.desc}</p>
                 <p className="res">
-                  {curRes.ok ? '✅ ' : '❌ '}
+                  <Icon name={curRes.ok ? 'check' : 'close'} size={16} width={3} />
                   {curRes.msg}
                 </p>
               </div>
@@ -496,14 +495,15 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
                       설계 더 보기
                     </button>
                     <button className="primary" onClick={onComplete}>
-                      제안 완료 →
+                      제안 완료
+                      <Icon name="right" size={16} />
                     </button>
                   </>
                 ) : (
                   <>
                     <p className="sim-verdict">실패한 시나리오의 설명을 참고해 설계를 고쳐 보세요.</p>
                     <button className="ghost" onClick={openAnswer}>
-                      💡 정답 보기
+                      정답 보기
                     </button>
                     <button className="primary" onClick={() => setSim(null)}>
                       설계 수정하기
@@ -542,7 +542,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
               <AnswerDiff diff={diffWithAnswer(spec, design)} />
               <div className="row-end">
                 <button className="ghost" onClick={() => (design.nodes.length > 0 ? setAsk('answer') : applyAnswer())}>
-                  🧩 정답 전체로 배치하기
+                  정답 전체로 배치하기
                 </button>
                 <button
                   className="ghost"
@@ -555,7 +555,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
                     setArmed(null)
                   }}
                 >
-                  🔍 틀린 곳 보기
+                  틀린 곳 보기
                 </button>
               </div>
             </div>
@@ -566,7 +566,6 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
       {notice && (
         <div className="modal notice" onClick={() => setNotice(null)}>
           <div className="modal-body notice-body" onClick={(e) => e.stopPropagation()}>
-            <div className="notice-ico">ℹ️</div>
             <p>{notice}</p>
             <button className="primary" onClick={() => setNotice(null)}>
               확인
@@ -620,7 +619,7 @@ function Brief({ items }: { items: string[] }) {
   const down = useRef<{ x: number; y: number } | null>(null)
   return (
     <div
-      className="brief"
+      className="card brief"
       onPointerDown={(e) => {
         down.current = { x: e.clientX, y: e.clientY }
       }}
@@ -634,9 +633,7 @@ function Brief({ items }: { items: string[] }) {
     >
       <button type="button" className="brief-head" aria-expanded={open} aria-controls={id}>
         요구사항
-        <svg viewBox="0 0 20 20" aria-hidden="true">
-          <path d="m5 7.5 5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
+        <Icon name="down" size={18} />
       </button>
       <ul id={id} hidden={!open}>
         {items.map((b) => (

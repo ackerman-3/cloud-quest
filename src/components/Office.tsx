@@ -2,10 +2,9 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import '../office-warm.css'
 import { useSheet } from './useSheet'
 import roomBg from '../assets/office/room.png'
-import { ART, ART_PAL } from '../data/officeArt'
 import { DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, furniture, memento, recommendFurniture, rollDice, type Furniture } from '../data/office'
 import { anchorOf, artBox, artOf, canPlace, depthOf, findFree, isFixed, isMate, kindOf, MATE_PREFIX, placeFromScreen, proj, type Layout, type Place } from '../data/officeLayout'
-import { ROOM, SPRITES } from '../data/officeSprites'
+import { ROOM } from '../data/officeSprites'
 import { renameMates, type SeatId } from '../data/cast'
 import { charsOf, personaOf, SEAT_IDS, seatLabel } from '../data/mates'
 import { BONDS, friend, GOLD, TALK_POINTS, PROJECT_POINTS, bondOf, giftPoints, giftReplies, likesItem, type GiftItem } from '../data/rewards'
@@ -26,58 +25,15 @@ import {
   matesOf,
 } from '../store'
 import type { Line } from '../types'
+import { ItemArt, PixelArt } from './Art'
 import { GiftPanel } from './GiftPanel'
+import { CoinChip, Icon, Price, TopBar } from './Kit'
 import { MateEditor } from './MateEditor'
-import { Sprite } from './Sprite'
+import { FACE_VIEW, Sprite } from './Sprite'
 import { useZoom, ZOOM_MAX } from './useZoom'
 
 const fmt = (n: number) => n.toLocaleString('ko-KR')
 const pickOne = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)]
-
-/** officeArt.ts의 픽셀 아트를 SVG로 그린다(같은 색이 이어지는 칸은 한 사각형으로) */
-export function PixelArt({ name, className, title }: { name: string; className?: string; title?: string }) {
-  const rows = ART[name]
-  const rects = useMemo(() => {
-    const out: { x: number; y: number; w: number; c: string }[] = []
-    rows?.forEach((row, y) => {
-      let x = 0
-      while (x < row.length) {
-        const ch = row[x]
-        if (ch === '.') {
-          x++
-          continue
-        }
-        let w = 1
-        while (row[x + w] === ch) w++
-        out.push({ x, y, w, c: ART_PAL[ch] })
-        x += w
-      }
-    })
-    return out
-  }, [rows])
-  if (!rows) return null
-  return (
-    <svg className={className} viewBox={`0 0 ${rows[0].length} ${rows.length}`} shapeRendering="crispEdges" role={title ? 'img' : undefined} aria-label={title}>
-      {rects.map((r, i) => (
-        <rect key={i} x={r.x} y={r.y} width={r.w} height={1} fill={r.c} />
-      ))}
-    </svg>
-  )
-}
-
-// 아이소메트릭 가구 그림(scripts/office-room.ts가 만든 PNG)
-const FURN_IMG = Object.fromEntries(
-  Object.entries(import.meta.glob('../assets/office/*.png', { eager: true, query: '?url', import: 'default' })).map(([k, v]) => [
-    k.split('/').pop()!.replace('.png', ''),
-    v as string,
-  ]),
-)
-
-/** 가구·기념품은 아이소 PNG, 나머지는 픽셀 아트 */
-export function ItemArt({ name, className, title }: { name: string; className?: string; title?: string }) {
-  if (FURN_IMG[name] && SPRITES[name]) return <img src={FURN_IMG[name]} className={className} alt={title ?? ''} draggable={false} />
-  return <PixelArt name={name} className={className} title={title} />
-}
 
 /** 그림 px 상자 → 장면 안 백분율 위치 */
 const pctBox = (b: { left: number; top: number; w: number; h: number }) => ({
@@ -307,8 +263,8 @@ export function Office({
     const was = earnedMementos(progress)
     const got = [...earnedMementos(next)].filter((m) => !was.has(m))
     const stage = bondOf(teamwork(next, sel))
-    if (got.length) say(`🎁 기념품을 받았어요: ${got.map((m) => memento(m)?.name).join(', ')}`)
-    else if (stage.idx > bond.idx) say(`🎉 ${chars[sel].name}: "${stage.name}" 단계가 됐어요!`)
+    if (got.length) say(`기념품을 받았어요: ${got.map((m) => memento(m)?.name).join(', ')}`)
+    else if (stage.idx > bond.idx) say(`${chars[sel].name}: "${stage.name}" 단계가 됐어요!`)
   }
 
   const talk = () => {
@@ -424,7 +380,7 @@ export function Office({
     const kids = Object.values(layout).some((p) => p.host === id)
     commit(id, null)
     setPick(null)
-    say(kids ? `🗑 ${itemName(id)}과(와) 그 위 소품을 사무실에서 뺐어요. 보관함에서 다시 꺼낼 수 있어요.` : `🗑 ${itemName(id)}을(를) 사무실에서 뺐어요. 보관함에서 다시 꺼낼 수 있어요.`)
+    say(kids ? `${itemName(id)}과(와) 그 위 소품을 사무실에서 뺐어요. 보관함에서 다시 꺼낼 수 있어요.` : `${itemName(id)}을(를) 사무실에서 뺐어요. 보관함에서 다시 꺼낼 수 있어요.`)
   }
   const flipItem = (id: string) => {
     const p = base[id]
@@ -577,7 +533,11 @@ export function Office({
       >
         <span className="o-name">
           {c.name}
-          {canTalk && <i className="o-badge">…</i>}
+          {canTalk && (
+            <i className="o-badge">
+              <Icon name="dots" size={14} width={3.6} />
+            </i>
+          )}
         </span>
         <Sprite cfg={c} talking={sel === id && typing} flip={m.flip} className="o-sprite" />
       </button>
@@ -604,7 +564,7 @@ export function Office({
     mate: '꾹 누른 채로 끌어서 서 있을 자리를 옮겨요. ↔로 보는 방향을 바꿔요.',
   }
   const decorPanel = (
-    <section className="o-actions o-decor">
+    <section className="card o-actions o-decor">
       {pick && pickPlace ? (
         <div className="o-pickbar">
           <div className="o-pick-head">
@@ -614,13 +574,13 @@ export function Office({
             <div>
               <b>
                 {nameOf(pick)}
-                {trialItem && <em className="o-trial-chip">미리보기</em>}
+                {trialItem && <em className="g-tag">미리보기</em>}
               </b>
               <small>{HINT[pickKind ?? 'floor']}</small>
             </div>
           </div>
           {trialItem ? (
-            <div className="o-btns">
+            <div className="g-btns">
               <button className="ghost" onClick={cancelTrial}>
                 그만두기
               </button>
@@ -629,15 +589,16 @@ export function Office({
               </button>
             </div>
           ) : (
-            <div className={`o-btns ${(pickKind === 'floor' || pickKind === 'rug') && !isFixed(pick) ? 'three' : ''}`}>
+            <div className={`g-btns ${(pickKind === 'floor' || pickKind === 'rug') && !isFixed(pick) ? 'three' : ''}`}>
               {(pickKind === 'floor' || pickKind === 'rug' || pickKind === 'mate') && (
                 <button className="ghost" onClick={() => flipItem(pick)}>
-                  ↔ 돌리기
+                  <Icon name="turn" size={18} />
+                  돌리기
                 </button>
               )}
               {!isFixed(pick) && (
-                <button className="ghost" onClick={() => storeItem(pick)}>
-                  🗑 삭제
+                <button className="danger" onClick={() => storeItem(pick)}>
+                  삭제
                 </button>
               )}
               <button className="primary" onClick={() => setPick(null)}>
@@ -649,9 +610,9 @@ export function Office({
       ) : (
         <>
           <p className="o-decor-help">
-            🛋️ <b>꾸미기 중</b> · 물건을 <b>꾹 누르면</b> 들어 올려져요. 그대로 끌어서 놓고, 짧게 누르면 돌리기·삭제를 할 수 있어요.
+            <b>꾸미기 중</b> · 물건을 <b>꾹 누르면</b> 들어 올려져요. 그대로 끌어서 놓고, 짧게 누르면 돌리기·삭제를 할 수 있어요.
           </p>
-          <div className="o-tabs three">
+          <div className="g-tabs in">
             {(
               [
                 ['floor', '바닥 가구'],
@@ -661,7 +622,7 @@ export function Office({
             ).map(([k, label]) => (
               <button key={k} className={inv === k ? 'on' : ''} onClick={() => setInv(k)}>
                 {label}
-                {stored(k) > 0 && <i className="o-count">{stored(k)}</i>}
+                {stored(k) > 0 && <em className="g-num o-count">{stored(k)}</em>}
               </button>
             ))}
           </div>
@@ -671,14 +632,14 @@ export function Office({
                 <button className={`o-tile ${layout[id] ? '' : 'stored'}`} onClick={() => (layout[id] ? setPick(id) : takeOut(id))}>
                   <ItemArt name={itemArt(id)} className="o-tile-art" />
                   <b>{itemName(id)}</b>
-                  {layout[id] ? <i className="o-tag">배치 중</i> : <i className="o-tag gray">보관 중 · 꺼내기</i>}
+                  {layout[id] ? <em className="g-tag ok">배치 중</em> : <em className="g-tag">보관 중 · 꺼내기</em>}
                 </button>
               </li>
             ))}
             {invIds.length === 0 && <li className="o-none">{inv === 'small' ? '아직 소품이 없어요.' : '아직 보유한 물건이 없어요. 상점에서 둘러보세요.'}</li>}
           </ul>
           <button className="ghost" onClick={() => setShop('furniture')}>
-            🛒 아이템 상점 열기
+            아이템 상점 열기
           </button>
         </>
       )}
@@ -686,80 +647,75 @@ export function Office({
   )
 
   return (
-    <div className="office">
-      <header className="office-head">
-        <div>
-          <h1>사무실</h1>
-          <p>동료와 함께 성장하는 공간</p>
-        </div>
-        <span className="o-gold">
-          💰 {fmt(balance)}
-          {GOLD}
-        </span>
-      </header>
+    <div className="office g-page">
+      <TopBar title="사무실" sub="동료와 함께 성장하는 공간">
+        <CoinChip n={balance} />
+      </TopBar>
 
-      <div
-        className={`o-scene ${decor ? 'decor' : ''} ${zoom.pannable ? 'zoomed' : ''} ${full ? 'full' : ''}`}
-        ref={zoom.box}
-        style={full ? { height: fullH || undefined } : { aspectRatio: `${ROOM.W} / ${ROOM.H}` }}
-      >
+      <div className="o-room">
         <div
-          className="o-world"
-          ref={worldRef}
-          style={
-            {
-              width: zoom.base.w || '100%',
-              height: zoom.base.h || '100%',
-              backgroundImage: `url(${roomBg})`,
-              transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zs})`,
-              '--zs': zs,
-            } as React.CSSProperties
-          }
+          className={`o-scene ${decor ? 'decor' : ''} ${zoom.pannable ? 'zoomed' : ''} ${full ? 'full' : ''}`}
+          ref={zoom.box}
+          style={full ? { height: fullH || undefined } : { aspectRatio: `${ROOM.W} / ${ROOM.H}` }}
         >
-          {layers.map((l) => l.node)}
-          {decor && pick && base[pick] && !dragging && !lifted && (() => {
-            const k = kindOf(pick)
-            const bx =
-              k === 'mate'
-                ? (() => {
-                    const q = proj(base[pick].x!, base[pick].y!)
-                    return { left: q.sx - mateSize.ax, top: q.sy - mateSize.ay - 9, w: mateSize.w, h: mateSize.h }
-                  })()
-                : artBox(base, pick, base[pick])
-            const isTrial = trial?.id === pick
-            return (
-              <div className="o-float" style={{ left: `${((bx.left + bx.w / 2) / ROOM.W) * 100}%`, top: `${(bx.top / ROOM.H) * 100}%` }}>
-                {(k === 'floor' || k === 'rug' || k === 'mate') && (
-                  <button onClick={() => flipItem(pick)} aria-label="돌리기">
-                    ↔
+          <div
+            className="o-world"
+            ref={worldRef}
+            style={
+              {
+                width: zoom.base.w || '100%',
+                height: zoom.base.h || '100%',
+                backgroundImage: `url(${roomBg})`,
+                transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zs})`,
+                '--zs': zs,
+              } as React.CSSProperties
+            }
+          >
+            {layers.map((l) => l.node)}
+            {decor && pick && base[pick] && !dragging && !lifted && (() => {
+              const k = kindOf(pick)
+              const bx =
+                k === 'mate'
+                  ? (() => {
+                      const q = proj(base[pick].x!, base[pick].y!)
+                      return { left: q.sx - mateSize.ax, top: q.sy - mateSize.ay - 9, w: mateSize.w, h: mateSize.h }
+                    })()
+                  : artBox(base, pick, base[pick])
+              const isTrial = trial?.id === pick
+              return (
+                <div className="o-float" style={{ left: `${((bx.left + bx.w / 2) / ROOM.W) * 100}%`, top: `${(bx.top / ROOM.H) * 100}%` }}>
+                  {(k === 'floor' || k === 'rug' || k === 'mate') && (
+                    <button onClick={() => flipItem(pick)} aria-label="돌리기">
+                      <Icon name="turn" />
+                    </button>
+                  )}
+                  {!isFixed(pick) && (
+                    <button className="del" onClick={() => (isTrial ? cancelTrial() : storeItem(pick))} aria-label={isTrial ? '그만두기' : '삭제'}>
+                      <Icon name="close" />
+                    </button>
+                  )}
+                  <button onClick={() => setPick(null)} aria-label="선택 끝">
+                    <Icon name="check" width={2.8} />
                   </button>
-                )}
-                {!isFixed(pick) && (
-                  <button className="del" onClick={() => (isTrial ? cancelTrial() : storeItem(pick))} aria-label={isTrial ? '그만두기' : '삭제'}>
-                    🗑
-                  </button>
-                )}
-                <button onClick={() => setPick(null)} aria-label="선택 끝">
-                  ✓
-                </button>
-              </div>
-            )
-          })()}
+                </div>
+              )
+            })()}
+          </div>
         </div>
         <div className="o-zoom">
-          <button onClick={zoom.zoomIn} disabled={zs >= ZOOM_MAX - 0.01} aria-label="확대">
-            +
+          <button className="ghost" onClick={zoom.zoomIn} disabled={zs >= ZOOM_MAX - 0.01} aria-label="확대">
+            <Icon name="plus" size={18} />
           </button>
-          <button onClick={zoom.zoomOut} disabled={zs <= zoom.minS + 0.01} aria-label="축소">
-            −
+          <button className="ghost" onClick={zoom.zoomOut} disabled={zs <= zoom.minS + 0.01} aria-label="축소">
+            <Icon name="minus" size={18} />
           </button>
           {Math.abs(zs - 1) > 0.001 && (
-            <button onClick={zoom.reset} aria-label="원래 크기" className="o-zoom-reset">
-              ⤢
+            <button onClick={zoom.reset} aria-label="원래 크기" className="ghost">
+              <Icon name="fit" size={18} />
             </button>
           )}
         </div>
-        {!decor && !sel && Math.abs(zs - 1) <= 0.001 && <div className="o-hint">👆 동료를 눌러 이야기해요 · 물건은 꾹 눌러 옮겨요</div>}
+        {!decor && !sel && Math.abs(zs - 1) <= 0.001 && <div className="o-hint">동료를 눌러 이야기해요 · 물건은 꾹 눌러 옮겨요</div>}
       </div>
 
       {decor && (
@@ -772,32 +728,35 @@ export function Office({
       )}
 
       {!decor && full && (
-        <button className="o-dock" onClick={() => setFull(false)} {...swipe}>
+        <button className="card o-dock" onClick={() => setFull(false)} {...swipe}>
           <i className="o-dock-grip" />
-          <span>︿ 꾸미기 · 아이템 상점 열기</span>
+          <span>꾸미기 · 아이템 상점 열기</span>
         </button>
       )}
 
       {!decor && !full && (
-        <section className="o-actions">
+        <section className="card g-lift o-actions">
           <button className="o-panel-grip" onClick={() => setFull(true)} {...swipe} aria-label="아래로 내려 사무실만 보기">
             <i />
             <small>아래로 내려 사무실만 보기</small>
           </button>
-          <div className="o-btns three">
+          <div className="g-btns three o-main">
             <button className="ghost" onClick={() => setEditSeat('lead')}>
-              👥 동료 꾸미기
+              <Sprite cfg={chars.lead} view={FACE_VIEW} still />
+              동료 꾸미기
             </button>
             <button className="ghost" onClick={() => startDecor()}>
-              🛋️ 가구 배치
+              <ItemArt name="sofa" />
+              가구 배치
             </button>
             <button className="primary" onClick={() => setShop('furniture')}>
-              🛒 아이템 상점
+              <ItemArt name="vending" />
+              아이템 상점
             </button>
           </div>
           {recommend.length > 0 && (
             <>
-              <small className="o-sub">추천 가구</small>
+              <h2 className="o-sub">추천 가구</h2>
               <ul className="o-reco">
                 {recommend.map((x) => (
                   <li key={x.id}>
@@ -809,18 +768,24 @@ export function Office({
                     >
                       <ItemArt name={x.art} className="o-reco-art" />
                       <b>{x.name}</b>
-                      <small>
-                        {fmt(x.price)}
-                        {GOLD}
-                      </small>
+                      <Price n={x.price} />
                     </button>
                   </li>
                 ))}
               </ul>
             </>
           )}
-          <button className="o-memo-link" onClick={() => setShop('memento')}>
-            🏆 기념품 {earned.size}/{MEMENTOS.length} · 프로젝트 성과와 공동 목표로 받아요
+          <button className="g-row o-memo-link" onClick={() => setShop('memento')}>
+            <span className="g-pic">
+              <ItemArt name="m_gold" />
+            </span>
+            <span className="g-row-text">
+              <b>
+                기념품 {earned.size}/{MEMENTOS.length}
+              </b>
+              <small>프로젝트 성과와 공동 목표로 받아요</small>
+            </span>
+            <Icon name="right" size={18} className="g-chev" />
           </button>
         </section>
       )}
@@ -870,9 +835,9 @@ export function Office({
               <div className="o-prof-text">
                 <div className="o-prof-name">
                   <b>{chars[sel].name}</b>
-                  <span className="o-stage">{bond.name}</span>
-                  <button className="me-open" onClick={() => (closePanel(), setEditSeat(sel))}>
-                    ✏️ 꾸미기
+                  <span className="g-tag ok">{bond.name}</span>
+                  <button className="ghost small me-open" onClick={() => (closePanel(), setEditSeat(sel))}>
+                    꾸미기
                   </button>
                 </div>
                 <small>
@@ -880,7 +845,7 @@ export function Office({
                 </small>
                 <small className="o-spec">전문 분야 · {f.specialty}</small>
                 <div className="o-tw">
-                  <div className="o-tw-bar">
+                  <div className="bar">
                     <i style={{ width: `${Math.min(100, bond.next ? ((pts - bond.min) / (bond.next - bond.min)) * 100 : 100)}%` }} />
                   </div>
                   <small>
@@ -894,7 +859,7 @@ export function Office({
             <div className="o-bubble" onClick={tapBubble}>
               <span className="o-who">{line?.who === 'me' ? '나' : chars[line?.who ?? sel]?.name}</span>
               <p>{text.slice(0, shown)}</p>
-              {bubble && !typing && bubble.i + 1 < bubble.lines.length && <i className="o-next">▼</i>}
+              {bubble && !typing && bubble.i + 1 < bubble.lines.length && <Icon name="down" size={16} className="o-next" />}
               {pop && (
                 <span key={pop.key} className="o-pop">
                   {pop.text}
@@ -902,17 +867,12 @@ export function Office({
               )}
             </div>
 
-            <div className="o-acts two">
-              <button className="o-act chat" onClick={talk}>
-                <span className="o-act-ico">💬</span>
-                <b>이야기</b>
+            <div className="g-btns">
+              <button className="ghost" onClick={talk}>
+                이야기
               </button>
-              <button
-                className={`o-act gift ${mode === 'gift' ? 'on' : ''}`}
-                onClick={() => setMode(mode === 'gift' ? 'main' : 'gift')}
-              >
-                <span className="o-act-ico">🎁</span>
-                <b>선물</b>
+              <button className="ghost" aria-pressed={mode === 'gift'} onClick={() => setMode(mode === 'gift' ? 'main' : 'gift')}>
+                선물
               </button>
             </div>
 
@@ -921,18 +881,17 @@ export function Office({
             {mode === 'main' && (
               <>
                 <h3 className="o-h3">공동 기념품</h3>
-                <ul className="o-track">
+                <ul className="g-rows">
                   {MEMENTOS.filter((m) => m.team).map((m) => (
-                    <li key={m.id} className={earned.has(m.id) ? 'ok' : ''}>
-                      <div className="o-prop">
-                        <ItemArt name={m.art} className="o-prop-art" />
-                        <span>
-                          <b>{m.name}</b>
-                          <br />
-                          {m.how}
-                        </span>
-                        <small className="o-prop-state">{earned.has(m.id) ? '✓ 받음' : '🔒'}</small>
-                      </div>
+                    <li key={m.id} className={`g-row o-prop ${earned.has(m.id) ? 'got' : ''}`}>
+                      <span className="g-pic">
+                        <ItemArt name={m.art} />
+                      </span>
+                      <span className="g-row-text">
+                        <b>{m.name}</b>
+                        <small>{m.how}</small>
+                      </span>
+                      <span className={`g-tag ${earned.has(m.id) ? 'ok' : ''}`}>{earned.has(m.id) ? '받음' : <PixelArt name="i_lock" className="pj-lock" title="아직 못 받음" />}</span>
                     </li>
                   ))}
                 </ul>
@@ -958,15 +917,12 @@ export function Office({
             <div className="o-shop-top">
               <div className="o-shop-head">
                 <h3>아이템 상점</h3>
-                <span className="o-gold dark">
-                  {fmt(balance)}
-                  {GOLD}
-                </span>
-                <button className="o-shop-close" onClick={() => (setShop(null), setAsk(null), setBought(null))} aria-label="상점 닫기">
-                  ✕
+                <Price n={balance} className="o-have" />
+                <button className="g-icon-btn" onClick={() => (setShop(null), setAsk(null), setBought(null))} aria-label="상점 닫기">
+                  <Icon name="close" size={22} />
                 </button>
               </div>
-              <div className="o-tabs">
+              <div className="g-tabs in">
                 <button className={shop === 'furniture' ? 'on' : ''} onClick={() => setShop('furniture')}>
                   가구·소품
                 </button>
@@ -989,14 +945,11 @@ export function Office({
                             <ItemArt name={x.art} className="o-tile-art" />
                             <b>{x.name}</b>
                             {on ? (
-                              <i className="o-tag">배치 중</i>
+                              <em className="g-tag ok">배치 중</em>
                             ) : own ? (
-                              <i className="o-tag gray">{x.price === 0 ? '기본 · 보관 중' : '보관 중'}</i>
+                              <em className="g-tag">{x.price === 0 ? '기본 · 보관 중' : '보관 중'}</em>
                             ) : (
-                              <small className={balance < x.price ? 'poor' : ''}>
-                                {fmt(x.price)}
-                                {GOLD}
-                              </small>
+                              <Price n={x.price} className={balance < x.price ? 'poor' : ''} />
                             )}
                           </button>
                         </li>
@@ -1007,7 +960,7 @@ export function Office({
               ))}
             {shop === 'memento' && (
               <>
-                <p className="muted small-note">기념품은 살 수 없어요. 프로젝트 성과와 세 동료가 함께 이루는 공동 목표로 받고, 꾸미기에서 선반 위에 전시해요.</p>
+                <p className="muted o-note">기념품은 살 수 없어요. 프로젝트 성과와 세 동료가 함께 이루는 공동 목표로 받고, 꾸미기에서 선반 위에 전시해요.</p>
                 <ul className="o-pick">
                   {MEMENTOS.map((m) => {
                     const got = earned.has(m.id)
@@ -1020,7 +973,7 @@ export function Office({
                             {m.team && '공동 · '}
                             {m.how}
                           </small>
-                          {got && layout[m.id] && <i className="o-tag">전시 중</i>}
+                          {got && layout[m.id] && <em className="g-tag ok">전시 중</em>}
                         </div>
                       </li>
                     )
@@ -1046,9 +999,9 @@ export function Office({
                 ) : (
                   <div className="o-buy-btns">
                     <button className="ghost" onClick={() => tryOn(ask)}>
-                      🪄 미리 놓아 보기
+                      미리 놓아 보기
                     </button>
-                    <button className="o-share" disabled={balance < ask.price} onClick={buy}>
+                    <button className="primary" disabled={balance < ask.price} onClick={buy}>
                       {balance < ask.price ? `${fmt(ask.price - balance)}${GOLD} 부족해요` : `${fmt(ask.price)}${GOLD}로 구매`}
                     </button>
                   </div>

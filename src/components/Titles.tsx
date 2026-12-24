@@ -1,9 +1,9 @@
 // 기록 탭 맨 위 "칭호 수집" 카드와 도감. 받음 여부와 진행은 store.ts titleStatus가 기록에서 계산한다.
 import { useEffect, useRef, useState } from 'react'
-import { GOLD } from '../data/rewards'
 import { tierName, TITLE_SERIES } from '../data/titles'
 import { nextTitles, titleStatus, type Progress, type TitleStatus } from '../store'
 import { markTitlesSeen, unseenTitles } from '../titlesSeen'
+import { Icon, Price } from './Kit'
 import { Sheet } from './Sheet'
 import { TitleBadge } from './TitleBadge'
 import '../records.css'
@@ -17,7 +17,7 @@ function Badge({ s, fresh, open, onOpen }: { s: TitleStatus; fresh: boolean; ope
     <button type="button" className={`tl-badge ${s.got ? 'got' : ''} ${open ? 'on' : ''} ${fresh ? 'fresh' : ''}`} aria-expanded={open} aria-label={`${s.t.name}, ${tierName(s.t)}, ${s.got ? '받음' : `아직 못 받음, ${progressText(s)}`}`} onClick={onOpen}>
       <span className="tl-art">
         <TitleBadge t={s.t} got={s.got} />
-        {fresh && <em>NEW</em>}
+        {fresh && <em className="g-tag new">NEW</em>}
       </span>
       <small className={`tl-tier t${s.t.tier}`}>{tierName(s.t)}</small>
       <span className="tl-name">{s.t.name}</span>
@@ -27,7 +27,7 @@ function Badge({ s, fresh, open, onOpen }: { s: TitleStatus; fresh: boolean; ope
 
 function Bar({ s }: { s: TitleStatus }) {
   return (
-    <div className="bar thin" aria-hidden>
+    <div className="bar" aria-hidden>
       <i style={{ width: `${(s.cur / s.need) * 100}%` }} />
     </div>
   )
@@ -54,7 +54,7 @@ export function TitleCard({ p }: { p: Progress }) {
     <section className="card title-card">
       <div className="card-head">
         <h2>
-          칭호 수집 <span className="tl-count">{got.length}/{all.length}</span>
+          칭호 수집 <span className="g-count">{got.length}/{all.length}</span>
         </h2>
         <button className="ghost small" onClick={() => setBook({ id: null })}>
           도감 열기
@@ -69,19 +69,17 @@ export function TitleCard({ p }: { p: Progress }) {
         ))}
       </div>
       {next.length ? (
-        <button type="button" className="tl-next" onClick={() => setBook({ id: next[0].t.id })}>
-          <span>
+        <button type="button" className="g-row tl-next" onClick={() => setBook({ id: next[0].t.id })}>
+          <span className="g-row-text">
             <b>다음 도전: {next[0].t.name}</b>
-            <small>{next[0].t.how}</small>
-            <small>{progressText(next[0])}</small>
+            <small>
+              {next[0].t.how} · {progressText(next[0])}
+            </small>
           </span>
-          <em>
-            +{next[0].t.gold}
-            {GOLD}
-          </em>
+          <Price n={next[0].t.gold} sign="+" />
         </button>
       ) : (
-        <p className="tl-next tl-all">
+        <p className="tl-next">
           <b>칭호 {all.length}개를 모두 모았어요. 정말 대단해요!</b>
         </p>
       )}
@@ -123,11 +121,14 @@ function TitleBook({ all, isFresh, start, onClose }: { all: TitleStatus[]; isFre
                 <p>{sel.t.how}</p>
                 {!sel.got && <Bar s={sel} />}
                 <p className="tl-state">
-                  <span>{sel.got ? '✓ 받았어요' : progressText(sel)}</span>
-                  <em>
-                    {sel.got ? '' : '받으면 '}+{sel.t.gold}
-                    {GOLD}
-                  </em>
+                  <span className={sel.got ? 'rr-ok' : ''}>
+                    {sel.got && <Icon name="check" size={14} width={3} />}
+                    {sel.got ? '받았어요' : progressText(sel)}
+                  </span>
+                  <span>
+                    {sel.got ? '' : '받으면 '}
+                    <Price n={sel.t.gold} sign="+" />
+                  </span>
                 </p>
               </div>
             )}

@@ -16,13 +16,15 @@ html { touch-action: pan-x pan-y; }
   input, select, textarea { font-size: 16px !important; }
 }
 
-/* 상태바 자리를 남색으로 채운다. 아이폰 듀오처럼 시계·카메라가 옆에 오는 화면에서는 그 옆 자리도 채운다 */
+/* 상태바 자리를 머리글과 같은 색으로 채운다. 아이폰 듀오처럼 시계·카메라가 옆에 오는 화면에서는 그 옆 자리도 채운다 */
 body::before {
+  content: '';
+  position: fixed;
   inset: 0;
-  height: auto;
-  background: none;
-  border: 0 solid #1c2c57;
+  z-index: 1000;
+  border: 0 solid var(--bar);
   border-width: var(--sat) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
+  pointer-events: none;
 }
 /* 화면에 고정된 메뉴와 창도 그 옆 자리를 비켜 간다 */
 .bottom-nav, .o-sheet {
@@ -35,34 +37,24 @@ body::before {
   padding-right: env(safe-area-inset-right, 0px);
 }
 .sim-panel {
-  padding-left: calc(12px + env(safe-area-inset-left, 0px));
-  padding-right: calc(12px + env(safe-area-inset-right, 0px));
+  padding-left: calc(var(--gut) + env(safe-area-inset-left, 0px));
+  padding-right: calc(var(--gut) + env(safe-area-inset-right, 0px));
 }
 
-/* 휴대폰: 상태바 아래 머리글과 첫 카드 사이 여백을 줄인다 */
-@media (max-width: 699px) {
-  .home > .hud { padding-top: calc(4px + var(--sat)); padding-bottom: 7px; }
-  .office-head { padding-block: 5px 9px; }
-  .home:not(:has(> .hud)) { padding-top: 8px; }
-  .home:not(:has(> .hud)) > .card:first-child { padding-top: 12px; }
-  .home > .rc-hero { margin-top: -8px; }
-  .dash.study > .card:first-child { padding-top: 10px; }
-}
-
-/* 태블릿(손가락으로 쓰는 넓은 화면): 좌우를 비우지 않고 끝까지 쓴다. PC는 예전 그대로 */
+/* 태블릿(손가락으로 쓰는 넓은 화면): 좌우를 비우지 않고 끝까지 쓴다. PC는 최대 폭 그대로 */
 @media (min-width: 700px) and (pointer: coarse) {
   :root { --app-max: 100%; }
-  .lobby-scene { height: clamp(420px, 54vh, 620px); border-radius: 0; }
-  .mission { max-width: none; margin-inline: 12px; width: auto; }
+  .lobby-scene { height: clamp(420px, 54vh, 620px); }
   .stage { height: min(60vh, 640px); }
 }
 @media (min-width: 840px) and (pointer: coarse) {
   /* 의뢰 카드: 왼쪽에 의뢰 내용, 오른쪽에 버튼 */
   .mission:has(> .mission-actions) { grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); align-items: center; column-gap: 24px; }
   .mission > .mission-actions { grid-column: 2; grid-row: 1 / span 2; }
-  /* 홈: 오늘의 할 일 | 승급 보상, 기록: 학습 달력 | 최근 완료. 나머지는 한 줄 전체 */
-  .home { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .home > * { grid-column: 1 / -1; }
-  .cal { max-width: 520px; margin-inline: auto; }
-  .home > .quests, .home > #rank-rewards, .home > .cal-card, .home > .log-card { grid-column: auto; }
+  /* 홈: 오늘의 할 일 | 승급 보상, 기록: 학습 달력 | 최근 완료. 나머지는 한 줄 전체.
+     grid로 나누면 머리글이 위에 붙어 있지 못하므로 flex로 나눈다 */
+  .home { display: flex; flex-wrap: wrap; align-content: flex-start; }
+  .home > * { flex: 1 1 60%; }
+  .home > .g-head { flex-basis: 100%; }
+  .home > :is(.quests, #rank-rewards, .cal-card, .log-card) { flex-basis: calc(50% - 28px); }
 }

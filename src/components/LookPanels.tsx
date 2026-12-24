@@ -105,7 +105,7 @@ export function FacePanel({ look, eyeColors = EYE_COLORS, onChange }: PanelProps
     <Swatches label="눈동자 색" colors={eyeColors} value={look.eye} onPick={(eye) => onChange({ ...look, eye })} />
     <div className="me-row">
       <h4>눈동자 장식</h4>
-      <div className="me-seg" role="group" aria-label="눈동자 장식">
+      <div className="g-tabs in me-seg" role="group" aria-label="눈동자 장식">
         <button className={!look.starEyes ? 'on' : ''} aria-pressed={!look.starEyes} onClick={() => onChange({ ...look, starEyes: undefined })}>기본</button>
         <button className={look.starEyes ? 'on' : ''} aria-pressed={!!look.starEyes} onClick={() => onChange({ ...look, starEyes: true })}>금색 별</button>
       </div>
@@ -122,7 +122,7 @@ export function FacePanel({ look, eyeColors = EYE_COLORS, onChange }: PanelProps
     </div>
     <div className="me-row">
       <h4>볼터치</h4>
-      <div className="me-seg" role="group" aria-label="볼터치">
+      <div className="g-tabs in me-seg" role="group" aria-label="볼터치">
         <button className={!look.blush ? 'on' : ''} aria-pressed={!look.blush} onClick={() => onChange({ ...look, blush: undefined })}>
           없음
         </button>

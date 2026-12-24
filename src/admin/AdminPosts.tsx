@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { requestIds } from '../board'
 import { ConfirmDialog } from '../components/ConfirmDialog'
+import { Icon } from '../components/Kit'
 import { boardDate, boardLength, categoryName, REPLY_MAX, type BoardKind } from '../data/board'
 import { getPost, listPosts, removeAny, replyPost, setHidden, setStatus, type AdminDetail, type AdminFilter, type AdminList } from './api'
 
@@ -57,7 +58,7 @@ export function AdminPosts({ fail }: { fail: (e: unknown) => string }) {
     )
   return (
     <>
-      <div className="ib-tabs ad-filters" role="group" aria-label="글 거르기">
+      <div className="g-filters" role="group" aria-label="글 거르기">
         {FILTERS.map((f) => (
           <button
             type="button"
@@ -69,15 +70,15 @@ export function AdminPosts({ fail }: { fail: (e: unknown) => string }) {
               setPage(0)
             }}
           >
-            {f.label}
+            <span>{f.label}</span>
           </button>
         ))}
-        <button type="button" onClick={() => setRefresh((n) => n + 1)} aria-label="새로고침">
-          ↻
+        <button type="button" className="ghost small" onClick={() => setRefresh((n) => n + 1)} aria-label="새로고침">
+          <Icon name="refresh" size={18} />
         </button>
       </div>
       <input
-        className="ad-search"
+        className="g-input"
         aria-label="제목과 내용 검색"
         placeholder="제목과 내용 검색"
         maxLength={80}
@@ -88,13 +89,13 @@ export function AdminPosts({ fail }: { fail: (e: unknown) => string }) {
         }}
       />
       {notice && (
-        <p className="ib-notice" role="status">
+        <p className="ok-note" role="status">
           {notice}
         </p>
       )}
       {!now && <p className="ib-empty">불러오는 중이에요…</p>}
       {now?.error && (
-        <div className="ib-error" role="alert">
+        <div className="bad-note" role="alert">
           {now.error}
           <button type="button" onClick={() => setRefresh((n) => n + 1)}>
             다시 시도
@@ -107,6 +108,7 @@ export function AdminPosts({ fail }: { fail: (e: unknown) => string }) {
           <li key={p.id}>
             <button
               type="button"
+              className="card"
               onClick={() => {
                 setNotice(null)
                 setOpenId(p.id)
@@ -115,7 +117,7 @@ export function AdminPosts({ fail }: { fail: (e: unknown) => string }) {
             >
               <span className="ad-marks">
                 {categoryName(p.category)}
-                {p.is_private && <i>🔒 비공개</i>}
+                {p.is_private && <i>비공개</i>}
                 {p.report_count > 0 && <i className="bad">신고 {p.report_count}</i>}
                 {p.is_hidden ? <i className="bad">숨김</i> : p.has_hidden_reply && <i>숨긴 답글 있음</i>}
                 <i className={p.status === 'answered' ? 'ok' : ''}>{p.status === 'answered' ? '답변 완료' : '접수'}</i>
@@ -131,11 +133,11 @@ export function AdminPosts({ fail }: { fail: (e: unknown) => string }) {
       </ul>
       {now?.list && (page > 0 || now.list.has_more) && (
         <nav className="ib-pages" aria-label="글 페이지">
-          <button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+          <button className="ghost small" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
             이전
           </button>
           <span>{page + 1} 페이지</span>
-          <button disabled={!now.list.has_more} onClick={() => setPage((p) => p + 1)}>
+          <button className="ghost small" disabled={!now.list.has_more} onClick={() => setPage((p) => p + 1)}>
             다음
           </button>
         </nav>
@@ -231,25 +233,25 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
   return (
     <>
       <button type="button" className="ghost small" onClick={() => onBack()} disabled={working}>
-        ‹ 목록
+        <Icon name="back" size={16} /> 목록
       </button>
       {notice && (
-        <p className="ib-notice" role="status">
+        <p className="ok-note" role="status">
           {notice}
         </p>
       )}
       {error && (
-        <p className="ib-error" role="alert">
+        <p className="bad-note" role="alert">
           {error}
         </p>
       )}
       {!post && !error && <p className="ib-empty">불러오는 중이에요…</p>}
       {detail && post && (
         <>
-          <article className="ad-post">
+          <article className="card ad-post">
             <span className="ad-marks">
               {categoryName(post.category)}
-              <i>{post.is_private ? '🔒 비공개' : '공개'}</i>
+              <i>{post.is_private ? '비공개' : '공개'}</i>
               {post.report_count > 0 && <i className="bad">신고 {post.report_count}</i>}
               {post.is_hidden && <i className="bad">숨김</i>}
               <i className={post.status === 'answered' ? 'ok' : ''}>{post.status === 'answered' ? '답변 완료' : '접수'}</i>
@@ -269,9 +271,9 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
           </article>
           <h2 className="ad-h2">답글 {post.reply_count}</h2>
           {detail.replies.map((r) => (
-            <article key={r.id} className={`ib-comment ad-reply ${r.is_operator ? 'from-admin' : ''}`}>
+            <article key={r.id} className={`card ib-comment ad-reply ${r.is_operator ? 'from-admin' : ''}`}>
               <div>
-                {r.is_operator ? <em>운영자</em> : <b>{r.nickname}</b>}
+                {r.is_operator ? <em className="g-tag op">운영자</em> : <b>{r.nickname}</b>}
                 {r.report_count > 0 && <small className="bad">신고 {r.report_count}</small>}
                 {r.is_hidden && <small className="bad">숨김</small>}
                 <time dateTime={r.created_at}>{boardDate(r.created_at)}</time>
@@ -290,14 +292,14 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
               </button>
             </nav>
           )}
-          <form className="ib-comment-form" onSubmit={submit}>
+          <form className="card ib-comment-form" onSubmit={submit}>
             <label className="ib-field">
               운영자 답글
-              <textarea rows={4} required maxLength={REPLY_MAX} value={text} disabled={working} onChange={(e) => setText(e.target.value)} />
+              <textarea className="g-input" rows={4} required maxLength={REPLY_MAX} value={text} disabled={working} onChange={(e) => setText(e.target.value)} />
               <small>{boardLength(text)}/1,500</small>
             </label>
             <div className="ib-actions">
-              <button className="ib-primary" disabled={working || !text.trim()}>
+              <button className="primary" disabled={working || !text.trim()}>
                 {working ? '처리 중…' : '답글 달기'}
               </button>
             </div>

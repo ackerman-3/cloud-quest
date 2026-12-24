@@ -82,7 +82,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
         <div className="me-top">
           {/* 손잡이만 끌어서 닫기. 저장하지 않은 변경이 있으면 확인 창이 있는 닫기만 쓴다 */}
           <button className="o-grip" onClick={close} aria-label="닫기" {...(changed ? {} : sh.grab)} />
-          <div className="o-tabs three me-seats">
+          <div className="g-tabs in me-seats">
             {SEAT_IDS.map((s) => (
               <button key={s} className={seat === s ? 'on' : ''} onClick={() => setSeat(s)}>
                 {seatLabel(s)}
@@ -97,9 +97,9 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
             <div className="me-basic">
               <label>
                 <small>이름 ({NAME_MAX}자까지)</small>
-                <input value={m.name} maxLength={NAME_MAX} onChange={(e) => set({ ...m, name: e.target.value })} />
+                <input className="g-input" value={m.name} maxLength={NAME_MAX} onChange={(e) => set({ ...m, name: e.target.value })} />
               </label>
-              <div className="me-seg" role="group" aria-label="성별">
+              <div className="g-tabs in me-seg" role="group" aria-label="성별">
                 <button className={m.gender === 'f' ? 'on' : ''} onClick={() => set(withGender(m, 'f'))}>
                   여자
                 </button>
@@ -108,12 +108,16 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
                 </button>
               </div>
               <div className="me-quick">
-                <button onClick={() => setLook(randomLook(m.gender))}>🎲 랜덤 모습</button>
-                <button onClick={() => set(defaultMate(seat))}>↺ 기본으로</button>
+                <button className="ghost small" onClick={() => setLook(randomLook(m.gender))}>
+                  랜덤 모습
+                </button>
+                <button className="ghost small" onClick={() => set(defaultMate(seat))}>
+                  기본으로
+                </button>
               </div>
             </div>
           </div>
-          <div className="o-tabs me-tabs">
+          <div className="g-tabs in me-tabs">
             {TABS.map((t) => (
               <button key={t.id} className={tab === t.id ? 'on' : ''} aria-pressed={tab === t.id} onClick={() => {
                 setTab(t.id)
@@ -182,7 +186,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
           </div>
         )}
 
-        <div className="o-btns me-save">
+        <div className="g-btns me-save">
           <button className="ghost" onClick={close}>
             닫기
           </button>

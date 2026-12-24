@@ -1,10 +1,34 @@
 // 학습 탭: 개념 노트 목록과 노트 보기(기본 개념 + 구성도 읽기 + 문제 속 단서)
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { useSheet } from './useSheet'
 import { NOTES, type Note } from '../data/notes'
 import { PROJECTS, LEVELS } from '../data/projects'
 import { Canvas, SvcIcon } from './Canvas'
 import { svc } from '../data/services'
+import { ItemArt, PixelArt } from './Art'
+import { CharsContext } from './chars'
+import { CoinChip, Icon, Strip, TopBar } from './Kit'
+import officeImg from '../assets/office.webp'
+
+/** 노트마다 붙는 도트 그림(가구 그림 또는 아이콘) */
+const NOTE_ART: Record<string, string> = {
+  guide: 'poster',
+  basics: 'i_cloud',
+  vpc: 'whiteboard',
+  security: 'i_lock',
+  compute: 'i_server',
+  storage: 'shelf_wood',
+  database: 'i_stack',
+  serverless: 'neon',
+  hybrid: 'i_laptop',
+  global: 'world_map',
+  ops: 'wall_tv',
+}
+const NoteArt = ({ id }: { id: string }) => (
+  <span className="g-pic" aria-hidden="true">
+    <ItemArt name={NOTE_ART[id] ?? 'i_book'} />
+  </span>
+)
 
 /** 설명 문단을 문장 단위로 나눈다 (첫 문장 = 요약) */
 const sentences = (t: string) =>
@@ -126,12 +150,12 @@ export function NoteView({
                 return (
                   <li key={c.term} className={on ? 'on' : ''}>
                     <button onClick={() => setOpenC(on ? null : i)} aria-expanded={on}>
-                      {c.svc ? <SvcIcon id={c.svc} size={30} /> : <span className="cl-emoji">💡</span>}
+                      {c.svc ? <SvcIcon id={c.svc} size={30} /> : <PixelArt name="i_book" className="cl-art" />}
                       <span className="cl-text">
                         <b>{c.term}</b>
                         <span>{noDot(head)}</span>
                       </span>
-                      {rest.length > 0 && <span className="cl-more">{on ? '−' : '+'}</span>}
+                      {rest.length > 0 && <Icon name={on ? 'minus' : 'plus'} size={18} className="g-chev" />}
                     </button>
                     {on && rest.length > 0 && (
                       <ul className="cl-rest">
@@ -215,7 +239,7 @@ export function NoteView({
                     return (
                       <button key={id} className="np" disabled={!onStart || locked} onClick={() => onStart?.(id)}>
                         <small>
-                          {locked ? '🔒 ' : ''}
+                          {locked && <PixelArt name="i_lock" className="pj-lock" />}
                           {LEVELS[p.level - 1].diff}
                         </small>
                         <b>{p.title}</b>
@@ -247,15 +271,18 @@ export function NoteView({
       </div>
       <div className="bk-nav">
         <button className="ghost" disabled={pg === 0} onClick={() => go(pg - 1)}>
-          ‹ 이전
+          <Icon name="back" size={16} />
+          이전
         </button>
         {last && onLastNext ? (
           <button className="primary" onClick={onLastNext}>
-            {lastNextLabel ?? '다음 노트'} ›
+            <span>{lastNextLabel ?? '다음 노트'}</span>
+            <Icon name="right" size={16} />
           </button>
         ) : (
           <button className="primary" disabled={last} onClick={() => go(pg + 1)}>
-            다음 ›
+            다음
+            <Icon name="right" size={16} />
           </button>
         )}
       </div>
@@ -278,7 +305,8 @@ export function NoteSheet({ note, onClose }: { note: Note; onClose: () => void }
       <div className="sheet" ref={sh.sheet} onClick={(e) => e.stopPropagation()}>
         <header className="sheet-head" {...sh.grab}>
           <b>
-            {note.emoji} {note.title}
+            <NoteArt id={note.id} />
+            {note.title}
           </b>
           <button className="ghost small" onClick={sh.close}>
             닫기
@@ -292,7 +320,8 @@ export function NoteSheet({ note, onClose }: { note: Note; onClose: () => void }
   )
 }
 
-export function Study({ onStart, unlocked }: { onStart: (id: string) => void; unlocked: number }) {
+export function Study({ onStart, unlocked, gold }: { onStart: (id: string) => void; unlocked: number; gold: number }) {
+  const chars = useContext(CharsContext)
   const [open, setOpen] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const note = NOTES.find((n) => n.id === open)
@@ -309,15 +338,8 @@ export function Study({ onStart, unlocked }: { onStart: (id: string) => void; un
 
   if (note)
     return (
-      <div className="dash study">
-        <header className="study-head">
-          <button className="ghost small" onClick={() => setOpen(null)}>
-            ← 목록
-          </button>
-          <h2>
-            {note.emoji} {note.title}
-          </h2>
-        </header>
+      <div className="g-page study">
+        <TopBar title={note.title} onBack={() => setOpen(null)} backLabel="목록으로" />
         <section className="card">
           {(() => {
             const i = NOTES.findIndex((n) => n.id === note.id)
@@ -337,34 +359,44 @@ export function Study({ onStart, unlocked }: { onStart: (id: string) => void; un
     )
 
   return (
-    <div className="dash study">
-      <section className="card">
-        <div className="card-head">
-          <h2>개념 노트</h2>
-        </div>
-        <p className="muted small">프로젝트를 풀기 전에 읽어 두면 구성도와 문제가 훨씬 쉽게 보여요<br />처음이라면 「구성도 읽는 법」부터 보세요</p>
-        <label className="note-search">
-          <span aria-hidden>🔍</span>
-          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="개념 또는 AWS 서비스 검색 (예: NAT, 캐시)" enterKeyHint="search" />
+    <div className="g-page study">
+      <TopBar title="개념 노트">
+        <CoinChip n={gold} />
+      </TopBar>
+      <Strip className="st-strip" style={{ backgroundImage: `url(${officeImg})` }} mate={chars.senior} mateStyle={{ left: 222 }}>
+        <span className="st-shelf">
+          <ItemArt name="bookcase" />
+        </span>
+      </Strip>
+      <p className="st-say">
+        처음이라면
+        <br />
+        「구성도 읽는 법」부터 보세요
+      </p>
+      <section className="card g-lift">
+        <label className="g-field">
+          <Icon name="search" />
+          <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="개념 또는 AWS 서비스 검색" aria-label="개념 또는 AWS 서비스 검색" enterKeyHint="search" />
           {q && (
             <button onClick={() => setQ('')} aria-label="검색어 지우기">
-              ×
+              <Icon name="close" size={18} />
             </button>
           )}
         </label>
-        {key && <p className="muted small note-hits">{hits.length ? `${hits.length}개 노트에서 찾았어요` : `"${q}"에 맞는 노트가 없어요`}</p>}
-        <ul className="note-list">
+        {key && <p className="muted note-hits" role="status">{hits.length ? `${hits.length}개 노트에서 찾았어요` : `"${q}"에 맞는 노트가 없어요`}</p>}
+        <ul className="g-rows note-list">
           {hits.map(({ n, i }) => (
             <li key={n.id}>
-              <button onClick={() => setOpen(n.id)}>
-                <span className="nl-emoji">{n.emoji}</span>
-                <span className="nl-text">
+              <button className="g-row" onClick={() => setOpen(n.id)}>
+                <NoteArt id={n.id} />
+                <span className="g-row-text">
                   <b>
                     {i === 0 ? '' : `${i}. `}
                     {n.title}
                   </b>
                   <small>{noDot(n.sub)}</small>
                 </span>
+                <Icon name="right" size={18} className="g-chev" />
               </button>
             </li>
           ))}

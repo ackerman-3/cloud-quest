@@ -3,6 +3,8 @@ import { Home } from './components/Home'
 import { Play } from './components/Play'
 import { Sprite } from './components/Sprite'
 import { Office } from './components/Office'
+import { Coin, Icon, Stars, won } from './components/Kit'
+import officeImg from './assets/office.webp'
 // 하단 메뉴 아이콘: scripts/nav-icons.ts가 만든 그림
 import navHome from './assets/nav/home.png'
 import navOffice from './assets/nav/office.png'
@@ -59,6 +61,24 @@ type View =
   | { v: 'practiceResult'; id: string; x: Practice; newTitles: string[] }
   | { v: 'result'; id: string; c: Completion; levelUp: number | null; newTitles: string[] }
   | { v: 'board' }
+
+/** 결과 화면의 골드 칸: 이번에 받은 합계와 보유 골드 */
+function GoldCell({ gold, have }: { gold: number; have: number }) {
+  return (
+    <div>
+      <b className="gold">
+        <Coin />
+        {gold > 0 ? '+' : ''}
+        {won(gold)}
+        {GOLD} <span>획득</span>
+      </b>
+      <small>
+        보유 {won(have)}
+        {GOLD}
+      </small>
+    </div>
+  )
+}
 
 export default function App() {
   const [progress, setP] = useState<Progress>(() => {
@@ -152,7 +172,7 @@ export default function App() {
       const next = checkIn(cur)
       if (!next) return
       earn(cur, next)
-      setNotice(`📅 오늘 출석 보상 +${ATTEND_GOLD}${GOLD}`)
+      setNotice(`오늘 출석 보상 +${ATTEND_GOLD}${GOLD}`)
     }
     attend()
     const onVis = () => {
@@ -231,38 +251,31 @@ export default function App() {
     const kindName = view.x.kind === 'quiz' ? '퀴즈' : '구성도'
     return (
       <div className="result">
-        <div className="result-card">
+        <div className="result-scene" style={{ backgroundImage: `url(${officeImg})` }} aria-hidden="true">
           <Sprite cfg={CHARS[project.client]} className="result-sprite" talking={false} />
-          <div className="kicker">{kindName} 다시 하기 완료</div>
+        </div>
+        <div className="card result-card">
+          <small className="kick">{kindName} 다시 하기 완료</small>
           <h1>{project.title}</h1>
           {view.x.peeked && <p className="muted">해설을 참고했어요. 보상은 절반만 받아요.</p>}
-          <div className="result-gold">
-            {g + t > 0 && (
-              <div>
-                💰 <b>+{(g + t).toLocaleString('ko-KR')}{GOLD}</b> 획득{!t && ' (다시 하기 보상)'}
-              </div>
-            )}
-            {g > 0 && t > 0 && (
-              <small>
-                다시 하기 {g}{GOLD} · 칭호 {t}{GOLD}
-              </small>
-            )}
-            {g === 0 && (
-              <div>오늘 이미 이 프로젝트의 {kindName}를 다시 해서 골드는 지급되지 않았어요.</div>
-            )}
-            <small>보유 {goldBalance(progress).toLocaleString('ko-KR')}{GOLD}</small>
+          <div className="g-sum">
+            <GoldCell gold={g + t} have={goldBalance(progress)} />
           </div>
-          <p className="muted small-note">
+          {g > 0 && t > 0 && (
+            <p className="muted">
+              다시 하기 {g}{GOLD} · 칭호 {t}{GOLD}
+            </p>
+          )}
+          {g === 0 && <p className="muted">오늘 이미 이 프로젝트의 {kindName}를 다시 해서 골드는 지급되지 않았어요.</p>}
+          <p className="muted">
             다시 하기는 오늘 완료 수·별점·승급에는 반영되지 않아요. 보상은 프로젝트 기본 골드의 {Math.round(PRACTICE_RATE[view.x.kind] * 100)}%예요.
           </p>
-          <div className="row-center">
-            <button className="ghost" onClick={() => goTab('projects')}>
-              프로젝트 목록
-            </button>
-            <button className="primary" onClick={() => practice(project.id, view.x.kind)}>
-              한 번 더 하기
-            </button>
-          </div>
+          <button className="primary" onClick={() => practice(project.id, view.x.kind)}>
+            한 번 더 하기
+          </button>
+          <button className="ghost" onClick={() => goTab('projects')}>
+            프로젝트 목록
+          </button>
         </div>
         {award}
       </div>
@@ -333,56 +346,51 @@ export default function App() {
       PROJECTS.find((p) => p.level <= unlockedLevel(progress) && notDone(p))
     return (
       <div className="result">
-        <div className="result-card">
+        <div className="result-scene" style={{ backgroundImage: `url(${officeImg})` }} aria-hidden="true">
           <Sprite cfg={CHARS[project.client]} className="result-sprite" talking={false} />
-          <div className="kicker">프로젝트 완료</div>
+        </div>
+        <div className="card result-card">
+          <small className="kick">프로젝트 완료</small>
           <h1>{project.title}</h1>
-          <div className="stars big-stars">{'★'.repeat(view.c.stars) + '☆'.repeat(3 - view.c.stars)}</div>
+          <Stars n={view.c.stars} className="big" />
           {view.c.peeked && <p className="muted">해설을 참고해 완료했어요. 다음에는 스스로 풀어 별 3개에 도전해 보세요.</p>}
-          <div className="result-count">
-            {view.c.counted ? (
-              <>
-                오늘 완료 <b>{n}건</b> {view.c.review && <span className="pill tiny">복습</span>}
-              </>
-            ) : (
-              <>오늘 이미 완료한 프로젝트라 완료 수에는 더하지 않았어요. (오늘 {n}건)</>
-            )}
-          </div>
           {(() => {
             const g = completionGold(view.c)
             const t = titleGold(view.newTitles)
             return (
-              <div className="result-gold">
-                {g + t > 0 && (
+              <>
+                <div className="g-sum">
                   <div>
-                    💰 <b>+{(g + t).toLocaleString('ko-KR')}{GOLD}</b> 획득{view.c.review && !t && ' (복습 보상)'}
+                    <b>{n}건</b>
+                    <small>오늘 완료</small>
                   </div>
-                )}
+                  <GoldCell gold={g + t} have={goldBalance(progress)} />
+                </div>
                 {g > 0 && t > 0 && (
-                  <small>
-                    {view.c.review ? '복습' : '프로젝트'} {g.toLocaleString('ko-KR')}{GOLD} · 칭호 {t}{GOLD}
-                  </small>
+                  <p className="muted">
+                    {view.c.review ? '복습' : '프로젝트'} {won(g)}{GOLD} · 칭호 {t}{GOLD}
+                  </p>
                 )}
-                {g === 0 && <div>오늘 이미 받은 프로젝트라 완료 골드는 지급되지 않았어요.</div>}
-                <small>보유 {goldBalance(progress).toLocaleString('ko-KR')}{GOLD}</small>
-              </div>
+                {view.c.counted && view.c.review && <p className="muted">다른 날 다시 완료해 복습으로 기록했어요.</p>}
+                {!view.c.counted && <p className="muted">오늘 이미 완료한 프로젝트라 완료 수에는 더하지 않았어요.</p>}
+                {g === 0 && <p className="muted">오늘 이미 받은 프로젝트라 완료 골드는 지급되지 않았어요.</p>}
+              </>
             )
           })()}
           {view.levelUp && (
-            <div className="levelup">
-              🎉 승급! <b>{LEVELS[view.levelUp - 1].name}</b>가 되었어요. {LEVELS[view.levelUp - 1].diff} 프로젝트가 열렸어요.
+            <div className="ok-note levelup">
+              승급! <b>{LEVELS[view.levelUp - 1].name}</b>가 되었어요. {LEVELS[view.levelUp - 1].diff} 프로젝트가 열렸어요.
             </div>
           )}
-          <div className="row-center">
-            <button className="ghost" onClick={() => goTab('home')}>
-              메인으로
+          {nextP && (
+            <button className="go two" onClick={() => start(nextP.id)}>
+              <small>다음 {LEVELS[nextP.level - 1].name.split(' ')[0]} 프로젝트</small>
+              {nextP.title}
             </button>
-            {nextP && (
-              <button className="primary" onClick={() => start(nextP.id)}>
-                다음 {LEVELS[nextP.level - 1].name.split(" ")[0]} 프로젝트: {nextP.title}
-              </button>
-            )}
-          </div>
+          )}
+          <button className="ghost" onClick={() => goTab('home')}>
+            메인으로
+          </button>
         </div>
         {startDialog}
         {award}
@@ -402,7 +410,7 @@ export default function App() {
           setProgress={(next) => earn(progress, next)}
         />
       ) : tab === 'study' ? (
-        <Study onStart={(id) => start(id)} unlocked={unlockedLevel(progress)} />
+        <Study onStart={(id) => start(id)} unlocked={unlockedLevel(progress)} gold={goldBalance(progress)} />
       ) : (
         <Home
           section={tab}
@@ -441,12 +449,12 @@ export default function App() {
                 goTab('office')
               }}
             >
-              <em>NEW</em>
+              <em className="g-tag new">NEW</em>
               <b>이제 동료를 직접 꾸밀 수 있어요!</b>
               <small>성격·머리·옷을 골라 보세요</small>
             </button>
             <button type="button" className="lobby-notice-close" onClick={closeNotice} aria-label="공지 닫기">
-              ✕
+              <Icon name="close" size={16} />
             </button>
           </div>
         )}
