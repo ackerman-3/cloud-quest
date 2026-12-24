@@ -7,25 +7,11 @@ export interface CharCfg extends Look {
 
 const S = { a: '#f7d7bd', b: '#efc19d', c: '#d6a07a', d: '#b07a55' }
 
+/** 기본 동료 3명(boan·server·coding)과 프로젝트 고객. 지금 동료의 모습은 mates.ts charsOf가 자리 id로 넣는다 */
 export const CHARS: Record<string, CharCfg> = {
   boan: { name: '차보안', role: '클라우드사업팀 팀장', skin: '#ffd6ba', hair: '#573940', hairStyle: 'wave', eye: '#754638', lashes: true, starEyes: true, blush: true, top: '#fff8ed', jacket: '#494666', bottom: '#383446', shoes: '#342b40', flats: true, small: true },
   server: { name: '한서버', role: '클라우드 아키텍트(선배)', skin: '#fac8a4', hair: '#40363b', hairStyle: 'swept', eye: '#76452e', starEyes: true, blush: true, top: '#e2dce0', jacket: '#96868c', bottom: '#46434e', shoes: '#66473b', small: true, glasses: '#484456', softGlasses: true },
   coding: { name: '이코딩', role: '입사 동기', skin: '#ffd7bc', hair: '#b97752', hairStyle: 'pony', eye: '#804d34', lashes: true, starEyes: true, blush: true, top: '#acb492', bottom: '#534650', shoes: '#fff7de', small: true, badge: '#ffedc4' },
-  lead: { name: '케이', role: '클라우드사업팀 팀장', skin: '#f8e0d0', hair: '#2a2326', hairStyle: 'wolf-1', eye: '#55505a', top: '#b9d8f2', bottom: '#30343f', shoes: '#1d1d22', sharp: true, roundFace: true, small: true, shirt: true },
-  senior: { name: '변의주', role: '클라우드 아키텍트(선배)', skin: S.b, hair: '#5b3a28', hairStyle: 'side', eye: '#24232a', top: '#cfe0f2', jacket: '#7d8794', bottom: '#3c4352', shoes: '#4a3428', sharp: true, roundFace: true, small: true },
-  peer: { name: '니콜라스', role: '입사 동기', skin: '#fbe5d8', hair: '#f0a3bd', hairStyle: 'wolf-1', eye: '#5b4e52', top: '#ececee', jacket: '#1f2026', bottom: '#26272d', shoes: '#18181c', earring: true, chain: true, print: true, sharp: true, roundFace: true, small: true },
-  // 팀장 자리 교체 인물
-  bahee: { name: '리바희', role: '클라우드사업팀 팀장', skin: '#f8e8de', hair: '#17151a', hairStyle: 'volume-part', eye: '#4a3028', top: '#8796ab', shirt: true, rolled: true, watch: '#141416', mug: '#26272c', bottom: '#2b2e36', shoes: '#1c1c20', sharp: true, roundFace: true, small: true },
-  // 팀장 자리 교체 인물: 제이크(밝고 다정한 골든리트리버형, 승부에선 진지함)
-  jake: { name: '제이크', role: '클라우드사업팀 팀장', skin: '#f7e1d3', hair: '#17161b', hairStyle: 'side', eye: '#4b3a34', top: '#cbb595', jacket: '#54392e', bottom: '#a9bccf', belt: '#1e1f24', shoes: '#ece9e4', sharp: true, roundFace: true, small: true },
-  // 선배 자리 교체 인물
-  jiae: { name: '한지애', role: '연구개발 리더(선배)', skin: '#f4d8c2', hair: '#5a2e22', hairStyle: 'lowpony', eye: '#b06a22', top: '#f3ead8', jacket: '#1f5c5a', bottom: '#3a3f4a', shoes: '#4a3428', glasses: '#7d8248', softGlasses: true, smirk: true, small: true },
-  // 선배 자리 교체 인물: 양정원(나보다 어린 선배, 평소엔 장난·애교, 업무에선 냉철)
-  jungwon: { name: '양정원', role: '클라우드 아키텍트(선배)', skin: '#f8e3d6', hair: '#1d1a20', hairStyle: 'center', eye: '#4e3326', top: '#f6f7f9', vneck: '#262a45', bottom: '#2a2d40', shoes: '#e9e6e0', sharp: true, roundFace: true, small: true },
-  // 동기 자리 교체 인물
-  yeager: { name: '이예거', role: '입사 동기', skin: '#f2d2b8', hair: '#4a2c20', hairStyle: 'messy', eye: '#1f7f7a', top: '#f3ede0', jacket: '#c0603e', rolled: true, watch: '#141416', bottom: '#3a3c42', shoes: '#26262a', sharp: true, roundFace: true, small: true },
-  // 동기 자리 교체 인물: 김선우(밝고 리액션 큰 햇살형, 연습할 땐 진지함)
-  sunwoo: { name: '김선우', role: '입사 동기', skin: '#f9e6da', hair: '#8a6248', hairStyle: 'wolf-1', eye: '#4e3628', top: '#f7f6fa', bottom: '#4b5263', shoes: '#f0efec', blush: true, sharp: true, roundFace: true, small: true },
   flower: { name: '김봄', role: '플로라 꽃방 대표', skin: S.a, hair: '#b0552e', hairStyle: 'long', eye: '#7a5b3a', top: '#f6eedf', jacket: '#7aa56d', bottom: '#5b5e66', shoes: '#6a4a35', blush: true },
   publisher: { name: '남궁준', role: '한빛나래출판 마케팅팀장', skin: S.b, hair: '#9a9ca2', hairStyle: 'side', eye: '#4c5566', top: '#f2efe6', jacket: '#7b5a3e', tie: '#a63c3c', bottom: '#3f3a35', shoes: '#2d2522', glasses: '#6b4a2a' },
   fashion: { name: '윤다은', role: '무드웨어 CTO', skin: S.a, hair: '#1f1d26', hairStyle: 'short-f', eye: '#3e3a4a', top: '#2c2c35', jacket: '#d9d4cc', bottom: '#2c2c35', shoes: '#f0f0f0', earring: true },
@@ -78,7 +64,3 @@ Object.assign(CHARS, {
 })
 
 export const ME = { name: '나', role: '신입 아키텍트' }
-
-// 사무실 동료(교체 가능 멤버, 2026-11-27): 남 2(오준서·강태풍) · 여 3(한여름·도하나·최고은)
-Object.assign(CHARS, {
-})

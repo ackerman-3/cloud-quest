@@ -305,7 +305,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 동료는 팀장(`lead`)·선배(`senior`)·동기(`peer`) 자리마다 1명. 팀 구성 시트와 그룹, 동료 에피소드 27편, 에피소드·동료 소품 기념품을 없앰.
 - `src/data/mates.ts`: 자리별 성격 4가지(`PERSONAS`, id는 예전 인물 id 그대로), 머리 19종·옷 9종·색·눈매·볼터치·소품 목록, 저장값 검사(`cleanLook`·`buildMates`).
   - 저장: `Progress.mates[자리] = { name, gender, persona, look, at }`. 없으면 예전 팀 선택과 상관없이 차보안(여자)·한서버·이코딩이 기본(2026-12-17). 팀장 성격 `lead`는 커피 애호가형에서 칭찬 스티커형으로 바뀜(id 유지). 두 기기 합치기는 자리별로 `at`이 나중인 쪽(merge.ts).
-  - 예전 인물의 `characters.ts` 외형, `voice-*.ts` 말투, `friends*.ts` 대화·취향은 성격 데이터로 계속 쓴다.
+  - `voice-*.ts` 말투, `friends*.ts` 대화·취향은 성격 데이터로 쓴다(인물 이름·외형은 2026-12-25에 없앰, 39절).
 - 화면: `components/MateEditor.tsx`(사무실 "👥 동료 꾸미기", 동료 패널 "✏️ 꾸미기"). 아래 "저장"은 지금 고른 자리 한 명만 저장하고 창은 열린 채로 둔다(저장 안 한 자리에는 •, 한꺼번에 저장은 없음).
 - 프로젝트 대화: `castProject(project, mates)`가 성격의 말투와 정한 이름으로 바꿈. `who`는 자리 id 그대로, 외형은 `components/chars.ts`의 `CharsContext`.
 - 팀워크: 자리 기준. 예전 같은 자리 사람들의 선물·대화 기록을 합쳐 계산하므로 성격·외모를 바꿔도 줄지 않음.
@@ -313,7 +313,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 공동 기념품(office.ts `team: true`): `t_drip`(셋 다 50), `t_plant`(8종류 나누기), `team_photo`(셋 다 150), `t_flag`(셋 다 300).
   - 기념품 총수는 11개를 넘기지 말 것. 서버 SQL의 사무실 점수 상한이 "구매 가구+본 에피소드+11"이라 넘기려면 SQL도 고쳐야 함.
 - `seenEpisodes`·`team`은 예전 기록을 읽기 위해 남겨 둠(지우지 않음).
-- 성격 추가: characters.ts 외형 → voice 파일 → cast.ts ALTS → friends2.ts → presents.ts 취향 → mates.ts PERSONAS.
+- 성격 추가: personaSeats.ts(자리) → voice 파일 → cast.ts ALTS → friends2.ts → presents.ts 취향 → mates.ts PERSONAS.
 - 검사: `npx tsx scripts/test-mates.ts`(예전 test-default-team.ts 대체, GitHub Actions에도 연결).
 - 바꾸기 전 원본: `unused/character-groups-backup-20261216/`. `scripts/office-art.py`는 officeArt.ts와 같게 고쳤지만 이 PC에 파이썬이 없어 실행해 보지 못함.
 
@@ -487,3 +487,11 @@ scripts/check-answers.ts  정답 자동 점검
 - 남아 있는 이모지: 동료 성격과 간식·선물 그림, 대사, 시뮬레이션 시나리오 그림, 선물 반응 효과.
 - 시안과 다른 점: 결과 화면의 해설 안내·복습·승급 문구와 하루 목표 선택 칸은 기존 기능이라 남겼다. 추천 가구와 숫자는 기록에 따라 달라진다.
 - 확인: 가짜 서버와 크롬 320·375·820·1133·1280 폭에서 홈부터 결과까지, 운영자 페이지 포함. **실제 아이폰·아이패드, Safari, 화면 낭독기, 큰 글자 설정에서는 확인하지 않음.**
+
+## 39. 옛 인물 정리 (2026-12-25) — 7·12·17·18·20절의 인물 이름·외형 내용보다 우선
+- 예전 인물 9명의 이름과 모습(`characters.ts`), 화면에 나오지 않던 개성 설명(`quirk`)을 없앴다. `CHARS`에는 기본 동료 3명과 고객만 있다.
+- `src/data/personaSeats.ts`: 성격 id 12개 → 자리. 이 id는 예전 인물 id와 같고 옛 기록(선물·대화·팀·위치)과 고른 성격에 남아 있으므로 **바꾸거나 빼지 않는다**. 성격 이름(`label`)은 바꿔도 된다. `seatOf`도 여기 있다.
+- 대사에서 동료 이름은 `{lead}`·`{senior}`·`{peer}`로 쓴다. `renameMates`가 지금 이름과 조사로 바꾼다. 이 처리를 거치는 곳은 프로젝트 대화·퀴즈와 사무실 말풍선뿐이라, 취향 힌트나 성격 설명에는 쓰지 않는다.
+- 검사: `npx tsx scripts/test-old-mates.ts`(GitHub Actions에도 연결). 기준값은 정리 전 코드(4c85656)에서 뽑았다.
+- 원본: `unused/old-characters-20261225/`(이 PC에만 있음. git 기록에서는 4c85656).
+- 아직 남은 것: 성격 이름·설명과 대사 속 개인 소재(스티커, 다육이, 고기 등). 사용자가 새 예시를 확인한 뒤 바꾼다. `voice-*.ts` 파일 이름은 성격 id라서 그대로 둔다.

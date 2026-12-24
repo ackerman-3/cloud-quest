@@ -5,8 +5,9 @@ import { DEFAULT_PLACED, FURNITURE, GIFT_KINDS_NEED, MEMENTOS, SLOTS } from './d
 import { DESK, DESK_ID, isHost, isMate, layoutFromLegacy, MATE_PREFIX, type Layout, type Place } from './data/officeLayout'
 import type { Design } from './types'
 import { TITLES, type Title, type TitleCount } from './data/titles'
-import { seatOf, type SeatId } from './data/cast'
+import type { SeatId } from './data/cast'
 import { buildMates, SEAT_IDS, type Mate, type Mates } from './data/mates'
+import { seatOf } from './data/personaSeats'
 import { DEFAULT_TEAM, LEGACY_TEAM } from './data/team'
 
 // ⚠️ 저장 키 이름과 형식을 바꾸면 기존 기록이 사라질 수 있습니다.
@@ -46,7 +47,7 @@ export interface Progress {
   seenEpisodes?: string[]
   /** 클리어한 프로젝트의 퀴즈·구성도만 다시 한 기록(완료 수·별·승급에는 반영 안 함) */
   practices?: Practice[]
-  /** 예전 팀 선택(성격 id 3개). 꾸민 적 없는 자리의 처음 모습을 정할 때만 쓴다. 없으면 케이·변의주·니콜라스 */
+  /** 예전 팀 선택(성격 id 3개). 옛 배치에서 누구 위치를 이어받을지 정할 때만 쓴다 */
   team?: string[]
   /** 동료 꾸미기: 자리별 이름·성별·성격·외모. 꾸민 자리만 저장한다 */
   mates?: Partial<Record<SeatId, Mate>>

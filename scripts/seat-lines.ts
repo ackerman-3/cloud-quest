@@ -1,4 +1,4 @@
-// 자리(팀장·선배·동기)별 프로젝트 대사 목록: 교체 인물 말투(cast.ts의 voice)를 쓸 때 참고
+// 자리(팀장·선배·동기)별 프로젝트 대사 목록: 성격별 말투(cast.ts의 voice)를 쓸 때 참고
 // 사용: npx tsx scripts/seat-lines.ts lead > lead-lines.json
 import { PROJECTS } from '../src/data/projects'
 import { lineKey } from '../src/data/cast'

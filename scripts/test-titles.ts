@@ -172,7 +172,7 @@ console.log('OK 칭호 획득 창 조건')
   const first = { version: 1, completions: [c(ids[0], 0, 3)], dailyGoal: 3 }
   const old = S.importJson(JSON.stringify(first))!
   assert.deepEqual([old.completions, old.dailyGoal, S.ownedTitles(old).has('design-1')], [first.completions, 3, true])
-  // 예전 동료 이름(교체 인물)으로 남은 대화 기록도 자리로 센다
+  // 예전 인물 id로 남은 대화 기록도 자리로 센다
   assert.ok(has(S.importJson(JSON.stringify({ ...first, talks: ['jake', 'jiae', 'yeager'].map((to) => ({ ts: 1, to, date: day(0) })) }))!, 'team-1'))
   const why = (t: string) => {
     const r = S.readBackup(t)

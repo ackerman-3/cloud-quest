@@ -95,11 +95,9 @@ export const BONDS = [
 
 /** 성격 하나의 대화·취향 데이터. 사람(이름·외모)과는 따로다(mates.ts) */
 export interface Friend {
-  id: string // 성격 id(cast.ts ALTS, 원년 멤버는 자리 id와 같음)
+  id: string // 성격 id(personaSeats.ts)
   /** 전문 분야(프로필 표시) */
   specialty: string
-  /** 허당 면모·개성(프로필 표시) */
-  quirk: string
   hint: string // 취향 힌트
   likes: string[]
   dislikes: string[]
@@ -114,7 +112,6 @@ export interface Friend {
 export const FRIENDS: Friend[] = [
   {
     id: 'lead',
-    quirk: '칭찬 스티커에 진심이에요. 잘한 설계를 보면 어디가 좋았는지 콕 집어 말하고, 종류별로 모은 스티커를 노트에 붙여 줘요.',
     specialty: '아키텍처 설계 · 고객 제안',
     hint: '서랍에 칭찬 스티커와 달달한 간식이 가득해요. 팀원들과 나눠 먹는 간식을 좋아한대요.',
     likes: ['dessert', 'icecream', 'bungeo'],
@@ -149,7 +146,7 @@ export const FRIENDS: Friend[] = [
       [
         { who: 'lead', text: '다음 달 팀 워크숍 장소 투표 올렸어요. 꼭 눌러 줘요.' },
         { who: 'me', text: '바다 쪽에 한 표 할게요.' },
-        { who: 'lead', text: '니콜라스는 벌써 바다에 세 번 눌렀더라고요. 한 번만 반영돼요.' },
+        { who: 'lead', text: '{peer}는 벌써 바다에 세 번 눌렀더라고요. 한 번만 반영돼요.' },
       ],
       [
         { who: 'lead', text: '고객이 "무조건 가장 안전하게"라고 하면 뭐부터 물어봐요?' },
@@ -169,7 +166,6 @@ export const FRIENDS: Friend[] = [
   },
   {
     id: 'senior',
-    quirk: '패킷 경로는 다 아는데 정작 본인은 길치예요. 매운 음식을 못 먹고, 창가 다육이에게 서비스 이름을 붙여 줘요.',
     specialty: '네트워크 · 보안',
     hint: '말수는 적지만 늘 옆에서 챙겨 줘요. 따뜻한 차와 귤, 커피에 곁들이는 디저트를 좋아해요.',
     likes: ['tea', 'tangerine', 'dessert'],
@@ -215,7 +211,7 @@ export const FRIENDS: Friend[] = [
     react: {
       like: ['…고마워요. 이런 거 받으면 저도 더 잘하고 싶어져요.', '기억해 줬네요. 조용히, 오래 아끼면서 쓸게요.'],
       normal: ['고마워요. 같이 먹어요.', '이런 거 안 챙겨도 괜찮은데… 그래도 기분 좋네요. 고마워요.'],
-      dislike: ['고마워요. 그런데 카페인이 많으면 밤에 잠을 잘 못 자서요… 마음만 감사히 받을게요.', '고마워요. 이건 니콜라스가 보면 엄청 좋아하겠다. 같이 나눠 줘도 될까요?'],
+      dislike: ['고마워요. 그런데 카페인이 많으면 밤에 잠을 잘 못 자서요… 마음만 감사히 받을게요.', '고마워요. 이건 {peer}가 보면 엄청 좋아하겠다. 같이 나눠 줘도 될까요?'],
     },
     special: {
       plant: '다육이네요. 천천히 자라는 게 꼭 우리 같아요. 창가에 두고, 같이 크는 거 지켜볼게요.',
@@ -227,7 +223,6 @@ export const FRIENDS: Friend[] = [
   },
   {
     id: 'peer',
-    quirk: '뭐든 자동화하지만 자기 알람은 못 맞춰요. 고기라면 부위는 몰라도 뭐든 좋아하는 고기 마니아인데, 직접 한 요리는 종종 장애 상황이에요.',
     specialty: '서버리스 · 자동화',
     hint: '고기라면 뭐든 좋아하고, 회식 장소도 늘 먼저 골라 둬요. 쓴 커피는 질색이지만 딸기라떼는 좋아한대요.',
     likes: ['snack', 'sports', 'chicken'],

@@ -11,7 +11,7 @@ import { VOICE_SUNWOO } from './voice-sunwoo'
 
 /**
  * 팀 자리: 팀장·선배·동기 한 명씩. 자리마다 고를 수 있는 성격이 4가지 있고(mates.ts PERSONAS),
- * 프로젝트 대화·퀴즈도 고른 성격의 말투로 나온다. 원년 성격(lead·senior·peer)은 프로젝트 원문을 그대로 쓴다.
+ * 프로젝트 대화·퀴즈도 고른 성격의 말투로 나온다. 성격 lead·senior·peer는 프로젝트 원문을 그대로 쓴다.
  */
 export const SEATS = [
   { id: 'lead', label: '팀장' },
@@ -24,52 +24,44 @@ export type Cast = Record<SeatId, { persona: string; name: string }>
 
 export interface Alt {
   id: string // 성격 id(FRIENDS·PERSONAS와 같음)
-  seat: SeatId
   /**
-   * 프로젝트 대사를 이 사람 말투로 다시 쓴 것. 키는 lineKey() 형식
+   * 프로젝트 대사를 이 성격 말투로 다시 쓴 것. 키는 lineKey() 형식
    * (대화: "<프로젝트id>/<단계>/<줄>", 퀴즈 질문: "<프로젝트id>/<단계>/q").
    * 없는 줄은 원래 대사를 그대로 쓴다.
    */
   voice: Record<string, string>
 }
 
-/** 원년 성격 말고 새로 말투를 쓴 성격 목록 */
+/** 프로젝트 대사를 따로 쓴 성격 목록(자리는 personaSeats.ts) */
 export const ALTS: Alt[] = [
-  { id: 'boan', seat: 'lead', voice: VOICE_BOAN },
-  { id: 'server', seat: 'senior', voice: VOICE_SERVER },
-  { id: 'coding', seat: 'peer', voice: VOICE_CODING },
-  { id: 'bahee', seat: 'lead', voice: VOICE_BAHEE },
-  { id: 'jiae', seat: 'senior', voice: VOICE_JIAE },
-  { id: 'yeager', seat: 'peer', voice: VOICE_YEAGER },
-  { id: 'jake', seat: 'lead', voice: VOICE_JAKE },
-  { id: 'jungwon', seat: 'senior', voice: VOICE_JUNGWON },
-  { id: 'sunwoo', seat: 'peer', voice: VOICE_SUNWOO },
+  { id: 'boan', voice: VOICE_BOAN },
+  { id: 'server', voice: VOICE_SERVER },
+  { id: 'coding', voice: VOICE_CODING },
+  { id: 'bahee', voice: VOICE_BAHEE },
+  { id: 'jiae', voice: VOICE_JIAE },
+  { id: 'yeager', voice: VOICE_YEAGER },
+  { id: 'jake', voice: VOICE_JAKE },
+  { id: 'jungwon', voice: VOICE_JUNGWON },
+  { id: 'sunwoo', voice: VOICE_SUNWOO },
 ]
-
-export const seatOf = (charId: string): SeatId | null =>
-  SEATS.some((s) => s.id === charId) ? (charId as SeatId) : (ALTS.find((a) => a.id === charId)?.seat ?? null)
 
 export const lineKey = (projectId: string, step: number, line: number | 'q') => `${projectId}/${step}/${line}`
 
-// 대사 원문에 나오는 이름을 지금 그 자리 동료의 이름으로
-const ORIGINAL_NAMES: [SeatId, RegExp, string][] = [
-  ['lead', /(?<![로리])케이(?![션블크스])/g, '케이'],
-  ['senior', /변의주/g, '변의주'],
-  ['peer', /니콜라스/g, '니콜라스'],
-]
+// 대사에 동료 이름이 들어갈 자리: {lead}·{senior}·{peer}. 조사는 받침 없는 이름 기준으로 쓴다(예: "{lead}가")
 export function renameMates(text: string, cast: Cast) {
   let t = text
-  for (const [seat, re, original] of ORIGINAL_NAMES) {
-    const name = cast[seat].name
-    if (name === original) continue
+  for (const { id } of SEATS) {
+    const slot = `{${id}}`
+    if (!t.includes(slot)) continue
+    const name = cast[id].name
     const end = name.charCodeAt(name.length - 1) - 0xac00
     const jong = end >= 0 && end <= 11171 ? end % 28 : 0
-    const withParticle = new RegExp(`${re.source}(으로|로|이랑|랑|은|는|이|가|을|를|과|와)(?=[\\s,.!?…]|$)`, 'g')
+    const withParticle = new RegExp(`\\{${id}\\}(으로|로|이랑|랑|은|는|이|가|을|를|과|와)(?=[\\s,.!?…]|$)`, 'g')
     t = t.replace(withParticle, (_match, particle: string) => {
       const pair = [['은', '는'], ['이', '가'], ['을', '를'], ['과', '와'], ['이랑', '랑']].find((p) => p.includes(particle))
       return name + (pair ? pair[jong ? 0 : 1] : jong && jong !== 8 ? '으로' : '로')
     })
-    t = t.replace(re, () => name)
+    t = t.replaceAll(slot, () => name)
   }
   return t
 }

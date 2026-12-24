@@ -2,15 +2,12 @@ import type { Friend } from './rewards'
 
 /**
  * 성격별 대화·간식 취향·반응.
- * 추가 순서: characters.ts의 CHARS(외형) → (자리 교체 인물이면) cast.ts의 ALTS(자리·말투 대사)
- * → 여기 Friend → presents.ts 취향 → mates.ts PERSONAS.
+ * 추가 순서: personaSeats.ts(자리) → cast.ts ALTS(프로젝트 말투) → 여기 Friend → presents.ts 취향 → mates.ts PERSONAS.
  */
 export const NEW_FRIENDS: Friend[] = [
-  // ── 리바희: 팀장 자리 교체 인물. 말수 적고 깐깐하지만 다정하게 챙기는 실력파, 청결에 까다로움 ──
   {
     id: 'bahee',
     specialty: '아키텍처 설계 · 장애 대응',
-    quirk: '청결에 까다로워요. 책상 위 먼지, 화이트보드 자국, 정리 안 된 리소스를 그냥 못 지나쳐요. 늘 작은 검정 머그를 들고 다녀요.',
     hint: '블랙커피를 하루 종일 마셔요. 부스러기 떨어지는 간식은 질색이래요.',
     likes: ['americano', 'tea', 'beans'],
     dislikes: ['snack', 'dessert'],
@@ -42,7 +39,7 @@ export const NEW_FRIENDS: Friend[] = [
     react: {
       like: ['…좋은 거 골랐네. 잘 마실게. 고마워.', '내 취향 어떻게 알았어. 고마워.'],
       normal: ['고마워.', '신경 써 줘서 고마워. 잘 먹을게.'],
-      dislike: ['단 건 잘 안 먹어서… 마음은 고맙게 받을게.', '고마워. 이건 니콜라스가 좋아하겠다. 같이 나눠 먹을게.'],
+      dislike: ['단 건 잘 안 먹어서… 마음은 고맙게 받을게.', '고마워. 이건 {peer}가 좋아하겠다. 같이 나눠 먹을게.'],
     },
     special: {
       americano: '블랙이네. …딱 필요했어. 고마워.',
@@ -51,11 +48,9 @@ export const NEW_FRIENDS: Friend[] = [
       snack: '고마워. …먹을 땐 휴게실에서 먹자. 키보드에 가루 들어가면 곤란하니까.',
     },
   },
-  // ── 한지애: 선배 자리 교체 인물. 털털하고 장난기 있는 연구개발 리더, 새 기술만 보면 일단 만들어 봄 ──
   {
     id: 'jiae',
     specialty: '신기술 연구 · 프로토타이핑',
-    quirk: '새 기술을 보면 일단 만들어 봐야 직성이 풀려요. 책상에 센서와 보드가 굴러다니고, 아이디어 노트는 벌써 세 권째예요.',
     hint: '밤샘 실험할 때 편의점 간식을 쌓아 두고 먹는대요. 차는 "너무 얌전한 맛"이라 별로래요.',
     likes: ['snack', 'energy', 'tangerine'],
     dislikes: ['tea'],
@@ -95,11 +90,9 @@ export const NEW_FRIENDS: Friend[] = [
       tangerine: '귤! 손톱 노래지는 거 각오하고 까먹어야지. 고마워.',
     },
   },
-  // ── 이예거: 동기 자리 교체 인물. 불합리한 걸 못 넘기고 직접 바꾸려는 행동파, 승부욕·동료애 ──
   {
     id: 'yeager',
     specialty: '자동화 · 백엔드 개발',
-    quirk: '"원래 이렇게 해요"라는 말을 못 참아요. 비효율을 보면 일단 바꿔 보는데, 가끔 일을 너무 크게 벌려요. 노트북에 번개 스티커가 붙어 있어요.',
     hint: '운동 끝나고 스포츠음료를 꼭 마신대요. 단 디저트보다 든든한 걸 좋아해요.',
     likes: ['sports', 'chicken', 'energy'],
     dislikes: ['dessert'],
@@ -139,11 +132,9 @@ export const NEW_FRIENDS: Friend[] = [
       energy: '이거면 배포 전 점검 한 바퀴 더 돌 수 있겠다.',
     },
   },
-  // ── 제이크: 팀장 자리 교체 인물. 밝고 다정한 골든리트리버형, 장난기 많지만 승부 앞에선 진지한 노력파 ──
   {
     id: 'jake',
     specialty: '고객 제안 · 팀 코칭',
-    quirk: '지는 걸 정말 싫어해요. 사내 탁구 대회, 점심 메뉴 사다리, 회의실 예약 선착순까지 전부 진지하게 임해요. 좋아하는 메뉴는 질릴 때까지 반복해서 먹어요.',
     hint: '라면·떡볶이 같은 분식과 치킨이면 늘 반겨요. 운동 끝나고 마실 음료도 좋아한대요.',
     likes: ['chicken', 'snack', 'energy'],
     dislikes: [],
@@ -183,11 +174,9 @@ export const NEW_FRIENDS: Friend[] = [
       energy: '운동 끝나고 마시면 딱이겠다. 오늘 테니스 레슨 있는 거 어떻게 알았어요? 고마워요.',
     },
   },
-  // ── 양정원: 선배 자리 교체 인물. 나보다 어린 선배. 평소엔 장난스럽고 은근 애교가 많지만, 업무에선 냉철하고 책임감 있는 노력파 ──
   {
     id: 'jungwon',
     specialty: '운영 설계 · 일정 조율',
-    quirk: '나이는 팀에서 거의 막내인데 선배예요. 처음 보는 사람 앞에선 말수가 적지만, 친해지면 간식 사 달라고 은근슬쩍 조르기도 해요. 자기 할 일 체크리스트는 하루도 안 빠뜨려요.',
     hint: '단 거라면 다 좋아해요. 특히 디저트와 달달한 음료를 보면 표정이 풀린대요.',
     likes: ['dessert', 'sports', 'tangerine'],
     dislikes: [],
@@ -227,11 +216,9 @@ export const NEW_FRIENDS: Friend[] = [
       tangerine: '귤 까는 거 좋아해요. 껍질 한 번에 안 끊기게 까는 거 보여 줄게요. 고마워요.',
     },
   },
-  // ── 김선우: 동기 자리 교체 인물. 밝고 리액션 큰 햇살형, 장난·애교가 많지만 연습할 땐 진지하고 생각이 깊은 노력파 ──
   {
     id: 'sunwoo',
     specialty: '고객 커뮤니케이션 · 발표',
-    quirk: '셀카를 정말 잘 찍어요. 팀 단체 사진은 늘 이 사람 휴대폰으로 찍어요. 처음 보는 메뉴가 있으면 무조건 시켜 보고, 버섯은 몰래 옆 사람 접시로 옮겨요.',
     hint: '민트초코랑 매운 음식이라면 사족을 못 써요. 히비스커스 같은 상큼한 차도 좋아한대요.',
     likes: ['tea', 'chicken', 'dessert'],
     dislikes: [],

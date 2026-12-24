@@ -1,11 +1,12 @@
 // 동료 3명(성격·외모·이름), 기존 기록 이어받기, 공동 기념품, 선물 검사
 import assert from 'node:assert/strict'
-import { ALTS, castProject, lineKey, seatOf, type SeatId } from '../src/data/cast'
+import { ALTS, castProject, lineKey } from '../src/data/cast'
 import { CHARS } from '../src/data/characters'
-import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIRS, mateFrom, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
+import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIRS, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
 import { FURNITURE, MEMENTOS, recommendFurniture, rollDice } from '../src/data/office'
 import { ART } from '../src/data/officeArt'
 import { EXTRA_LIKES, PRESENT_TASTES } from '../src/data/presents'
+import { seatOf } from '../src/data/personaSeats'
 import { PROJECTS } from '../src/data/projects'
 import { FRIENDS, friend, GIFTS, giftPoints, giftReplies, wishOf } from '../src/data/rewards'
 import { drawAvatar, HEIGHT, WIDTH } from '../src/art/avatar'
@@ -170,8 +171,8 @@ assert.equal(PERSONAS.length, FRIENDS.length)
 const before = JSON.stringify(PROJECTS)
 for (const x of PERSONAS) {
   assert.equal(seatOf(x.id), x.seat)
-  assert.ok(friend(x.id) && mateFrom(x.id).name)
-  const mates = { ...matesOf(emptyProgress()), [x.seat]: { ...mateFrom(x.id), name: '홍길동' } }
+  assert.ok(friend(x.id))
+  const mates = { ...matesOf(emptyProgress()), [x.seat]: { ...defaultMate(x.seat), persona: x.id, name: '홍길동' } }
   const voice = ALTS.find((v) => v.id === x.id)?.voice ?? {}
   const keys = new Set<string>()
   for (const p of PROJECTS)
@@ -181,7 +182,7 @@ for (const x of PERSONAS) {
         st.lines.forEach((l, j) => {
           assert.equal(l.who, src.lines[j].who)
           keys.add(lineKey(p.id, i, j))
-          assert.ok(!/변의주|니콜라스/.test(l.text), `옛 이름이 남음: ${l.text}`)
+          assert.ok(!/[{}]|변의주|니콜라스/.test(l.text), `이름이 바뀌지 않음: ${l.text}`)
         })
       if (st.t === 'quiz' && src.t === 'quiz') {
         keys.add(lineKey(p.id, i, 'q'))
@@ -191,7 +192,7 @@ for (const x of PERSONAS) {
   for (const k of Object.keys(voice)) assert.ok(keys.has(k), `${x.id} 없는 대사 키 ${k}`)
 }
 assert.equal(JSON.stringify(PROJECTS), before, '원본 프로젝트 불변')
-const t = castProject({ ...PROJECTS[0], id: 'test', steps: [{ t: 'talk', scene: 'office', lines: [{ who: 'lead', text: '케이가 변의주를 부르고 니콜라스는 기다린다.' }] }] }, matesOf(emptyProgress())).steps[0]
+const t = castProject({ ...PROJECTS[0], id: 'test', steps: [{ t: 'talk', scene: 'office', lines: [{ who: 'lead', text: '{lead}가 {senior}를 부르고 {peer}는 기다린다.' }] }] }, matesOf(emptyProgress())).steps[0]
 assert.ok(t.t === 'talk')
 assert.equal(t.lines[0].text, '차보안이 한서버를 부르고 이코딩은 기다린다.')
 assert.equal(charsOf(matesOf(mine)).lead.name, '김팀장')

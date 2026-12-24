@@ -26,19 +26,19 @@ const SEAT_ROLE: Record<SeatId, string> = {
 }
 
 /** 고를 수 있는 성격(자리마다 4가지). 프로젝트 말투는 cast.ts의 voice, 사무실 대화·취향은 FRIENDS */
-export const PERSONAS: { id: string; seat: SeatId; emoji: string; label: string; desc: string; gender: Gender }[] = [
-  { id: 'boan', seat: 'lead', emoji: '🗂️', label: '차분한 확인형', desc: '믿고 맡기되 마지막 확인은 꼭 하는 존댓말 팀장', gender: 'f' },
-  { id: 'lead', seat: 'lead', emoji: '🌟', label: '칭찬 스티커형', desc: '잘한 일을 콕 집어 칭찬하고 스티커까지 붙여 주는 팀장', gender: 'm' },
-  { id: 'bahee', seat: 'lead', emoji: '🧹', label: '무뚝뚝한 챙김형', desc: '짧은 반말에 깐깐하지만 은근히 챙겨 주는 팀장', gender: 'm' },
-  { id: 'jake', seat: 'lead', emoji: '🏓', label: '밝은 승부사형', desc: '영어를 섞어 쓰고 장난기와 승부욕이 많은 팀장', gender: 'm' },
-  { id: 'server', seat: 'senior', emoji: '✏️', label: '그림 설명형', desc: '질문을 반기고 보드에 그려서 알려 주는 선배', gender: 'm' },
-  { id: 'senior', seat: 'senior', emoji: '🪴', label: '조곤조곤 다정형', desc: '말수는 적지만 옆에서 챙겨 주는 다육이 집사 선배', gender: 'm' },
-  { id: 'jiae', seat: 'senior', emoji: '🔧', label: '털털한 실험가형', desc: '새 기술이라면 일단 만들어 보는 반말 선배', gender: 'f' },
-  { id: 'jungwon', seat: 'senior', emoji: '⏱️', label: '영리한 현실파', desc: '평소엔 장난스럽고 업무에선 단호한 존댓말 선배', gender: 'm' },
-  { id: 'coding', seat: 'peer', emoji: '✅', label: '체크리스트형', desc: '배운 것을 하나씩 정리하는 친근한 동기', gender: 'f' },
-  { id: 'peer', seat: 'peer', emoji: '🍖', label: '활발한 먹보형', desc: '먹는 것과 운동을 좋아하는 에너지 넘치는 동기', gender: 'm' },
-  { id: 'yeager', seat: 'peer', emoji: '⚡', label: '직진 행동파', desc: '비효율을 못 참고 바로 움직이는 동기', gender: 'm' },
-  { id: 'sunwoo', seat: 'peer', emoji: '🌞', label: '햇살 리액션형', desc: '리액션이 크고 연습할 땐 진지한 동기', gender: 'm' },
+export const PERSONAS: { id: string; seat: SeatId; emoji: string; label: string; desc: string }[] = [
+  { id: 'boan', seat: 'lead', emoji: '🗂️', label: '차분한 확인형', desc: '믿고 맡기되 마지막 확인은 꼭 하는 존댓말 팀장' },
+  { id: 'lead', seat: 'lead', emoji: '🌟', label: '칭찬 스티커형', desc: '잘한 일을 콕 집어 칭찬하고 스티커까지 붙여 주는 팀장' },
+  { id: 'bahee', seat: 'lead', emoji: '🧹', label: '무뚝뚝한 챙김형', desc: '짧은 반말에 깐깐하지만 은근히 챙겨 주는 팀장' },
+  { id: 'jake', seat: 'lead', emoji: '🏓', label: '밝은 승부사형', desc: '영어를 섞어 쓰고 장난기와 승부욕이 많은 팀장' },
+  { id: 'server', seat: 'senior', emoji: '✏️', label: '그림 설명형', desc: '질문을 반기고 보드에 그려서 알려 주는 선배' },
+  { id: 'senior', seat: 'senior', emoji: '🪴', label: '조곤조곤 다정형', desc: '말수는 적지만 옆에서 챙겨 주는 다육이 집사 선배' },
+  { id: 'jiae', seat: 'senior', emoji: '🔧', label: '털털한 실험가형', desc: '새 기술이라면 일단 만들어 보는 반말 선배' },
+  { id: 'jungwon', seat: 'senior', emoji: '⏱️', label: '영리한 현실파', desc: '평소엔 장난스럽고 업무에선 단호한 존댓말 선배' },
+  { id: 'coding', seat: 'peer', emoji: '✅', label: '체크리스트형', desc: '배운 것을 하나씩 정리하는 친근한 동기' },
+  { id: 'peer', seat: 'peer', emoji: '🍖', label: '활발한 먹보형', desc: '먹는 것과 운동을 좋아하는 에너지 넘치는 동기' },
+  { id: 'yeager', seat: 'peer', emoji: '⚡', label: '직진 행동파', desc: '비효율을 못 참고 바로 움직이는 동기' },
+  { id: 'sunwoo', seat: 'peer', emoji: '🌞', label: '햇살 리액션형', desc: '리액션이 크고 연습할 땐 진지한 동기' },
 ]
 export const personaOf = (id: string) => PERSONAS.find((x) => x.id === id)
 
@@ -239,12 +239,13 @@ export function cleanLook(raw: unknown, base: Look): Look {
   return out
 }
 
-/** 성격 id의 처음 모습으로 만든 동료 */
-export function mateFrom(id: string): Mate {
-  const c = CHARS[id]
-  return { name: c.name, gender: personaOf(id)?.gender ?? 'f', persona: id, look: cleanLook(c, c) }
+const DEFAULT_GENDER: Record<SeatId, Gender> = { lead: 'f', senior: 'm', peer: 'f' }
+/** 자리의 처음 동료(차보안·한서버·이코딩) */
+export function defaultMate(seat: SeatId): Mate {
+  const persona = DEFAULT_CAST[seat]
+  const c = CHARS[persona]
+  return { name: c.name, gender: DEFAULT_GENDER[seat], persona, look: cleanLook(c, c) }
 }
-export const defaultMate = (seat: SeatId) => mateFrom(DEFAULT_CAST[seat])
 
 /** 저장된 동료 설정 → 지금 세 동료. 꾸민 적 없는 자리는 차보안·한서버·이코딩 */
 export function buildMates(saved: Partial<Record<SeatId, Mate>> | undefined): Mates {

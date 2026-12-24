@@ -24,6 +24,7 @@
    npx tsx scripts/test-old-data.ts
    npx tsx scripts/test-board.ts
    npx tsx scripts/test-titles.ts
+   npx tsx scripts/test-old-mates.ts
    npx tsx scripts/check-answers.ts
    ```
 3. 화면을 확인합니다.
@@ -204,3 +205,7 @@
 - 자세한 내용은 AI-GUIDE.md 38절. 웹 화면만 바뀌었고 저장 기록, 골드, 칭호 조건, SQL, 아이폰 앱은 바꾸지 않음.
 - 테스트 페이지에만 올리는 것으로 승인됨. 실제 앱은 사용자가 휴대폰으로 확인한 뒤 따로 승인받아야 함.
 - 실제 아이폰에서 확인할 것: 상태바와 머리글 색이 이어지는지(아이폰 앱 바탕은 예전 남색일 수 있음), 흐린 화면에서 카드 테두리가 보이는지, 띠의 캐릭터가 있는 화면을 스크롤할 때 끊기지 않는지, VoiceOver.
+
+## 29. 옛 인물 정리 1단계 (2026-12-25)
+- 자세한 내용은 AI-GUIDE.md 39절. 화면 문구와 저장 기록은 바뀌지 않음. 로컬 커밋만 했고 어디에도 올리지 않음.
+- 다음: 새 성격 이름과 대사 예시를 사용자가 확인하면 대사를 바꿈.
