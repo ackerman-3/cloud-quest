@@ -28,7 +28,7 @@
 .ad-tools button { min-height: 40px; padding: 0 12px; border: 1px solid #0000001f; border-radius: 10px; background: #ffffffc4; color: #33415a; font-size: 13px; font-weight: 700; }
 .ad-tools button.bad, .ib-comment small.bad { color: #b3352f; }
 .ad-main > .ad-reply { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; }
-.ad-main > .ad-reply.from-admin { background: #e9f2ec; }
+.ad-main > .ad-reply.from-admin { border-color: #b9cdf6; background: #e8f0ff; }
 .ad-reply > .ad-tools { margin-top: 8px; }
 .ad-new { min-height: 46px; }
 .ad-notices li { display: grid; gap: 6px; margin: 0; }

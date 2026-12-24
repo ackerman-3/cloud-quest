@@ -16,6 +16,7 @@ const { TITLES, TITLE_SERIES, titleNews } = await import('../src/data/titles')
 const { SEAT_IDS } = await import('../src/data/mates')
 const S = await import('../src/store')
 const { markTitlesSeen, startTitlesSeen, TITLES_SEEN_KEY, unseenTitles } = await import('../src/titlesSeen')
+const { addAwards, canShowAwards } = await import('../src/titleAward')
 type Progress = import('../src/store').Progress
 
 const day = (n: number) => S.today(new Date(2026, 0, 1 + n))
@@ -141,6 +142,26 @@ console.log('OK 칭호 골드: 단계별 금액·한 번만·저장 안 함·음
   assert.equal(JSON.parse(storage.get(TITLES_SEEN_KEY)!).length, S.ownedTitles(q).size)
 }
 console.log('OK 새 배지 표시')
+
+// ── 칭호 획득 창: 새로 받은 것만, 풀거나 쓰는 중에는 기다렸다가 한 번에 ──
+{
+  const idle = { playing: false, writing: false }
+  const p = finish(9)
+  assert.deepEqual(addAwards([], p, p), [], '이미 가진 칭호는 넣지 않음')
+  assert.equal(canShowAwards([], idle), false, '새 칭호가 없으면 띄우지 않음')
+  const ten = finish(10)
+  const one = addAwards([], p, ten)
+  assert.deepEqual(one, ['design-2'])
+  const two = addAwards(one, ten, S.recordPractice(ten, ids[0], 'quiz', false).next)
+  assert.deepEqual(two, ['design-2', 'review-1'], '기다리는 동안 더 받으면 함께 모음')
+  assert.deepEqual(addAwards(two, p, ten), two, '같은 칭호는 한 번만')
+  assert.equal(canShowAwards(two, { ...idle, playing: true }), false, '문제를 푸는 중')
+  assert.equal(canShowAwards(two, { ...idle, writing: true }), false, '글을 쓰는 중')
+  assert.equal(canShowAwards(two, idle), true, '나온 뒤')
+  assert.ok(addAwards([], base(), every).length === 28, '한꺼번에 여러 개')
+  assert.deepEqual(addAwards([], every, base()), [], '칭호가 줄어드는 변화는 알리지 않음')
+}
+console.log('OK 칭호 획득 창 조건')
 
 // ── 백업·불러오기·초기화 ──
 {

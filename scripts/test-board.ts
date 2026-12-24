@@ -233,6 +233,33 @@ assert.ok(noticeSql.includes('alter table public.notices enable row level securi
 assert.ok(noticeSql.includes('revoke all on public.notices from public, anon, authenticated;'))
 assert.ok(!/grant\s+(select|insert|update|delete|all)\s+on/i.test(noticeSql))
 assert.ok(!/grant execute on function public\.notice_(save|delete)[^;]*anon/.test(noticeSql))
+{
+  // 공지를 본 것으로 하는 때: 불러오거나 문의 탭에 보이는 것만으로는 아니고, markNoticesSeen을 부른 뒤부터
+  const kept = new Map([['cloud-quest-notices-seen-v1', '["a","지워진 공지"]']])
+  const g = globalThis as unknown as { localStorage: unknown; fetch: unknown }
+  const old = { localStorage: g.localStorage, fetch: g.fetch }
+  g.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }
+  let fail = false
+  g.fetch = async () => {
+    if (fail) throw new TypeError('offline')
+    return new Response(JSON.stringify({ notices: [{ ...row('b'), pinned: true }, row('a')] }), { headers: { 'content-type': 'application/json' } })
+  }
+  const N = await import('../src/notices')
+  N.markNoticesSeen()
+  const before = kept.get('cloud-quest-notices-seen-v1')
+  await N.refreshNotices()
+  assert.equal(kept.get('cloud-quest-notices-seen-v1'), before, '불러오기만 해서는 본 것이 아님')
+  N.markNoticesSeen()
+  assert.deepEqual([...kept].map(([k, v]) => [k, JSON.parse(v)]), [['cloud-quest-notices-seen-v1', ['b', 'a']]], '예전 키 그대로, 지금 있는 공지만')
+  fail = true
+  await N.refreshNotices()
+  assert.deepEqual(JSON.parse(kept.get('cloud-quest-notices-seen-v1')!), ['b', 'a'], '연결 실패로 본 기록이 바뀌지 않음')
+  Object.assign(g, old)
+  // 본 것으로 하는 코드는 공지 목록(공지 탭)에만 있다
+  const list = read('src/components/Notices.tsx')
+  assert.ok(list.indexOf('markNoticesSeen()') < list.indexOf('export function PinnedNotices'))
+  for (const f of ['src/App.tsx', 'src/components/InquiryBoard.tsx', 'src/components/Home.tsx']) assert.ok(!read(f).includes('markNoticesSeen'), f)
+}
 console.log('OK 공지사항 입력 검사·안 읽은 수·관리자만 쓰기(SQL 구성 검사, DB 실행 검사는 아님)')
 
 // ── 계정 삭제 ──

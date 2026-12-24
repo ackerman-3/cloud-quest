@@ -35,7 +35,7 @@ export async function refreshNotices() {
     const r = await rpc<{ notices: Notice[] }>('notice_list')
     if (mine === request) set({ notices: r.notices, error: null })
   } catch (e) {
-    if (mine === request) set({ error: e instanceof ServerError && e.kind === 'unready' ? '공지사항을 준비 중이에요.' : '공지를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.' })
+    if (mine === request) set({ error: e instanceof ServerError && e.kind === 'unready' ? '공지를 준비 중이에요.' : '공지를 불러오지 못했어요. 연결을 확인하고 다시 시도해 주세요.' })
   }
 }
 

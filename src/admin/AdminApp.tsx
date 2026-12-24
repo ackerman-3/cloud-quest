@@ -63,10 +63,10 @@ export function AdminApp() {
       </header>
       <nav className="ad-tabs" aria-label="운영자 메뉴">
         <button type="button" className={tab === 'posts' ? 'on' : ''} aria-current={tab === 'posts' ? 'page' : undefined} onClick={() => setTab('posts')}>
-          게시판
+          문의
         </button>
         <button type="button" className={tab === 'notices' ? 'on' : ''} aria-current={tab === 'notices' ? 'page' : undefined} onClick={() => setTab('notices')}>
-          공지사항
+          공지
         </button>
       </nav>
       <main className="ad-main">{tab === 'posts' ? <AdminPosts fail={fail} /> : <AdminNotices fail={fail} />}</main>

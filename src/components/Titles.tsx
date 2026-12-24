@@ -1,4 +1,4 @@
-// 기록 탭 맨 위 "칭호 수집" 카드와 전체 보기(도감). 받음 여부와 진행은 store.ts titleStatus가 기록에서 계산한다.
+// 기록 탭 맨 위 "칭호 수집" 카드와 도감. 받음 여부와 진행은 store.ts titleStatus가 기록에서 계산한다.
 import { useEffect, useRef, useState } from 'react'
 import { GOLD } from '../data/rewards'
 import { tierName, TITLE_SERIES } from '../data/titles'
@@ -19,7 +19,7 @@ function Badge({ s, fresh, open, onOpen }: { s: TitleStatus; fresh: boolean; ope
         <TitleBadge t={s.t} got={s.got} />
         {fresh && <em>NEW</em>}
       </span>
-      <small>{tierName(s.t)}</small>
+      <small className={`tl-tier t${s.t.tier}`}>{tierName(s.t)}</small>
       <span className="tl-name">{s.t.name}</span>
     </button>
   )
@@ -57,7 +57,7 @@ export function TitleCard({ p }: { p: Progress }) {
           칭호 수집 <span className="tl-count">{got.length}/{all.length}</span>
         </h2>
         <button className="ghost small" onClick={() => setBook({ id: null })}>
-          전체 보기
+          도감 열기
         </button>
       </div>
       <div className="bar tl-total" role="progressbar" aria-label="모은 칭호" aria-valuenow={got.length} aria-valuemin={0} aria-valuemax={all.length}>
@@ -71,7 +71,7 @@ export function TitleCard({ p }: { p: Progress }) {
       {next.length ? (
         <button type="button" className="tl-next" onClick={() => setBook({ id: next[0].t.id })}>
           <span>
-            <b>다음 칭호: {next[0].t.name}</b>
+            <b>다음 도전: {next[0].t.name}</b>
             <small>{next[0].t.how}</small>
             <small>{progressText(next[0])}</small>
           </span>
@@ -90,7 +90,7 @@ export function TitleCard({ p }: { p: Progress }) {
   )
 }
 
-/** 전체 보기: 계열마다 브론즈부터 다이아까지 한 줄. 배지를 누르면 그 줄 아래에 조건·진행·골드가 나온다 */
+/** 도감: 계열마다 브론즈부터 다이아까지 한 줄. 배지를 누르면 그 줄 아래에 조건·진행·골드가 나온다 */
 function TitleBook({ all, isFresh, start, onClose }: { all: TitleStatus[]; isFresh: (s: TitleStatus) => boolean; start: string | null; onClose: () => void }) {
   const [open, setOpen] = useState(start)
   const detail = useRef<HTMLDivElement>(null)
@@ -112,15 +112,13 @@ function TitleBook({ all, isFresh, start, onClose }: { all: TitleStatus[]; isFre
             </h3>
             <div className="tl-grid">
               {row.map((s) => (
-
-                  <Badge key={s.t.id} s={s} fresh={isFresh(s)} open={s === sel} onOpen={() => setOpen(s === sel ? null : s.t.id)} />
-
+                <Badge key={s.t.id} s={s} fresh={isFresh(s)} open={s === sel} onOpen={() => setOpen(s === sel ? null : s.t.id)} />
               ))}
             </div>
             {sel && (
               <div className="tl-detail" ref={detail} role="status">
                 <b>
-                  {sel.t.name} <small>{tierName(sel.t)}</small>
+                  {sel.t.name} <small className={`tl-tier t${sel.t.tier}`}>{tierName(sel.t)}</small>
                 </b>
                 <p>{sel.t.how}</p>
                 {!sel.got && <Bar s={sel} />}

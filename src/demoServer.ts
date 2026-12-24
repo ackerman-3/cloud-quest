@@ -37,7 +37,7 @@ export function demoState(): DemoState {
     ],
     reports: [],
     events: [],
-    notices: [{ id: 'demo-n1', title: '공지사항이 새로 생겼어요', body: '이제 새 소식을 여기에서 알려 드려요.\n\n이 글은 미리보기용 예시예요.', pinned: true, created_at: '2026-12-18T00:00:00Z', updated_at: null }],
+    notices: [{ id: 'demo-n1', title: '게시판에 공지가 생겼어요', body: '이제 새 소식을 여기에서 알려 드려요.\n\n이 글은 미리보기용 예시예요.', pinned: true, created_at: '2026-12-18T00:00:00Z', updated_at: null }],
   }
 }
 
@@ -235,9 +235,9 @@ async function handle(url: URL, init: RequestInit, headers: Headers): Promise<Re
   if (url.pathname === '/auth/v1/logout') return new Response(null, { status: 204 })
   const name = url.pathname.split('/rpc/')[1] ?? ''
   const user = headers.get('authorization')?.match(/^Bearer tok-(.+)$/)?.[1]
-  // 미리보기에서 "준비 중"·"연결 안 됨"을 보려면 localStorage의 이 값을 unready·offline으로 바꾼다
+  // 미리보기에서 "준비 중"·"연결 안 됨"을 보려면 localStorage의 이 값을 unready·offline으로, 한쪽만 끊으려면 no-board·no-notice로 바꾼다
   const mode = localStorage.getItem('cloud-quest-demo-mode')
-  if (mode === 'offline') throw new TypeError('Failed to fetch')
+  if (mode === 'offline' || (mode === 'no-board' && name.startsWith('anon_board')) || (mode === 'no-notice' && name.startsWith('notice'))) throw new TypeError('Failed to fetch')
   if (mode === 'unready' && name.startsWith('anon_board')) return json(404, { code: 'PGRST202', message: 'no function' })
   let s = demoState()
   try {

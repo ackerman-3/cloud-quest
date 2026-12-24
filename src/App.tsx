@@ -13,13 +13,12 @@ import { CharsContext } from './components/chars'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { Study } from './components/Study'
 import { InquiryBoard } from './components/InquiryBoard'
-import { Notices } from './components/Notices'
 import { refreshNotices, useNotices } from './notices'
 import { castProject } from './data/cast'
 import { ATTEND_GOLD, GOLD, PRACTICE_RATE } from './data/rewards'
 import { PROJECTS, LEVELS } from './data/projects'
-import { titleNews as newsText, titleOf } from './data/titles'
-import { TitleBadge } from './components/TitleBadge'
+import { TitleAward } from './components/TitleAward'
+import { addAwards, canShowAwards } from './titleAward'
 import { startTitlesSeen } from './titlesSeen'
 import { CHARS } from './data/characters'
 import { charsOf } from './data/mates'
@@ -59,29 +58,7 @@ type View =
   | { v: 'play'; id: string; resume?: Session | null; only?: PracticeKind }
   | { v: 'practiceResult'; id: string; x: Practice; newTitles: string[] }
   | { v: 'result'; id: string; c: Completion; levelUp: number | null; newTitles: string[] }
-  | { v: 'notices' }
   | { v: 'board' }
-
-/** 결과 화면의 새 칭호: 배지, 이름, 칭호마다 받은 금액 */
-function NewTitles({ ids }: { ids: string[] }) {
-  const list = ids.flatMap((id) => titleOf(id) ?? [])
-  if (!list.length) return null
-  return (
-    <div className="levelup tl-got">
-      <small>새 칭호 획득</small>
-      {list.map((t) => (
-        <span key={t.id}>
-          <TitleBadge t={t} got />
-          <b>{t.name}</b>
-          <em>
-            +{t.gold}
-            {GOLD}
-          </em>
-        </span>
-      ))}
-    </div>
-  )
-}
 
 export default function App() {
   const [progress, setP] = useState<Progress>(() => {
@@ -148,10 +125,12 @@ export default function App() {
     saveProgress(p)
   }
 
-  /** 결과 화면을 거치지 않고 새로 받은 칭호를 알리는 글(없으면 빈 글) */
-  const titleNews = (before: Progress, after: Progress) => {
-    const got = newTitles(before, after)
-    return got.length ? `새 칭호 ${newsText(got)}` : ''
+  // 새로 받아 "칭호 획득!" 창에 보여 줄 칭호. 백업 불러오기와 초기화는 setProgress만 부르므로 여기에 들어오지 않는다
+  const [awards, setAwards] = useState<string[]>([])
+  /** 기록을 저장하고, 그 일로 새로 받은 칭호를 알린다 */
+  const earn = (before: Progress, after: Progress) => {
+    setProgress(after)
+    setAwards((w) => addAwards(w, before, after))
   }
 
   // iCloud 자동 백업(아이폰 앱에서 켠 경우): 기록이 바뀌고 10초 동안 조용하면 iCloud에 올린다
@@ -172,8 +151,8 @@ export default function App() {
       const cur = loadProgress()
       const next = checkIn(cur)
       if (!next) return
-      setProgress(next)
-      setNotice([`📅 오늘 출석 보상 +${ATTEND_GOLD}${GOLD}`, titleNews(cur, next)].filter(Boolean).join('\n'))
+      earn(cur, next)
+      setNotice(`📅 오늘 출석 보상 +${ATTEND_GOLD}${GOLD}`)
     }
     attend()
     const onVis = () => {
@@ -194,11 +173,14 @@ export default function App() {
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
-  // 알림은 메뉴가 있는 화면에만 뜬다. 문제를 풀던 중이면 나온 뒤에 보여 준다
-  const noticeOn = view.v !== 'play' && view.v !== 'result' && view.v !== 'practiceResult'
+  const [writing, setWriting] = useState(false) // 게시판에 글을 쓰는 중
+  const awardOn = canShowAwards(awards, { playing: view.v === 'play', writing: view.v === 'board' && writing })
+  const award = awardOn && <TitleAward ids={awards} onClose={() => setAwards([])} />
+  // 알림은 메뉴가 있는 화면에만 뜬다. 문제를 풀던 중이면 나온 뒤에, 칭호 창이 떠 있으면 닫은 뒤에 보여 준다
+  const noticeOn = view.v !== 'play' && view.v !== 'result' && view.v !== 'practiceResult' && !awardOn
   const mates = useMemo(() => matesOf(progress), [progress])
   const mateChars = useMemo(() => charsOf(mates), [mates])
-  const busy = view.v === 'play' || view.v === 'board' // 풀던 문제와 쓰던 글을 새로고침으로 잃지 않게
+  const busy = view.v === 'play' || view.v === 'board' || awardOn // 풀던 문제, 쓰던 글, 보던 칭호 창을 새로고침으로 잃지 않게
   useEffect(() => {
     if (newVersion && !busy) applyUpdate(newVersion)
   }, [newVersion, busy])
@@ -209,7 +191,8 @@ export default function App() {
     return () => clearTimeout(t)
   }, [notice, noticeOn])
 
-  const toast = notice && <div className="toast top-toast">{notice}</div>
+  // 기록과 게시판은 위쪽에 제목이 있어 아래 메뉴 위에 띄운다
+  const toast = notice && noticeOn && <div className={`toast top-toast ${tab === 'records' || view.v === 'board' ? 'low' : ''}`}>{notice}</div>
 
   /** drop: 버려도 된다고 답한 진행 중 프로젝트. 그사이 다른 프로젝트로 바뀌었으면 다시 묻는다 */
   const start = (id: string, drop?: string) => {
@@ -269,7 +252,6 @@ export default function App() {
             )}
             <small>보유 {goldBalance(progress).toLocaleString('ko-KR')}{GOLD}</small>
           </div>
-          <NewTitles ids={view.newTitles} />
           <p className="muted small-note">
             다시 하기는 오늘 완료 수·별점·승급에는 반영되지 않아요. 보상은 프로젝트 기본 골드의 {Math.round(PRACTICE_RATE[view.x.kind] * 100)}%예요.
           </p>
@@ -282,6 +264,7 @@ export default function App() {
             </button>
           </div>
         </div>
+        {award}
       </div>
     )
   }
@@ -317,7 +300,7 @@ export default function App() {
           onFinish={({ stars, peeked }) => {
             if (view.only) {
               const { next, practice: x } = recordPractice(progress, project.id, view.only, peeked)
-              setProgress(next)
+              earn(progress, next)
               setView({ v: 'practiceResult', id: project.id, x, newTitles: newTitles(progress, next) })
               window.scrollTo(0, 0)
               return
@@ -325,7 +308,7 @@ export default function App() {
             const before = unlockedLevel(progress)
             const { next, completion } = recordCompletion(progress, project.id, stars, peeked)
             const got = newTitles(progress, next)
-            setProgress(next)
+            earn(progress, next)
             setSession(null)
             const after = unlockedLevel(next)
             setView({ v: 'result', id: project.id, c: completion, levelUp: after > before ? after : null, newTitles: got })
@@ -390,7 +373,6 @@ export default function App() {
               🎉 승급! <b>{LEVELS[view.levelUp - 1].name}</b>가 되었어요. {LEVELS[view.levelUp - 1].diff} 프로젝트가 열렸어요.
             </div>
           )}
-          <NewTitles ids={view.newTitles} />
           <div className="row-center">
             <button className="ghost" onClick={() => goTab('home')}>
               메인으로
@@ -403,6 +385,7 @@ export default function App() {
           </div>
         </div>
         {startDialog}
+        {award}
       </div>
     )
   }
@@ -412,17 +395,11 @@ export default function App() {
     <div className="with-nav">
       {toast}
       {view.v === 'board' ? (
-        <InquiryBoard onBack={() => goTab('home')} />
-      ) : view.v === 'notices' ? (
-        <Notices onBack={() => goTab('home')} />
+        <InquiryBoard onBack={() => goTab('home')} onWriting={setWriting} />
       ) : tab === 'office' ? (
         <Office
           progress={progress}
-          setProgress={(next) => {
-            const news = titleNews(progress, next)
-            setProgress(next)
-            if (news) setNotice(news)
-          }}
+          setProgress={(next) => earn(progress, next)}
         />
       ) : tab === 'study' ? (
         <Study onStart={(id) => start(id)} unlocked={unlockedLevel(progress)} />
@@ -432,14 +409,6 @@ export default function App() {
           onTab={goTab}
           onGift={() => goTab('office')}
           newNotices={notices.unseen}
-          onNotices={
-            notices.enabled
-              ? () => {
-                  setView({ v: 'notices' })
-                  window.scrollTo(0, 0)
-                }
-              : undefined
-          }
           onBoard={() => {
             setView({ v: 'board' })
             window.scrollTo(0, 0)
@@ -499,6 +468,7 @@ export default function App() {
         ))}
       </nav>
       {startDialog}
+      {award}
     </div>
     </CharsContext>
   )

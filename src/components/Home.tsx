@@ -8,7 +8,6 @@ import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
 import { GOLD } from '../data/rewards'
-import noticeArt from '../assets/nav/notice.png'
 import { ItemArt, PixelArt } from './Office'
 import { TitleCard } from './Titles'
 import loungeImg from '../assets/lounge.webp'
@@ -177,6 +176,29 @@ function RankRewards({ progress, onOpen }: { progress: Progress; onOpen: () => v
   )
 }
 
+/** 홈 게시판 버튼 그림: 로고처럼 겹친 카드 */
+function BoardArt() {
+  return (
+    <svg viewBox="0 0 32 32" aria-hidden="true">
+      <rect x="8" y="3" width="16" height="9" rx="3" fill="#c0d0f8" />
+      <rect x="6" y="6" width="20" height="11" rx="3.5" fill="#8caaf3" />
+      <rect x="3.5" y="9.5" width="25" height="19" rx="4.5" fill="#4070e0" />
+      <path d="M9 16h14M9 21.5h9" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** 기록 머리글 그림: 로고의 겹친 카드에 별 */
+function GrowthArt() {
+  return (
+    <svg viewBox="0 0 66 60" aria-hidden="true">
+      <rect x="16" y="3" width="34" height="20" rx="6" fill="#c0d0f8" />
+      <rect x="12" y="8" width="42" height="24" rx="7" fill="#8caaf3" />
+      <rect x="7" y="14" width="52" height="42" rx="9" fill="#4070e0" />
+      <path d="M33 21l4.3 8.7 9.6 1.4-7 6.8 1.7 9.5-8.6-4.5-8.6 4.5 1.7-9.5-7-6.8 9.6-1.4z" fill="#fff" />
+    </svg>
+  )
+}
 
 export function Home({
   progress,
@@ -188,7 +210,6 @@ export function Home({
   onReset,
   onGift,
   newNotices,
-  onNotices,
   onBoard,
   section,
   onTab,
@@ -202,7 +223,6 @@ export function Home({
   onReset: () => void
   onGift: () => void
   newNotices: number
-  onNotices?: () => void
   onBoard: () => void
   section: 'home' | 'projects' | 'records'
   onTab: (t: 'projects' | 'records' | 'study') => void
@@ -241,6 +261,8 @@ export function Home({
   const doneIds = new Set(progress.completions.map((c) => c.projectId))
   const nextRec = [...PROJECTS].sort((a, b) => a.level - b.level).find((p) => p.level <= unlocked && !doneIds.has(p.id))
 
+  /** 홈 상단과 기록 머리글에 같이 쓴다 */
+  const nextStep = nextL ? `${nextL.name.split(' ')[0]}까지 ${lvl.diff} ${Math.max(0, nextNeed)}건` : '최고 직급'
   const streakDays = streak(progress)
   const xpPct = nextL ? Math.min(100, (doneProjects(progress, unlocked).length / nextL.need) * 100) : 100
   const mateChars = useMemo(() => charsOf(matesOf(progress)), [progress])
@@ -271,7 +293,7 @@ export function Home({
             </b>
             <span className="hud-xp">
               <i style={{ width: `${xpPct}%` }} />
-              <small>{nextL ? `${nextL.name.split(' ')[0]}까지 ${lvl.diff} ${Math.max(0, nextNeed)}건` : '최고 직급'}</small>
+              <small>{nextStep}</small>
             </span>
           </span>
         </button>
@@ -306,17 +328,11 @@ export function Home({
                 <em style={{ width: `${Math.min(100, (tCount / goal) * 100)}%` }} />
               </i>
             </div>
-            {onNotices && (
-              <button type="button" className="lobby-news" onClick={onNotices} aria-label={newNotices > 0 ? `공지사항, 새 공지 ${newNotices}개` : '공지사항'}>
-                <img src={noticeArt} alt="" draggable={false} />
-                <b>공지사항</b>
-                {newNotices > 0 && <em aria-hidden="true">{newNotices > 9 ? '9+' : newNotices}</em>}
-              </button>
-            )}
           </div>
-          <button className="lobby-inquiry" onClick={onBoard}>
-            <span className="ib-mini-note" aria-hidden>✎</span>
-            <span><b>문의 게시판</b></span>
+          <button type="button" className="lobby-board" onClick={onBoard} aria-label={newNotices > 0 ? `게시판, 새 공지 ${newNotices}개` : '게시판'}>
+            <BoardArt />
+            <b>게시판</b>
+            {newNotices > 0 && <em aria-hidden="true">{newNotices > 9 ? '9+' : newNotices}</em>}
           </button>
           {lobby.map((m) => (
             <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={onGift} aria-label={`${mateChars[m.id].name} — 사무실로 가기`}>
@@ -504,6 +520,16 @@ export function Home({
 
       {section === 'records' && (
         <>
+      <header className="rc-hero">
+        <div>
+          <h1>나의 성장 기록</h1>
+          <p>
+            {lvl.name} · {nextL ? nextStep : '최고 직급이에요'}
+          </p>
+        </div>
+        <GrowthArt />
+      </header>
+
       <TitleCard key={run} p={progress} />
 
       <section className="card rc-sum" aria-label="학습 요약">

@@ -357,6 +357,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 앱 안인지 구분: `env.ts` `IS_APP`(주소가 `capacitor:`). 백업은 내려받기 대신 공유 창, 자동 새로고침(update.ts)은 동작하지 않음, 웹 푸시는 지원 안 됨.
 
 ## 26. 공지사항·사무실 갈색 (2026-12-18) — 23절의 사무실 색, 25절의 웹 푸시 내용보다 우선
+> 2026-12-24에 홈의 공지 버튼을 없애고 게시판의 "공지" 탭으로 옮겼습니다(37절).
 > 공지 쓰기·수정·삭제는 2026-12-23부터 운영자 페이지에서만 합니다(35절). 앱은 읽기만 합니다.
 - 1:1 채팅과 메시지 푸시 알림을 없앰(코드·SQL·함수 원본은 `unused/chat-20261218/`). 서버의 채팅 테이블은 그대로 둠. 예전 기기에 남은 `push-worker.js`는 `update.ts` `retireMessageWorker`가 해제함.
 - 공지사항: 홈 라운지 왼쪽 위 종 모양 버튼 → App view `notices` → `components/Notices.tsx`. 안 본 공지 수를 빨간 숫자로 표시(본 공지 id는 이 기기 `cloud-quest-notices-seen-v1`).
@@ -432,7 +433,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 사용자 앱에는 로그인·가입·계정·프로필·랭킹·서버 동기화가 없다. 기록은 기기 저장 공간에만 있고 옮길 때는 파일·iCloud 백업을 쓴다. 없앤 코드는 `unused/login-ranking-20261223/`.
 - **기존 기기 기록 보호**: `src/oldAccount.ts` `forgetOldLogin`이 앱을 열 때 예전 로그인 키 4개만 이름을 정확히 적어 지운다. `cloud-quest-progress-v1`·`cloud-quest-session-v1`·`cloud-quest-progress-other-account`와 `test:` 쪽 키는 건드리지 않는다. 검사: `scripts/test-old-data.ts`(예전 test-sync.ts 대체).
 - 칭호: 2026-12-24에 28개로 다시 짬(36절). 대표 칭호 고르기는 없다.
-  - 알림: 프로젝트 완료와 다시 하기는 결과 화면, 출석·구매·선물·대화는 위쪽 알림(App.tsx `titleNews`). 문제를 풀던 중이면 나온 뒤에 보인다.
+  - 알림: 2026-12-24부터 "칭호 획득!" 창(37절).
 - 익명 게시판: 화면 `components/InquiryBoard.tsx`, 호출 `src/board.ts`·`src/server.ts`(supabase-js 없이 fetch), 입력 검사 `data/board.ts`.
   - 기기 비밀 값과 닉네임은 `src/boardDevice.ts`. 비밀 값은 글을 쓰거나 신고할 때 처음 만들고, 서버에는 해시만 저장하며, 백업에는 넣지 않는다. 그래서 기기를 바꾸면 내 글·비공개 글을 다시 볼 수 없다.
   - 분류 값: `question` 문제 문의 / `bug` 오류 제보 / `etc` 기타(`data/board.ts`와 SQL이 같아야 함). "내 글"은 분류와 함께 쓸 수 있는 별도 단추다.
@@ -447,6 +448,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 확인: 가짜 서버와 크롬 320·375·820 폭에서 확인함. SQL은 PGlite(PostgreSQL 17.5·19)에 Supabase 역할·기본 권한을 흉내 내어 적용·재실행·권한·횟수 제한·되돌리기까지 실행해 확인함. **동시 요청 잠금, 실제 Supabase와 아이폰에서는 아직 확인하지 않음.**
 
 ## 36. 게시판 목록, 기록 탭, 칭호 28개 (2026-12-24) — 29절의 화면과 35절의 칭호보다 우선
+> 배지 그림, 칭호 알림, 게시판 목록 모양과 이름은 37절이 우선입니다.
 - 게시판: 한 줄 목록(`InquiryBoard.tsx` `.ib-row`). 서버 함수 `anon_board_create`가 `p_color`를 꼭 받으므로 `src/board.ts`가 늘 `BOARD_COLOR`('lemon')를 보내고, 받은 색은 보지 않는다. SQL은 바꾸지 않았다.
 - 기록 탭: 칭호 카드 `components/Titles.tsx`, 데이터 카드 `components/DataCard.tsx`, 함께 쓰는 시트 `components/Sheet.tsx`(useSheet), 스타일 `src/records.css`. "모은 별"은 프로젝트마다 최고 별의 합(`totalStars`), "연속 학습"은 홈과 같은 `streak`.
 - 칭호: 목록 `data/titles.ts`, 계산 `store.ts` `titleStatus`(진행)·`ownedTitles`(받은 것)·`nextTitles`(다음 후보), 배지 그림 `components/TitleBadge.tsx`, 단계별 금액 `rewards.ts` `TITLE_TIERS`.
@@ -458,3 +460,18 @@ scripts/check-answers.ts  정답 자동 점검
 - 기록 초기화: 하루 목표만 남는다. iCloud 자동 백업이 켜져 있으면 iCloud 백업도 빈 기록으로 바뀌므로 초기화 시트에 알린다(동작은 예전과 같음).
 - 검사: `npx tsx scripts/test-titles.ts`(GitHub Actions에도 연결함).
 - 확인: 가짜 서버와 크롬 320·375·820 폭, 가짜 아이폰 앱 통로로 iCloud 화면까지 확인함. **실제 아이폰, 실제 iCloud, 실제 Supabase에서는 확인하지 않음.**
+
+## 37. 연한 로고 색, 방패 배지, 칭호 획득 창, 게시판 하나로 (2026-12-24) — 26·35·36절의 화면보다 우선
+- 색: 앱 로고의 연한 하늘·파랑과 흰 카드. 기록 탭·칭호는 `records.css`, 게시판은 `board.css`의 `.inquiry-board`에서 `--line` 같은 변수를 바꿔 쓴다. 본문 글자 대비는 4.5:1 이상을 지킨다.
+- 기록 탭 머리글: Home.tsx `.rc-hero`. 다음 승급까지 남은 것은 홈 상단과 같은 `nextStep`.
+- 배지: `components/TitleBadge.tsx`. 방패와 단계별 장식(날개·왕관·보석)은 코드로 그리고 색은 `.tb-t0~4`. 칭호의 id·이름·조건·골드는 그대로.
+- 칭호 획득 창: `components/TitleAward.tsx`, 모으고 띄우는 조건은 `src/titleAward.ts`.
+  - App.tsx `earn(before, after)`로 저장한 기록만 새 칭호를 모은다(출석·완료·다시 하기·사무실). 백업 불러오기와 초기화는 `setProgress`만 부르므로 뜨지 않는다. 기록이 바뀌는 기능을 새로 만들면 `earn`을 쓸 것.
+  - 문제를 풀거나(play) 글·답글을 쓰는 중(InquiryBoard `onWriting`)에는 기다린다. 기다리는 목록은 저장하지 않으므로 그사이 앱을 끄면 창은 뜨지 않고 기록 탭의 NEW로만 보인다.
+  - 결과 화면에는 칭호 칸 없이 골드 합계만 있다. 출석 알림은 창을 닫은 뒤에 뜨고, 기록·게시판에서는 제목을 가리지 않게 아래 메뉴 위에 뜬다.
+- 게시판: 홈 버튼은 `.lobby-board` 하나. `InquiryBoard.tsx`에 문의·공지 탭이 있고, 공지 목록과 중요 공지 줄은 `Notices.tsx`(`NoticeList`·`PinnedNotices`).
+  - 본 공지 키는 예전 그대로 `cloud-quest-notices-seen-v1`. `markNoticesSeen`은 `NoticeList`에서만 부른다.
+  - 두 탭은 서로 다른 서버 함수를 불러 한쪽이 실패해도 다른 쪽은 보인다. 미리보기에서 `cloud-quest-demo-mode`를 `no-board`·`no-notice`로 두면 볼 수 있다.
+- 운영자 페이지는 메뉴 이름만 "문의"·"공지"로 바꿨다. SQL은 바꾸지 않았다.
+- `src/assets/nav/notice.png`(예전 공지 종 그림)는 남아 있지만 쓰지 않는다.
+- 확인: 가짜 서버와 크롬 320·375·820 폭. **실제 아이폰, 화면 낭독기, 실제 Supabase에서는 확인하지 않음.**
