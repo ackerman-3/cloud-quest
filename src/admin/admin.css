@@ -1,4 +1,4 @@
-/* 운영자 페이지. 색과 글꼴은 사용자 앱(index.css), 메모 색은 board.css를 함께 쓴다 */
+/* 운영자 페이지. 색과 글꼴은 사용자 앱(index.css), 글·답글 모양은 board.css를 함께 쓴다 */
 .ad { min-height: 100vh; padding-bottom: calc(40px + env(safe-area-inset-bottom, 0px)); }
 .ad-head { position: sticky; top: var(--sat); z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 54px; padding: 6px 16px; color: #fff; background: #1c2c57; }
 .ad-head b { font: 800 17px var(--font-title); }
@@ -13,14 +13,14 @@
 .ad-form textarea { resize: vertical; line-height: 1.6; }
 .ad-filters button { min-height: 40px; }
 .ad-list, .ad-notices { display: grid; gap: 10px; padding: 0; list-style: none; }
-.ad-list button { display: grid; gap: 6px; width: 100%; padding: 14px; border: 0; border-radius: 12px; background: var(--note); color: #3e4149; text-align: left; font-size: 13px; line-height: 1.5; }
+.ad-list button { display: grid; gap: 6px; width: 100%; padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); text-align: left; font-size: 13px; line-height: 1.5; }
 .ad-list b { font-size: 15.5px; }
-.ad-list small, .ad-post small { color: #5d5a4d; }
+.ad-list small, .ad-post small { color: var(--sub); }
 .ad-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
-.ad-marks i { padding: 0 7px; border-radius: 6px; background: #ffffffa8; font-style: normal; line-height: 20px; }
+.ad-marks i { padding: 0 7px; border-radius: 6px; background: #eef1f8; font-style: normal; line-height: 20px; }
 .ad-marks .bad { background: #b3352f; color: #fff; }
 .ad-marks .ok { background: #286455; color: #fff; }
-.ad-post { padding: 18px 16px; border-radius: 14px; background: var(--note); color: #3e4149; }
+.ad-post { padding: 18px 16px; border: 1px solid var(--line); border-radius: 14px; background: #fff; color: var(--ink); }
 .ad-post h1 { margin: 8px 0 4px; font-size: 20px; line-height: 1.4; }
 .ad-post .ib-body { margin: 14px 0 0; }
 .ad-h2 { font-size: 16px; }

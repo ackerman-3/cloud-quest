@@ -422,14 +422,6 @@ h3 {
   font-size: 12px;
   margin-top: 10px;
 }
-.warn-note {
-  background: #fff6e2;
-  color: #7a5200;
-  padding: 10px 12px;
-  border-radius: 10px;
-  font-size: 13px;
-  margin: 0 0 10px;
-}
 .ok-note {
   background: #e6f6ee;
   color: #145c3a;
@@ -437,17 +429,6 @@ h3 {
   border-radius: 10px;
   font-size: 13px;
 }
-.backup {
-  display: grid;
-  gap: 12px;
-}
-/* 백업 묶음(2026-12-18): iCloud(아이폰 앱만) · 파일 */
-.bk-group { display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--tint, #f7f9fc); }
-.bk-group h3 { margin: 0; font-size: 15px; }
-.bk-sub { margin: 0; font-size: 13px; color: var(--sub); line-height: 1.5; }
-.bk-group .row-wrap button { flex: 1 1 140px; }
-.bk-auto { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
-.bk-auto input { width: 20px; height: 20px; margin: 0; flex: none; }
 .goal {
   display: flex;
   gap: 10px;
@@ -1492,22 +1473,6 @@ details summary {
   padding-bottom: 64vh;
 }
 
-.reset-box {
-  border-top: 1px solid var(--line);
-  padding-top: 12px;
-}
-.reset-confirm {
-  background: #fdf0f0;
-  border: 1px solid #f0c4c4;
-  border-radius: 10px;
-  padding: 12px;
-  font-size: 14px;
-}
-.reset-confirm p {
-  margin: 6px 0 10px;
-  line-height: 1.6;
-  color: #6b2a2a;
-}
 /* ── 정답과 비교 ── */
 .diff {
   background: #fff8e6;
@@ -3150,9 +3115,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 문의 게시판(board.css가 뒤에 오므로 한 단계 더 구체적으로) */
 
 .inquiry-board .ib-head { background: #1c2c57; }
-.inquiry-board .ib-primary { background: var(--navy); box-shadow: none; font-weight: 700; }
-.inquiry-board .ib-big-note { border-radius: 12px; box-shadow: 0 8px 20px rgba(120, 95, 20, 0.14); }
-.inquiry-board .ib-login p { color: #666a60; }
 
 /* 보이는 크기는 그대로, 누르는 높이만 44px */
 .card-head button.small, .tabs button, .quests li button, .me-swatches button { position: relative; }
@@ -3169,7 +3131,6 @@ button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 /* 홈 버튼 아래 이름이 원에 가리지 않게 */
 .bottom-nav > button.bn-center .bn-icon { width: 50px; height: 50px; }
 .o-portrait .o-portrait-spr { top: 3%; }
-.inquiry-board .ib-intro p { color: #666a60; }
 /* 긴 문장이 있는 카드가 화면보다 넓어지지 않게 */
 .home .card, .dash > * { min-width: 0; max-width: 100%; }
 /* 작은 화면에서 홈 상단이 옆으로 넘치지 않게 */
@@ -3270,35 +3231,18 @@ p, li, dd, blockquote { text-wrap: pretty; }
 /* 한 줄 말줄임 */
 .t-1,
 .play-title b,
-.hud-who b,
-.ib-note-bottom > span:first-child {
+.hud-who b {
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
 /* 여러 줄 말줄임 */
 .t-2,
 .node-label,
-.pal-text small,
-.ib-note strong {
+.pal-text small {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
 }
-.t-3,
-.ib-note > p {
+.t-3 {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden;
 }
 
-/* 기록 탭 "모은 칭호"(2026-12-23) */
-.tt-count { color: var(--accent); font-size: 15px; font-variant-numeric: tabular-nums; }
-.tt-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0; }
-.tt-list { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
-.tt-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 8px; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; }
-.tt-list b, .tt-list small { display: block; }
-.tt-list b { font-size: 14px; }
-.tt-list small { color: var(--sub); font-size: 12.5px; line-height: 1.45; }
-.tt-list em { color: var(--accent); font-size: 12px; font-style: normal; font-weight: 700; }
-.tt-list .locked { border-style: dashed; background: #f7f8fb; }
-.tt-list .locked b { color: var(--sub); }
-.tt-list .locked > span:first-child { opacity: .45; }
-.tt-list .locked em { color: var(--sub); }
 .top-toast { white-space: pre-line; }
-@media (min-width: 700px) { .tt-list { grid-template-columns: 1fr 1fr; } }

@@ -2,27 +2,26 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { unseenCount, validateNotice } from '../src/data/notices'
-import { BOARD_CATEGORIES, boardLength, CONTEXT_MAX, newDraft, NOTE_COLORS, quizContext, validatePost, validateReply, type PostDraft } from '../src/data/board'
+import { BOARD_CATEGORIES, boardLength, CONTEXT_MAX, newDraft, quizContext, validatePost, validateReply, type PostDraft } from '../src/data/board'
 import { ADJ, cleanNickname, isNickname, NICKNAME_BLOCKED, NICKNAME_SHAPE, nicknameError, NOUN, randomNickname } from '../src/data/nicknames'
 import { PROJECTS } from '../src/data/projects'
 import { demoRpc, demoState } from '../src/demoServer'
 import { errorKind } from '../src/server'
+import { createBoardPost } from '../src/board'
 
 const read = (f: string) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 
 // ── 입력 ──
-const valid: PostDraft = { title: '새 기능 문의', body: '보고 싶은 기능이 있어요.\n두 번째 줄', category: 'etc', color: 'mint', is_private: true, context: null }
+const valid: PostDraft = { title: '새 기능 문의', body: '보고 싶은 기능이 있어요.\n두 번째 줄', category: 'etc', is_private: true, context: null }
 assert.deepEqual(validatePost({ ...valid, title: '  새 기능 문의  ' }), valid)
 for (const title of ['', ' '.repeat(8), '가'.repeat(81), '제목\n줄바꿈', '\u0000']) assert.throws(() => validatePost({ ...valid, title }))
 for (const body of ['', '\n\t  ', '가'.repeat(3001), '본문\u0000']) assert.throws(() => validatePost({ ...valid, body }))
 assert.doesNotThrow(() => validatePost({ ...valid, title: '가'.repeat(80), body: '가'.repeat(3000) }))
 assert.equal(boardLength('가😀'), 2)
 assert.throws(() => validatePost({ ...valid, category: 'admin' as PostDraft['category'] }))
-assert.throws(() => validatePost({ ...valid, color: 'red' as PostDraft['color'] }))
 assert.equal(validateReply('  답글\n입니다  '), '답글\n입니다')
 for (const bad of [' \n\t', '가'.repeat(1501)]) assert.throws(() => validateReply(bad))
 assert.equal(validateReply('<img src=x onerror=alert(1)>'), '<img src=x onerror=alert(1)>')
-assert.deepEqual([BOARD_CATEGORIES.length, NOTE_COLORS.length], [3, 6])
 assert.deepEqual([newDraft().is_private, newDraft().category, newDraft('x').category], [false, 'question', 'question'], '처음은 공개, 해설에서 열면 문제 문의')
 assert.deepEqual(BOARD_CATEGORIES.map((c) => [c.id, c.label]), [['question', '문제 문의'], ['bug', '오류 제보'], ['etc', '기타']])
 for (const p of PROJECTS) assert.ok(boardLength(quizContext(p.title, 99)) <= CONTEXT_MAX, p.title)
@@ -38,6 +37,29 @@ const reasons: [RegExp, string[]][] = [
 for (const [why, list] of reasons) for (const bad of list) assert.match(nicknameError(bad) ?? '', why, JSON.stringify(bad))
 assert.ok(!isNickname(' 졸린 판다') && !isNickname(null) && cleanNickname(' 졸린 판다 ') === '졸린 판다')
 console.log('OK 글·답글 입력, 자동 첨부 길이, 닉네임 규칙과 막는 이유')
+
+// ── 앱은 색을 고르지 않고 서버에 늘 'lemon'을 보낸다 ──
+{
+  const real = globalThis.fetch
+  const sent: Record<string, unknown>[] = []
+  globalThis.fetch = (async (_: unknown, init?: RequestInit) => {
+    sent.push(JSON.parse(String(init?.body)))
+    return new Response(JSON.stringify('new-id'), { status: 200, headers: { 'content-type': 'application/json' } })
+  }) as typeof fetch
+  try {
+    assert.equal(await createBoardPost(valid, '졸린 판다', 'r1'), 'new-id')
+    // 예전 화면에서 색을 고른 채 남아 있던 초안도 같은 값으로 보낸다
+    await createBoardPost({ ...valid, color: 'rose' } as PostDraft, '졸린 판다', 'r2')
+  } finally {
+    globalThis.fetch = real
+  }
+  assert.deepEqual(sent.map((x) => x.p_color), ['lemon', 'lemon'])
+  assert.deepEqual([sent[0].p_title, sent[0].p_category, sent[0].p_private], ['새 기능 문의', 'etc', true])
+  assert.ok(!('color' in newDraft()))
+  assert.match(read('supabase/anon-board.sql'), /color in \('lemon'/, '서버가 받는 색')
+  for (const f of ['src/components/InquiryBoard.tsx', 'src/admin/AdminPosts.tsx']) assert.ok(!/메모|note-|\.color/.test(read(f)), `${f}: 메모지 모양과 말이 남음`)
+  console.log('OK 색 없이 글쓰기')
+}
 
 // ── 가짜 서버로 권한 확인 ──
 {

@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { addBoardReply, boardMessage, createBoardPost, deleteMine, getBoardPost, keptDrafts, listBoard, reportBoard, requestIds, type BoardTab } from '../board'
 import { boardNickname, saveNickname } from '../boardDevice'
-import { BOARD_CATEGORIES, boardDate, boardLength, BODY_MAX, categoryName, newDraft, NOTE_COLORS, REPLY_MAX, TITLE_MAX, type BoardDetail, type BoardKind, type BoardList, type PostDraft } from '../data/board'
+import { BOARD_CATEGORIES, boardDate, boardDay, boardLength, BODY_MAX, categoryName, newDraft, REPLY_MAX, TITLE_MAX, type BoardDetail, type BoardKind, type BoardList, type PostDraft } from '../data/board'
 import { cleanNickname, nicknameError, randomNickname } from '../data/nicknames'
 import { ConfirmDialog } from './ConfirmDialog'
 import '../board.css'
@@ -144,7 +144,7 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
       dropDraft()
       if (report) return go('sent')
       openPost(id)
-      setNotice('메모를 남겼어요.')
+      setNotice('글을 올렸어요.')
     })
   }
   const submitReply = (e: FormEvent) => {
@@ -169,7 +169,7 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
       await (a.do === 'delete' ? deleteMine : reportBoard)(a.kind, a.id)
       if (a.kind === 'post') toList()
       else if (detail) await load(detail.post.id, detail.replies_offset)
-      setNotice(a.do === 'report' ? '신고했어요. 이 기기에서는 더 보이지 않아요.' : a.kind === 'post' ? '메모를 삭제했어요.' : '답글을 삭제했어요.')
+      setNotice(a.do === 'report' ? '신고했어요. 이 기기에서는 더 보이지 않아요.' : a.kind === 'post' ? '글을 삭제했어요.' : '답글을 삭제했어요.')
     })
   }
 
@@ -194,7 +194,9 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
         <button type="button" onClick={back} disabled={working} aria-label={report ? '풀던 문제로' : view === 'list' ? '홈으로' : '게시판 목록으로'}>
           ‹
         </button>
-        <b>{report ? '문제 문의' : view === 'compose' ? '메모 남기기' : '문의 게시판'}</b>
+        <b role="heading" aria-level={1}>
+          {report ? '문제 문의' : view === 'compose' ? '글쓰기' : '문의 게시판'}
+        </b>
         {view === 'list' ? (
           <button type="button" onClick={() => setRefresh((n) => n + 1)} aria-label="새로고침" disabled={!now}>
             ↻
@@ -224,9 +226,7 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
         {view === 'list' &&
           (now?.error ? (
             <section className="ib-login">
-              <span className="ib-big-note" aria-hidden>
-                ✎
-              </span>
+              <span className="ib-mark" aria-hidden>…</span>
               <h1>게시판을 준비 중이에요</h1>
               <p>{now.error.replace('게시판을 준비 중이에요. ', '')}</p>
               <button type="button" className="ib-primary" onClick={() => setRefresh((n) => n + 1)}>
@@ -236,12 +236,9 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
           ) : (
             <>
               <section className="ib-intro">
-                <div>
-                  <h1>문의 게시판</h1>
-                  <p>익명으로 문의와 의견을 나눠 보세요.</p>
-                </div>
+                <p>익명으로 문의와 의견을 나눠 보세요.</p>
                 <button type="button" className="ib-primary" onClick={() => go('compose')}>
-                  ＋ 메모 남기기
+                  글쓰기
                 </button>
               </section>
               <div className="ib-tabs" role="group" aria-label="글 종류">
@@ -265,7 +262,7 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
                   <span aria-hidden>⌕</span>
                   <input
                     aria-label="제목과 내용 검색"
-                    placeholder="메모 검색"
+                    placeholder="검색"
                     maxLength={80}
                     value={search}
                     onChange={(e) => {
@@ -289,39 +286,37 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
               <p className="ib-privacy">🔒 비공개 글은 쓴 기기와 운영자에게만 보여요. 기기를 바꾸거나 앱을 지우면 다시 볼 수 없어요.</p>
               {!now && (
                 <p className="ib-empty" role="status">
-                  메모를 가져오는 중이에요…
+                  글을 불러오는 중이에요…
                 </p>
               )}
               {now?.list && !now.list.posts.length && (
                 <div className="ib-empty">
-                  <b>{search || mine || tab !== 'all' ? '조건에 맞는 메모가 없어요' : '아직 붙어 있는 메모가 없어요'}</b>
+                  <b>{search || mine || tab !== 'all' ? '조건에 맞는 글이 없어요' : '아직 글이 없어요'}</b>
                 </div>
               )}
-              {now?.list && (
-                <div className="ib-wall">
+              {!!now?.list?.posts.length && (
+                <ul className="ib-list">
                   {now.list.posts.map((post) => (
-                    <button type="button" className={`ib-note note-${post.color}`} key={post.id} onClick={() => openPost(post.id)}>
-                      <i className="ib-pin" aria-hidden />
-                      <span className="ib-note-top">
-                        <span>
-                          {categoryName(post.category)}
-                          {post.is_private && ' · 🔒 비공개'}
+                    <li key={post.id}>
+                      <button type="button" className="ib-row" onClick={() => openPost(post.id)}>
+                        <span className="ib-row-top">
+                          {post.is_private && <Lock />}
+                          <b className="t-1">{post.title}</b>
+                          <Status post={post} />
                         </span>
-                        <Status post={post} />
-                      </span>
-                      <strong>{post.title}</strong>
-                      <p>{post.excerpt}</p>
-                      <span className="ib-note-bottom">
-                        <span>
-                          {post.nickname}
-                          {post.is_mine && ' (나)'}
+                        <span className="ib-row-meta">
+                          <i>{categoryName(post.category)}</i>
+                          <span>
+                            {post.nickname}
+                            {post.is_mine && ' (나)'}
+                          </span>
+                          <time dateTime={post.created_at}>{boardDay(post.created_at)}</time>
+                          {post.reply_count > 0 && <span>답글 {post.reply_count}</span>}
                         </span>
-                        <span>답글 {post.reply_count}</span>
-                      </span>
-                      <time dateTime={post.created_at}>{boardDate(post.created_at)}</time>
-                    </button>
+                      </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               )}
               {now?.list && (page > 0 || now.list.has_more) && (
                 <nav className="ib-pages" aria-label="게시글 페이지">
@@ -338,9 +333,8 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
           ))}
 
         {view === 'compose' && (
-          <form className={`ib-compose note-${draft.color}`} onSubmit={submitPost}>
-            <i className="ib-pin" aria-hidden />
-            <h1>{report ? '어떤 점이 궁금한가요?' : '어떤 이야기를 남길까요?'}</h1>
+          <form className="ib-compose" onSubmit={submitPost}>
+            <h2>{report ? '어떤 점이 궁금한가요?' : '어떤 이야기를 남길까요?'}</h2>
             {nickBar}
             {draft.context ? (
               <div className="ib-context">
@@ -349,7 +343,7 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
               </div>
             ) : (
               <fieldset disabled={working}>
-                <legend>메모 유형</legend>
+                <legend>분류</legend>
                 <div className="ib-who ib-kinds">
                   {BOARD_CATEGORIES.map((c) => (
                     <button type="button" key={c.id} className={draft.category === c.id ? 'on' : ''} aria-pressed={draft.category === c.id} onClick={() => edit({ ...draft, category: c.id })}>
@@ -360,16 +354,6 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
                 </div>
               </fieldset>
             )}
-            <fieldset disabled={working}>
-              <legend>메모 색상</legend>
-              <div className="ib-colors">
-                {NOTE_COLORS.map((c) => (
-                  <button type="button" key={c.id} className={`note-${c.id} ${draft.color === c.id ? 'selected' : ''}`} aria-label={`${c.label} 메모`} aria-pressed={draft.color === c.id} onClick={() => edit({ ...draft, color: c.id })}>
-                    {draft.color === c.id ? '✓' : ''}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
             <label className="ib-field">
               제목
               <input required maxLength={TITLE_MAX} placeholder="한눈에 알 수 있는 제목" value={draft.title} disabled={working} onChange={(e) => edit({ ...draft, title: e.target.value })} />
@@ -404,7 +388,7 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
                 취소
               </button>
               <button className="ib-primary" disabled={working || !draft.title.trim() || !draft.body.trim()}>
-                {working ? '붙이는 중…' : '게시판에 붙이기'}
+                {working ? '올리는 중…' : '글 올리기'}
               </button>
             </div>
           </form>
@@ -412,9 +396,7 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
 
         {view === 'sent' && (
           <section className="ib-login">
-            <span className="ib-big-note" aria-hidden>
-              ✓
-            </span>
+            <span className="ib-mark" aria-hidden>✓</span>
             <h1>문의를 남겼어요</h1>
             <p>답변은 홈의 문의 게시판에서 볼 수 있어요.</p>
             <button type="button" className="ib-primary" onClick={onBack}>
@@ -425,20 +407,20 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
 
         {view === 'detail' && !detail && !error && (
           <p role="status" className="ib-empty">
-            메모를 여는 중이에요…
+            글을 여는 중이에요…
           </p>
         )}
         {view === 'detail' && detail && (
           <>
-            <article className={`ib-detail note-${detail.post.color}`}>
-              <i className="ib-pin" aria-hidden />
-              <div className="ib-note-top">
+            <article className="ib-detail">
+              <div className="ib-detail-top">
                 <span>
-                  {categoryName(detail.post.category)} · {detail.post.is_private ? '🔒 비공개' : '공개'}
+                  <i>{categoryName(detail.post.category)}</i> · {detail.post.is_private && <Lock />}
+                  {detail.post.is_private ? '비공개' : '공개'}
                 </span>
                 <Status post={detail.post} />
               </div>
-              <h1>{detail.post.title}</h1>
+              <h2>{detail.post.title}</h2>
               <p className="ib-byline">
                 {detail.post.nickname}
                 {detail.post.is_mine && ' (나)'} · {boardDate(detail.post.created_at)}
@@ -517,7 +499,7 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
       </main>
       {ask && (
         <ConfirmDialog
-          title={ask.do === 'close' ? '작성 중인 메모가 있어요' : ask.do === 'report' ? `이 ${ask.kind === 'post' ? '글' : '답글'}을 신고할까요?` : ask.kind === 'post' ? '메모와 답글을 모두 삭제할까요?' : '답글을 삭제할까요?'}
+          title={ask.do === 'close' ? '작성 중인 글이 있어요' : ask.do === 'report' ? `이 ${ask.kind === 'post' ? '글' : '답글'}을 신고할까요?` : ask.kind === 'post' ? '글과 답글을 모두 삭제할까요?' : '답글을 삭제할까요?'}
           stay={ask.do === 'close' ? '계속 쓰기' : '취소'}
           leave={ask.do === 'close' ? '저장 안 하고 닫기' : ask.do === 'report' ? '신고' : '삭제'}
           onStay={() => setAsk(null)}
@@ -525,6 +507,16 @@ export function InquiryBoard({ onBack, report = null }: { onBack: () => void; re
         />
       )}
     </div>
+  )
+}
+
+/** 비공개 자물쇠 */
+function Lock() {
+  return (
+    <svg className="ib-lock" viewBox="0 0 16 16" role="img" aria-label="비공개">
+      <path d="M5 7V5a3 3 0 0 1 6 0v2" />
+      <rect x="3" y="7" width="10" height="7" rx="1.8" />
+    </svg>
   )
 }
 

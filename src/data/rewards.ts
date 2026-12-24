@@ -20,8 +20,15 @@ export const PRACTICE_RATE = { quiz: 0.2, design: 0.3 } as const
 export const PRACTICE_PEEK_RATE = 0.5
 /** 하루 첫 접속 출석 보상 */
 export const ATTEND_GOLD = 10
-/** 칭호 하나를 받을 때마다. 처음부터 가진 '신입 아키텍트'는 0 */
-export const TITLE_GOLD = 30
+/** 칭호 단계와 받을 때의 골드(titles.ts) */
+export const TITLE_TIERS = [
+  { name: '브론즈', gold: 20 },
+  { name: '실버', gold: 30 },
+  { name: '골드', gold: 50 },
+  { name: '다이아', gold: 80 },
+] as const
+/** 단계가 없는 특별 칭호 */
+export const SPECIAL_TITLE_GOLD = 30
 
 export interface GiftItem {
   id: string

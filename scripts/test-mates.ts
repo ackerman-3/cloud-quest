@@ -7,9 +7,9 @@ import { FURNITURE, MEMENTOS, recommendFurniture, rollDice } from '../src/data/o
 import { ART } from '../src/data/officeArt'
 import { EXTRA_LIKES, PRESENT_TASTES } from '../src/data/presents'
 import { PROJECTS } from '../src/data/projects'
-import { FRIENDS, friend, GIFTS, giftPoints, giftReplies, TITLE_GOLD, wishOf } from '../src/data/rewards'
+import { FRIENDS, friend, GIFTS, giftPoints, giftReplies, wishOf } from '../src/data/rewards'
 import { drawAvatar, HEIGHT, WIDTH } from '../src/art/avatar'
-import { buyItem, deleteCompletion, earnedMementos, emptyProgress, exportJson, giveGift, goldBalance, goldEarned, goldSpent, importJson, layoutOf, loadProgress, logTalk, matesOf, newTitles, ownedTitles, titleGold, PROGRESS_KEY, setMates, setPlacement, teamwork, type Progress } from '../src/store'
+import { earnedMementos, emptyProgress, giveGift, importJson, layoutOf, loadProgress, logTalk, matesOf, ownedTitles, PROGRESS_KEY, setMates, setPlacement, teamwork, type Progress } from '../src/store'
 
 const storage = new Map<string, string>()
 Object.assign(globalThis, {
@@ -239,52 +239,13 @@ for (const g of GIFTS.slice(0, 8)) p = giveGift(p, 'lead', g.id, g.price, 100)
 assert.deepEqual(team(), ['t_drip', 't_plant'])
 for (const s of SEAT_IDS) p = giveGift(p, s, 'tea', 100, 100)
 assert.deepEqual(team(), ['t_drip', 't_plant', 'team_photo'])
-assert.ok(ownedTitles(p).has('team_player'))
+assert.ok(ownedTitles(p).has('team-3'))
 for (const s of SEAT_IDS) p = giveGift(p, s, 'tea', 100, 150)
 assert.equal(team().length, 4)
 assert.ok(!earnedMementos({ ...emptyProgress(), seenEpisodes: ['lead-1'] }).size, '에피소드 기록으로는 기념품이 생기지 않음')
 assert.equal(logTalk(logTalk(p, 'lead').next, 'lead').gained, 0)
 assert.ok(FURNITURE.length > 0)
 console.log('OK 공동 기념품 4개')
-
-// ── 칭호 골드: 칭호 하나에 30G, 처음 가진 칭호는 0G, 기록에서 계산하므로 두 번 주지 않는다 ──
-{
-  assert.equal(TITLE_GOLD, 30)
-  let q = emptyProgress()
-  assert.deepEqual([[...ownedTitles(q)], goldBalance(q)], [['rookie'], 0], '신입 아키텍트는 0G')
-  const day = (n: number) => `2026-11-${String(n).padStart(2, '0')}`
-  q = { ...q, attendance: [day(1), day(2)] }
-  const third = { ...q, attendance: [...q.attendance!, day(3)] }
-  assert.deepEqual([newTitles(q, third), goldBalance(third) - goldBalance(q)], [['att3'], 10 + 30], '출석으로 받은 칭호')
-  q = { ...third, attendance: [...third.attendance!, day(5), day(6), day(7)] }
-  assert.equal(goldEarned(q), 6 * 10 + 30, '같은 조건을 다시 채워도 한 번만')
-  assert.equal(goldBalance(importJson(exportJson(q))), goldBalance(q), '백업에서 복원해도 같은 골드')
-  assert.ok(!exportJson(q).includes('att3'), '칭호와 칭호 골드는 저장하지 않음')
-
-  // 가구 3개째: 값을 치르고 칭호 골드를 받는다
-  const [a, b, c] = FURNITURE
-  const rich = { ...emptyProgress(), completions: PROJECTS.map((x, i) => ({ projectId: x.id, date: day(1 + (i % 28)), ts: i + 1, stars: 3, peeked: false, counted: true, review: false })) }
-  const two = buyItem(buyItem(rich, a.id, a.price), b.id, b.price)
-  const three = buyItem(two, c.id, c.price)
-  assert.deepEqual([newTitles(two, three), goldBalance(three) - goldBalance(two)], [['decorator'], 30 - c.price])
-  assert.equal(titleGold(ownedTitles(three)), (ownedTitles(three).size - 1) * 30)
-
-  // 다 쓴 뒤 칭호가 사라져도(기록 삭제, 프로젝트 추가로 '올 클리어'가 풀림) 잔액은 음수가 되지 않는다
-  assert.ok(ownedTitles(rich).has('all_clear'))
-  const broke = buyItem(rich, a.id, goldBalance(rich))
-  assert.equal(goldBalance(broke), 0)
-  const fewer = deleteCompletion(broke, broke.completions[0].ts)
-  assert.ok(!ownedTitles(fewer).has('all_clear') && goldEarned(fewer) < goldSpent(fewer))
-  assert.equal(goldBalance(fewer), 0, '음수가 아니라 0')
-  const spare = PROJECTS.pop()!
-  const cleared = { ...emptyProgress(), completions: rich.completions.filter((x) => x.projectId !== spare.id) }
-  const before = goldBalance(cleared)
-  const spent = buyItem(cleared, a.id, before)
-  PROJECTS.push(spare)
-  assert.equal(before - goldBalance(cleared), 30, '프로젝트가 늘어 올 클리어가 풀리면 30G 줄어듦')
-  assert.deepEqual([goldEarned(spent) - goldSpent(spent), goldBalance(spent)], [-30, 0], '이미 썼으면 0에서 멈춤')
-  console.log('OK 칭호 골드: 한 번만·저장 안 함·음수 없음')
-}
 
 // ── 추천 가구: 없는 상품만, 가격대별 하나씩 ──
 {

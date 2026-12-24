@@ -50,7 +50,7 @@ const progress = JSON.stringify({
     { projectId: 'flower', date: '2026-12-01', ts: 1764547200000, stars: 3, peeked: false, counted: true, review: false },
     { projectId: 'flower', date: '2026-12-05', ts: 1764892800000, stars: 2, peeked: true, counted: true, review: true },
   ],
-  dailyGoal: 2, attendance: ['2026-12-01', '2026-12-05'], purchases: [{ id: 'shelf_basic', ts: 1764892900000, price: 0 }],
+  dailyGoal: 2, attendance: ['2026-12-01', '2026-12-05'], purchases: [{ item: 'shelf_basic', ts: 1764892900000, cost: 0 }],
   gifts: [], talks: [], practices: [], seenEpisodes: ['lead-1'], team: ['lead', 'senior', 'peer'],
 })
 const { PROJECTS } = await import('../src/data/projects')

@@ -1,6 +1,6 @@
 // 익명 게시판 호출. 본인 확인은 이 기기의 비밀 값(boardDevice.ts)으로 서버가 한다.
 import { deviceKey, ensureDeviceKey } from './boardDevice'
-import { validatePost, validateReply, type BoardCategory, type BoardDetail, type BoardKind, type BoardList, type PostDraft } from './data/board'
+import { BOARD_COLOR, validatePost, validateReply, type BoardCategory, type BoardDetail, type BoardKind, type BoardList, type PostDraft } from './data/board'
 import { cleanNickname } from './data/nicknames'
 import { rpc, ServerError, type ServerErrorKind } from './server'
 
@@ -12,7 +12,7 @@ export const getBoardPost = (id: string, offset = 0) => rpc<BoardDetail>('anon_b
 export function createBoardPost(draft: PostDraft, nickname: string, requestId: string) {
   const d = validatePost(draft)
   return rpc<string>('anon_board_create', {
-    p_device: ensureDeviceKey(), p_request_id: requestId, p_nickname: cleanNickname(nickname), p_category: d.category, p_color: d.color,
+    p_device: ensureDeviceKey(), p_request_id: requestId, p_nickname: cleanNickname(nickname), p_category: d.category, p_color: BOARD_COLOR,
     p_title: d.title, p_body: d.body, p_private: d.is_private, p_context: d.context,
   })
 }

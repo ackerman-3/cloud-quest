@@ -1,10 +1,10 @@
 import { PROJECTS, LEVELS } from './data/projects'
 import { KEY_PREFIX } from './env'
-import { ATTEND_GOLD, TITLE_GOLD, BONDS, FRIENDS, LEVEL_GOLD, PRACTICE_PEEK_RATE, PRACTICE_RATE, PROJECT_POINTS, REVIEW_RATE, STAR_BONUS, TALK_POINTS } from './data/rewards'
+import { ATTEND_GOLD, BONDS, FRIENDS, LEVEL_GOLD, PRACTICE_PEEK_RATE, PRACTICE_RATE, PROJECT_POINTS, REVIEW_RATE, STAR_BONUS, TALK_POINTS } from './data/rewards'
 import { DEFAULT_PLACED, FURNITURE, GIFT_KINDS_NEED, MEMENTOS, SLOTS } from './data/office'
 import { DESK, DESK_ID, isHost, isMate, layoutFromLegacy, MATE_PREFIX, type Layout, type Place } from './data/officeLayout'
 import type { Design } from './types'
-import { FIRST_TITLE, TITLES } from './data/titles'
+import { TITLES, type Title, type TitleCount } from './data/titles'
 import { seatOf, type SeatId } from './data/cast'
 import { buildMates, SEAT_IDS, type Mate, type Mates } from './data/mates'
 import { DEFAULT_TEAM, LEGACY_TEAM } from './data/team'
@@ -223,19 +223,46 @@ export function unlockedLevel(p: Progress): 1 | 2 | 3 {
   return lv
 }
 
+/** 프로젝트마다 가장 높은 별을 더한 수 */
+export const totalStars = (p: Progress) => doneProjects(p).reduce((s, x) => s + bestStars(p, x.id), 0)
+
 export function exportJson(p: Progress) {
   return JSON.stringify({ app: 'cloud-quest', exportedAt: new Date().toISOString(), progress: p }, null, 2)
 }
 
-export function importJson(text: string): Progress | null {
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+/** 백업에 들어 있을 수 있는 목록과 각 항목이 꼭 가져야 하는 값. 없는 목록은 괜찮다(옛 백업) */
+const BACKUP_LISTS: Record<string, (x: unknown) => boolean> = {
+  completions: (x) => isObj(x) && typeof x.projectId === 'string' && typeof x.date === 'string' && typeof x.ts === 'number' && typeof x.stars === 'number',
+  practices: (x) => isObj(x) && typeof x.projectId === 'string' && typeof x.date === 'string' && typeof x.ts === 'number',
+  gifts: (x) => isObj(x) && typeof x.to === 'string' && typeof x.cost === 'number' && typeof x.points === 'number',
+  talks: (x) => isObj(x) && typeof x.to === 'string' && typeof x.date === 'string',
+  purchases: (x) => isObj(x) && typeof x.item === 'string' && typeof x.cost === 'number',
+  attendance: (x) => typeof x === 'string',
+  seenEpisodes: (x) => typeof x === 'string',
+  team: (x) => typeof x === 'string',
+}
+
+/** 백업 글을 읽는다. 읽을 수 없으면 이유를 돌려주고 지금 기록은 건드리지 않는다 */
+export function readBackup(text: string): { p: Progress } | { why: string } {
+  if (!text.trim()) return { why: '내용이 비어 있어요. 백업한 내용을 넣어 주세요.' }
+  let o: unknown
   try {
-    const o = JSON.parse(text)
-    const p = (o?.progress ?? o) as Progress
-    if (p?.version === 1 && Array.isArray(p.completions)) return restoreProgress(p)
+    o = JSON.parse(text)
   } catch {
-    /* noop */
+    return { why: '백업 내용이 아니거나 중간에 잘렸어요. 처음부터 끝까지 모두 복사했는지 확인해 주세요.' }
   }
-  return null
+  const p = isObj(o) ? (o.progress ?? o) : null
+  if (!isObj(p) || p.version !== 1 || !Array.isArray(p.completions)) return { why: '이 앱의 백업이 아니에요.' }
+  const listsOk = Object.entries(BACKUP_LISTS).every(([k, ok]) => p[k] == null || (Array.isArray(p[k]) && (p[k] as unknown[]).every(ok)))
+  const restOk = (p.dailyGoal === undefined || typeof p.dailyGoal === 'number') && ['placed', 'layout', 'mates'].every((k) => p[k] == null || isObj(p[k]))
+  if (!listsOk || !restOk) return { why: '백업 내용이 손상돼 불러올 수 없어요. 다른 백업으로 해 보세요.' }
+  return { p: restoreProgress(p as unknown as Progress) }
+}
+
+export function importJson(text: string): Progress | null {
+  const r = readBackup(text)
+  return 'p' in r ? r.p : null
 }
 
 /** 완료 기록의 "완료 수 반영(counted)"·"복습(review)" 표시를 시간순으로 다시 계산한다 */
@@ -273,7 +300,7 @@ export const emptyProgress = empty
 
 // ── 골드·출석·선물 ──
 // 골드는 따로 저장하지 않고 기록(완료·출석·선물)에서 계산한다. 완료 기록을 지우면 그 보상도 함께 빠진다.
-// 칭호 골드도 지금 가진 칭호 수로 계산한다. 그래서 두 번 주지 않고, 칭호가 사라지면(프로젝트가 늘어 '올 클리어'가 풀리는 때 등) 그만큼 줄어든다.
+// 칭호 골드도 지금 가진 칭호로 계산한다. 그래서 두 번 주지 않고, 칭호가 사라지면(프로젝트가 늘어 '클라우드 정복자'가 풀리는 때 등) 그만큼 줄어든다.
 
 /** 완료 기록 하나로 받은 골드. 같은 날 반복은 0, 다른 날 복습은 기본 골드 절반 */
 export function completionGold(c: Completion) {
@@ -306,7 +333,10 @@ export function goldEarned(p: Progress) {
 }
 
 /** 이 칭호들로 받는 골드 */
-export const titleGold = (ids: Iterable<string>) => [...ids].filter((id) => id !== FIRST_TITLE).length * TITLE_GOLD
+export const titleGold = (ids: Iterable<string>) => {
+  const has = new Set(ids)
+  return TITLES.reduce((s, t) => s + (has.has(t.id) ? t.gold : 0), 0)
+}
 
 export function goldSpent(p: Progress) {
   return (p.gifts ?? []).reduce((s, g) => s + g.cost, 0) + (p.purchases ?? []).reduce((s, x) => s + x.cost, 0)
@@ -484,50 +514,70 @@ export const newTitles = (before: Progress, after: Progress) => {
   return [...ownedTitles(after)].filter((id) => !had.has(id))
 }
 
-/** 보유한 칭호 id */
-export function ownedTitles(p: Progress) {
-  const m = earnedMementos(p)
-  const bought = new Set((p.purchases ?? []).map((x) => x.item)).size
-  const completed = doneProjects(p)
-  const knownProjects = new Set(completed.map((project) => project.id))
-  const perfectProjects = new Set<string>()
-  const imperfectProjects = new Set<string>()
-  const projectsByDay = new Map<string, Set<string>>()
-  let improved = false
-  for (const c of [...p.completions].sort((a, b) => a.ts - b.ts)) {
-    if (!knownProjects.has(c.projectId)) continue
-    const dayProjects = projectsByDay.get(c.date) ?? new Set<string>()
-    dayProjects.add(c.projectId)
-    projectsByDay.set(c.date, dayProjects)
-    if (c.stars === 3) {
-      if (imperfectProjects.has(c.projectId)) improved = true
-      if (!c.peeked) perfectProjects.add(c.projectId)
-    } else if (c.stars === 1 || c.stars === 2) {
-      imperfectProjects.add(c.projectId)
+/** 칭호 조건마다 지금까지 쌓은 수. 지금 없는 프로젝트의 기록은 세지 않는다 */
+function titleCounts(p: Progress): Record<TitleCount, number> {
+  const done = doneProjects(p)
+  const known = new Set(done.map((x) => x.id))
+  const completions = p.completions.filter((c) => known.has(c.projectId)).sort((a, b) => a.ts - b.ts)
+  const perfect = new Set<string>()
+  const low = new Set<string>()
+  const byDay = new Map<string, Set<string>>()
+  let comeback = 0
+  for (const c of completions) {
+    byDay.set(c.date, (byDay.get(c.date) ?? new Set()).add(c.projectId))
+    if (c.stars < 3) low.add(c.projectId)
+    else {
+      if (low.has(c.projectId)) comeback = 1
+      if (!c.peeked) perfect.add(c.projectId)
     }
   }
-  const has: Record<string, boolean> = {
-    rookie: true,
-    first_project: m.has('m_first'),
-    perfect: m.has('m_star'),
-    desk_regular: completed.length >= 4,
-    no_overtime: [...projectsByDay.values()].some((projects) => projects.size >= 3),
-    second_take: improved,
-    star_sniper: perfectProjects.size >= 6,
-    senior_snack: completed.filter((project) => project.level === 3).length >= 3,
-    ten: m.has('m_ten'),
-    streak7: m.has('m_streak'),
-    junior: m.has('m_junior'),
-    senior: m.has('m_senior'),
-    all_clear: m.has('m_all'),
-    decorator: bought >= 3,
-    team_player: m.has('team_photo'),
-    att3: longestAttendance(p) >= 3,
-    att7: longestAttendance(p) >= 7,
-    att14: longestAttendance(p) >= 14,
-    att30: longestAttendance(p) >= 30,
+  const practices = (p.practices ?? []).filter((x) => x.counted && PROJECTS.some((y) => y.id === x.projectId))
+  return {
+    done: done.length,
+    perfect: perfect.size,
+    hard: done.filter((x) => x.level === 3).length,
+    streak: longestStreak(p),
+    review: completions.filter((c) => c.counted && c.review).length + practices.length,
+    talked: SEAT_IDS.filter((s) => talkCount(p, s) > 0).length,
+    teamwork: Math.min(...SEAT_IDS.map((s) => teamwork(p, s))), // 세 동료 중 가장 낮은 점수
+    oneDay: Math.max(0, ...[...byDay.values()].map((x) => x.size)),
+    comeback,
+    furniture: new Set((p.purchases ?? []).map((x) => x.item).filter(Boolean)).size,
+    attendance: longestAttendance(p),
   }
-  return new Set(TITLES.filter((t) => has[t.id]).map((t) => t.id))
+}
+
+export interface TitleStatus {
+  t: Title
+  /** 지금까지 쌓은 수(need를 넘지 않게 자름) */
+  cur: number
+  need: number
+  got: boolean
+}
+
+/** 모든 칭호의 진행과 받음 여부. 기록에서만 계산한다 */
+export function titleStatus(p: Progress): TitleStatus[] {
+  const counts = titleCounts(p)
+  return TITLES.map((t) => {
+    const need = t.need === 'all' ? PROJECTS.filter((x) => t.count !== 'hard' || x.level === 3).length : t.need
+    const n = counts[t.count]
+    return { t, cur: Math.min(n, need), need, got: n >= need }
+  })
+}
+
+/** 보유한 칭호 id */
+export const ownedTitles = (p: Progress) => new Set(titleStatus(p).flatMap((s) => (s.got ? [s.t.id] : [])))
+
+/** 아직 못 받은 칭호 중 계열마다 바로 다음 것(특별은 모두). 진행 비율이 높은 것부터 */
+export function nextTitles(all: TitleStatus[]) {
+  const first = new Set<string>()
+  return all
+    .filter(({ t, got }) => {
+      if (got || (t.tier && first.has(t.series))) return false
+      first.add(t.series)
+      return true
+    })
+    .sort((a, b) => b.cur / b.need - a.cur / a.need)
 }
 
 // ── 동료 3명: 팀장·선배·동기 한 명씩. 꾸민 모습·성격이 프로젝트 대화에도 나온다 ──

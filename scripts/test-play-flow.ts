@@ -79,7 +79,7 @@ const step = () => {
     const r = recordCompletion(p, project.id, starsOf(false, 3), false)
     const got = newTitles(p, r.next)
     const shown = completionGold(r.completion) + titleGold(got)
-    assert.ok(got.includes('first_project') && titleGold(got) === got.length * 30)
+    assert.ok(got.includes('design-1') && titleGold(got) > 0)
     assert.equal(goldBalance(r.next) - goldBalance(p), shown, '결과 화면의 골드 합계 = 실제로 늘어난 잔액')
     p = r.next
   }

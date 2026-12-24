@@ -379,6 +379,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 어디를 말줄임할지: 닉네임·칭호·상태메시지처럼 목록 한 줄에 들어가는 사용자 글은 한 줄 말줄임, 프로필·상세 화면에서는 전체를 줄바꿈해 보여 줌. 게시판 카드 제목 2줄, 본문 미리보기 3줄.
 
 ## 29. 백업 새 구성·iCloud 백업 (2026-12-18)
+> 2026-12-24에 화면이 "데이터" 카드로 바뀜(36절). iCloud 통로와 자동 백업 내용은 그대로입니다.
 - 기록 탭 "설정 · 백업"을 두 묶음으로 나눔: ☁️ iCloud 백업(Expo 아이폰 앱에서만 보임) / 📄 파일 백업(예전 기능 그대로: 내려받기·파일 복원·복사·붙여 넣기). 파일 백업은 Safari·PC 사용자를 위해 지우지 않음.
 - 아이폰 앱(cloud-quest-ios): `react-native-cloud-storage`로 이 앱 전용 iCloud 공간(app_data, 사용자에게 안 보임)에 `/stacktory-backup.json` 하나를 저장. 컨테이너 `iCloud.com.planetxsoft.cloudquest`. iCloud 기능 켜기와 컨테이너 등록은 EAS가 빌드할 때 Apple에 자동으로 함(eas-cli capability sync).
 - 통로: 앱이 페이지 로드 전에 `window.CQ_APP = { icloud: true }`를 넣고, 웹 앱은 `{type:'native', id, op}`(op: icloud-info·icloud-save·icloud-load)를 보내면 `cq-native` 이벤트로 답을 받음(`src/icloud.ts`). 예전 빌드에는 CQ_APP이 없어 버튼이 숨겨짐.
@@ -414,7 +415,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 규칙은 `src/screens.css`(feel.css 다음에 불러옴) 한 곳에만 둔다. 새 화면에서는 `env(safe-area-inset-top)` 대신 `var(--sat)`, `max-width: 980px` 대신 `var(--app-max)`를 쓸 것.
 - `--sat`: 아이폰이 알려 주는 상태바 자리를 10% 줄인 값(`round()`를 모르는 브라우저는 그대로). 휴대폰(700px 미만)은 머리글과 첫 카드 위 여백도 줄임.
 - 화면 전체 확대·축소 막기: index.html viewport + screens.css `touch-action` + main.tsx `gesturestart` 세 곳이 한 묶음. 사무실 장면만 useZoom으로 확대됨. 터치 화면의 입력 칸 글자는 16px(작으면 아이폰이 화면을 키움).
-- 태블릿(700px 이상 + 손가락 입력 `pointer: coarse`): 좌우를 비우지 않고 끝까지 씀. 840px 이상은 의뢰 카드를 가로로(왼쪽 내용, 오른쪽 버튼), 홈(오늘의 할 일 | 승급 보상)과 기록(학습 달력 | 최근 완료 내역)은 두 칸. PC(마우스)는 최대 폭 980px 그대로.
+- 태블릿(700px 이상 + 손가락 입력 `pointer: coarse`): 좌우를 비우지 않고 끝까지 씀. 840px 이상은 의뢰 카드를 가로로(왼쪽 내용, 오른쪽 버튼), 홈(오늘의 할 일 | 승급 보상)과 기록(학습 달력 | 최근 완료)은 두 칸. PC(마우스)는 최대 폭 980px 그대로.
 - 아이폰 듀오처럼 시계·카메라가 옆에 오는 화면: 그 옆 자리를 남색으로 채우고(`body::before` 테두리), 하단 메뉴·시트·랭킹 "나" 바·설계 화면 아래 막대가 비켜 감. 듀오의 여백 값(위 0, 오른쪽 84)과 화면 크기는 외부 자료에서 가져온 것으로 기기에서 재 보지 않음.
 - 확인: 크로미움에서 가짜 여백 값으로 393×852, 466×678, 951×669, 820×1180, 1133×744, 1366×1024. 실제 기기에서는 아직 확인 안 함.
 
@@ -430,9 +431,8 @@ scripts/check-answers.ts  정답 자동 점검
 ## 35. 로그인·랭킹 없앰, 익명 게시판, 운영자 페이지 (2026-12-23) — 11·14·19·23·26·30·31절보다 우선
 - 사용자 앱에는 로그인·가입·계정·프로필·랭킹·서버 동기화가 없다. 기록은 기기 저장 공간에만 있고 옮길 때는 파일·iCloud 백업을 쓴다. 없앤 코드는 `unused/login-ranking-20261223/`.
 - **기존 기기 기록 보호**: `src/oldAccount.ts` `forgetOldLogin`이 앱을 열 때 예전 로그인 키 4개만 이름을 정확히 적어 지운다. `cloud-quest-progress-v1`·`cloud-quest-session-v1`·`cloud-quest-progress-other-account`와 `test:` 쪽 키는 건드리지 않는다. 검사: `scripts/test-old-data.ts`(예전 test-sync.ts 대체).
-- 칭호(`data/titles.ts`): 기록 탭 "모은 칭호" 카드(Home.tsx `TitleCard`, 접으면 3개만)에서 보여 준다. 대표 칭호 고르기는 없다.
-  - 칭호 하나마다 `TITLE_GOLD`(30G), "신입 아키텍트"는 0G. 저장하지 않고 `goldEarned`가 지금 가진 칭호 수로 계산하므로 두 번 주지 않는다. 프로젝트를 추가해 "올 클리어"가 풀리면 30G가 줄고, 이미 썼으면 잔액은 0에서 멈춘다(다시 벌면 모자란 만큼부터 채워짐).
-  - 알림: 프로젝트 완료는 결과 화면, 출석·구매·선물·대화는 위쪽 알림(App.tsx `titleNews`). 문제를 풀던 중이면 나온 뒤에 보인다.
+- 칭호: 2026-12-24에 28개로 다시 짬(36절). 대표 칭호 고르기는 없다.
+  - 알림: 프로젝트 완료와 다시 하기는 결과 화면, 출석·구매·선물·대화는 위쪽 알림(App.tsx `titleNews`). 문제를 풀던 중이면 나온 뒤에 보인다.
 - 익명 게시판: 화면 `components/InquiryBoard.tsx`, 호출 `src/board.ts`·`src/server.ts`(supabase-js 없이 fetch), 입력 검사 `data/board.ts`.
   - 기기 비밀 값과 닉네임은 `src/boardDevice.ts`. 비밀 값은 글을 쓰거나 신고할 때 처음 만들고, 서버에는 해시만 저장하며, 백업에는 넣지 않는다. 그래서 기기를 바꾸면 내 글·비공개 글을 다시 볼 수 없다.
   - 분류 값: `question` 문제 문의 / `bug` 오류 제보 / `etc` 기타(`data/board.ts`와 SQL이 같아야 함). "내 글"은 분류와 함께 쓸 수 있는 별도 단추다.
@@ -445,3 +445,16 @@ scripts/check-answers.ts  정답 자동 점검
 - 미리보기 가짜 서버(`demoServer.ts`)도 새 함수만 흉내 낸다. 운영자 `sooo` / `demo-admin`(미리보기에서만). localStorage `cloud-quest-demo-mode`를 `unready`·`offline`으로 두면 준비 중·연결 안 됨 화면을 볼 수 있다.
 - 테스트 페이지와 실제 앱은 같은 Supabase를 쓰므로 테스트 페이지에서 쓴 글도 실제 게시판에 보인다.
 - 확인: 가짜 서버와 크롬 320·375·820 폭에서 확인함. SQL은 PGlite(PostgreSQL 17.5·19)에 Supabase 역할·기본 권한을 흉내 내어 적용·재실행·권한·횟수 제한·되돌리기까지 실행해 확인함. **동시 요청 잠금, 실제 Supabase와 아이폰에서는 아직 확인하지 않음.**
+
+## 36. 게시판 목록, 기록 탭, 칭호 28개 (2026-12-24) — 29절의 화면과 35절의 칭호보다 우선
+- 게시판: 한 줄 목록(`InquiryBoard.tsx` `.ib-row`). 서버 함수 `anon_board_create`가 `p_color`를 꼭 받으므로 `src/board.ts`가 늘 `BOARD_COLOR`('lemon')를 보내고, 받은 색은 보지 않는다. SQL은 바꾸지 않았다.
+- 기록 탭: 칭호 카드 `components/Titles.tsx`, 데이터 카드 `components/DataCard.tsx`, 함께 쓰는 시트 `components/Sheet.tsx`(useSheet), 스타일 `src/records.css`. "모은 별"은 프로젝트마다 최고 별의 합(`totalStars`), "연속 학습"은 홈과 같은 `streak`.
+- 칭호: 목록 `data/titles.ts`, 계산 `store.ts` `titleStatus`(진행)·`ownedTitles`(받은 것)·`nextTitles`(다음 후보), 배지 그림 `components/TitleBadge.tsx`, 단계별 금액 `rewards.ts` `TITLE_TIERS`.
+  - "모든 프로젝트"·"모든 어려움 프로젝트"는 지금 있는 프로젝트 수로 계산한다. 프로젝트를 추가하면 풀리고 그 골드도 빠진다. 잔액은 0에서 멈추고 다시 벌면 모자란 만큼부터 채워진다.
+  - 꾸준함은 프로젝트를 완료한 날만 센다(다시 하기는 연속 학습에 넣지 않는 예전 규칙). 복습은 다른 날 다시 완료한 기록(counted이면서 review)과 보상이 반영된 다시 하기(counted)를 센다. 팀워크는 세 동료 중 가장 낮은 점수로 본다.
+  - 예전 19개의 id는 다시 쓰지 않는다. 칭호와 골드는 저장하지 않는다. 최대 1,200G.
+  - NEW 표시: `src/titlesSeen.ts`, 저장 키 `cloud-quest-titles-seen-v1`(학습 기록·백업과 따로). 키가 없으면 앱을 열 때 이미 가진 칭호를 본 것으로 적어 두므로 업데이트한 기기에 NEW가 한꺼번에 뜨지 않는다. 불러오기·초기화 때도 본 것으로 맞춘다.
+- 불러오기: `store.ts` `readBackup`이 목록의 모양까지 검사하고, 읽을 수 없으면 이유만 알려 준다(기록은 그대로). 앱을 열 때 읽는 `loadProgress`는 바꾸지 않았다.
+- 기록 초기화: 하루 목표만 남는다. iCloud 자동 백업이 켜져 있으면 iCloud 백업도 빈 기록으로 바뀌므로 초기화 시트에 알린다(동작은 예전과 같음).
+- 검사: `npx tsx scripts/test-titles.ts`(GitHub Actions에도 연결함).
+- 확인: 가짜 서버와 크롬 320·375·820 폭, 가짜 아이폰 앱 통로로 iCloud 화면까지 확인함. **실제 아이폰, 실제 iCloud, 실제 Supabase에서는 확인하지 않음.**

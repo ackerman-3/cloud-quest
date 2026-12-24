@@ -1,24 +1,23 @@
 import { IS_TEST } from '../env'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { DataCard } from './DataCard'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
 import { LEVELS, PROJECTS } from '../data/projects'
 import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
 import { Sprite } from './Sprite'
-import { GOLD, TITLE_GOLD } from '../data/rewards'
-import { FIRST_TITLE, TITLES } from '../data/titles'
+import { GOLD } from '../data/rewards'
 import noticeArt from '../assets/nav/notice.png'
 import { ItemArt, PixelArt } from './Office'
-import { ConfirmDialog } from './ConfirmDialog'
+import { TitleCard } from './Titles'
 import loungeImg from '../assets/lounge.webp'
 import xmasDecor from '../assets/xmas/decor.png'
 import xmasLightsA from '../assets/xmas/lights-a.png'
 import xmasLightsB from '../assets/xmas/lights-b.png'
 import { SEASON } from '../data/season'
-import { inExpoApp, IS_APP, shareBackupInApp } from '../env'
 import { memento } from '../data/office'
-import { hasICloud, icloudAuto, icloudError, icloudInfo, icloudLoad, icloudSave, setICloudAuto } from '../icloud'
+import { markTitlesSeen } from '../titlesSeen'
 
 const PAGE_SIZE = 5
 /** 홈 라운지 장면의 동료 위치(장면 너비 %, 바닥에서 높이 %) */
@@ -36,8 +35,7 @@ import {
   type PracticeKind,
   goldBalance,
   doneProjects,
-  exportJson,
-  importJson,
+  emptyProgress,
   streak,
   studyDays,
   today,
@@ -46,55 +44,12 @@ import {
   type Progress,
   type Session,
   matesOf,
-  ownedTitles,
   talkedToday,
+  totalStars,
 } from '../store'
 
-/** 기록 탭 "모은 칭호": 접으면 받은 칭호 몇 개만, 펼치면 전체와 얻는 방법 */
-function TitleCard({ p }: { p: Progress }) {
-  const [open, setOpen] = useState(false)
-  const owned = ownedTitles(p)
-  const got = TITLES.filter((t) => owned.has(t.id))
-  const SHORT = 3
-  return (
-    <section className="card title-card">
-      <div className="card-head">
-        <h2>
-          모은 칭호 <span className="tt-count">{got.length}/{TITLES.length}</span>
-        </h2>
-        <button className="ghost small" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
-          {open ? '닫기' : '전체 보기'}
-        </button>
-      </div>
-      {open ? (
-        <>
-          <p className="muted small-note">칭호를 받을 때마다 {TITLE_GOLD}{GOLD}를 받아요.</p>
-          <ul className="tt-list">
-            {TITLES.map((t) => (
-              <li key={t.id} className={owned.has(t.id) ? '' : 'locked'}>
-                <span aria-hidden>{owned.has(t.id) ? '🏅' : '🔒'}</span>
-                <span>
-                  <b>{t.name}</b>
-                  <small>{t.how}</small>
-                </span>
-                <em>{owned.has(t.id) ? '받음' : t.id === FIRST_TITLE ? '' : `+${TITLE_GOLD}${GOLD}`}</em>
-              </li>
-            ))}
-          </ul>
-        </>
-      ) : (
-        <p className="tt-chips">
-          {got.slice(-SHORT).map((t) => (
-            <span key={t.id} className="pill">
-              🏅 {t.name}
-            </span>
-          ))}
-          {got.length > SHORT && <span className="muted">+{got.length - SHORT}</span>}
-        </p>
-      )}
-    </section>
-  )
-}
+/** 최근 완료: 접으면 3건, 더 보기로 8건까지 */
+const RECENT = { short: 3, more: 8 }
 
 function Calendar({ p }: { p: Progress }) {
   const days = studyDays(p)
@@ -263,25 +218,13 @@ export function Home({
   const listTop = useRef<HTMLUListElement>(null)
   const [noteOf, setNoteOf] = useState<string | null>(null)
   const sheetNote = noteOf ? noteForProject(noteOf) : undefined
-  const [showBackup, setShowBackup] = useState(false)
-  const [msg, setMsg] = useState<string | null>(null)
-  const [askReset, setAskReset] = useState(false)
-  // 백업 확인 창: 불러올 기록은 물어본 때의 것을 담아 둔다
-  const [askBackup, setAskBackup] = useState<{ kind: 'restore'; p: Progress } | { kind: 'save' | 'auto' } | null>(null)
-  const fileRef = useRef<HTMLInputElement>(null)
-  // iCloud 백업(아이폰 앱에서만): 'off' = iCloud를 쓸 수 없음, at = iCloud에 있는 백업 시각(null이면 없음)
-  const icloudOn = hasICloud()
-  const [ic, setIc] = useState<{ at: number | null } | 'loading' | 'off'>('loading')
-  const [icBusy, setIcBusy] = useState(false)
-  const [icAuto, setIcAuto] = useState(icloudAuto)
-  useEffect(() => {
-    if (!showBackup || !icloudOn) return
-    let live = true
-    void icloudInfo().then((r) => live && setIc(r.ok ? { at: r.at ?? null } : 'off'))
-    return () => {
-      live = false
-    }
-  }, [showBackup, icloudOn])
+  const [moreRecent, setMoreRecent] = useState(false)
+  // 기록을 통째로 바꾸면(불러오기·초기화) 칭호 카드를 새로 띄워, 불러온 칭호가 새로 받은 것처럼 보이지 않게 한다
+  const [run, setRun] = useState(0)
+  const replaced = (p: Progress) => {
+    markTitlesSeen(p)
+    setRun((n) => n + 1)
+  }
   const unlocked = unlockedLevel(progress)
   const tCount = todayCount(progress)
   const goal = progress.dailyGoal
@@ -294,82 +237,9 @@ export function Home({
     ...(progress.practices ?? []).map((x) => ({ ts: x.ts, c: null, x })),
   ]
     .sort((a, b) => b.ts - a.ts)
-    .slice(0, 8)
+    .slice(0, RECENT.more)
   const doneIds = new Set(progress.completions.map((c) => c.projectId))
   const nextRec = [...PROJECTS].sort((a, b) => a.level - b.level).find((p) => p.level <= unlocked && !doneIds.has(p.id))
-
-  const download = async () => {
-    if (inExpoApp()) {
-      if (await shareBackupInApp(`stacktory-backup-${today()}.json`, exportJson(progress))) {
-        setProgress({ ...progress, lastBackup: Date.now() })
-        setMsg('백업 공유 창을 열었어요. "파일에 저장"을 고르면 보관돼요.')
-      } else setMsg('파일로 내보내지 못했어요. "백업 내용 복사"를 이용해 주세요.')
-      return
-    }
-    const blob = new Blob([exportJson(progress)], { type: 'application/json' })
-    if (IS_APP) {
-      // 아이폰 앱 안에서는 내려받기가 없어 공유 창으로 저장한다
-      try {
-        await navigator.share({ files: [new File([blob], `stacktory-backup-${today()}.json`, { type: 'application/json' })] })
-        setProgress({ ...progress, lastBackup: Date.now() })
-        setMsg('백업 파일을 내보냈어요.')
-      } catch (e) {
-        if ((e as Error).name !== 'AbortError') setMsg('파일로 내보내지 못했어요. "백업 내용 복사"를 이용해 주세요.')
-      }
-      return
-    }
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `stacktory-backup-${today()}.json`
-    a.click()
-    setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-    setProgress({ ...progress, lastBackup: Date.now() })
-    setMsg('백업 파일을 내려받았어요. 아이폰은 "파일" 앱의 다운로드 폴더에 저장돼요.')
-  }
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(exportJson(progress))
-      setProgress({ ...progress, lastBackup: Date.now() })
-      setMsg('백업 내용을 복사했어요. 메모 앱 등에 붙여 넣어 보관하세요.')
-    } catch {
-      setMsg('복사하지 못했어요. 파일 내려받기를 이용해 주세요.')
-    }
-  }
-  const restore = (text: string) => {
-    const p = importJson(text)
-    if (!p) return setMsg('백업 형식이 올바르지 않아요.')
-    setAskBackup({ kind: 'restore', p })
-  }
-
-  const fmtAt = (t: number) => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
-  const icAt = typeof ic === 'object' ? ic.at : null
-  const icSave = async () => {
-    setIcBusy(true)
-    const r = await icloudSave(exportJson(progress))
-    setIcBusy(false)
-    if (!r.ok) {
-      setMsg(icloudError(r))
-      return false
-    }
-    setIc({ at: r.at ?? Date.now() })
-    setProgress({ ...progress, lastBackup: Date.now() })
-    setMsg('iCloud에 백업했어요. 같은 Apple ID로 로그인한 아이폰에서 불러올 수 있어요.')
-    return true
-  }
-  const icLoad = async () => {
-    setIcBusy(true)
-    const r = await icloudLoad()
-    setIcBusy(false)
-    if (!r.ok) return setMsg(icloudError(r))
-    if (!r.text) return setMsg('아직 iCloud에 백업이 없어요.')
-    restore(r.text)
-  }
-  const toggleAuto = async (on: boolean) => {
-    if (on && !(await icSave())) return
-    setICloudAuto(on)
-    setIcAuto(on)
-    if (on) setMsg('자동 백업을 켰어요. 기록이 바뀌면 잠시 뒤 iCloud에 저장돼요.')
-  }
 
   const streakDays = streak(progress)
   const xpPct = nextL ? Math.min(100, (doneProjects(progress, unlocked).length / nextL.need) * 100) : 100
@@ -383,8 +253,6 @@ export function Home({
   ]
   const questsDone = quests.filter((q) => q.done).length
   const mission = sessionProject ?? nextRec
-
-  const daysSinceBackup = progress.lastBackup ? Math.floor((Date.now() - progress.lastBackup) / 86400000) : null
 
   return (
     <div className="home">
@@ -636,16 +504,52 @@ export function Home({
 
       {section === 'records' && (
         <>
+      <TitleCard key={run} p={progress} />
+
+      <section className="card rc-sum" aria-label="학습 요약">
+        <div>
+          <b>{doneProjects(progress).length}</b>
+          <small>완료 프로젝트</small>
+        </div>
+        <div>
+          <b>{totalStars(progress)}</b>
+          <small>모은 별</small>
+        </div>
+        <div>
+          <b>{streakDays}일</b>
+          <small>연속 학습</small>
+        </div>
+      </section>
+
       <section className="card cal-card">
-        <h2>학습 달력</h2>
+        <div className="card-head">
+          <h2>학습 달력</h2>
+          <label className="goal">
+            하루 목표
+            <select value={goal} onChange={(e) => setProgress({ ...progress, dailyGoal: Number(e.target.value) })}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <option key={n} value={n}>
+                  {n}건
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
         <Calendar p={progress} />
       </section>
 
       <section className="card log-card">
-        <h2>최근 완료 내역</h2>
+        <div className="card-head">
+          <h2>최근 완료</h2>
+          {recent.length > RECENT.short && (
+            <button className="ghost small" aria-expanded={moreRecent} onClick={() => setMoreRecent((v) => !v)}>
+              {moreRecent ? '접기' : '더 보기'}
+            </button>
+          )}
+        </div>
         {recent.length === 0 && <p className="muted">아직 완료한 프로젝트가 없어요. 신입 프로젝트부터 시작해 보세요.</p>}
         <ul className="history">
-          {recent.map(({ ts, c, x }) => {
+          {recent.slice(0, moreRecent ? RECENT.more : RECENT.short).map(({ ts, c, x }) => {
             const p = PROJECTS.find((y) => y.id === (c ?? x)!.projectId)
             if (x)
               return (
@@ -673,172 +577,21 @@ export function Home({
         </ul>
       </section>
 
-      <TitleCard p={progress} />
-
-      <section className="card">
-        <div className="card-head">
-          <h2>설정 · 백업</h2>
-          <button className="ghost small" onClick={() => setShowBackup((v) => !v)}>
-            {showBackup ? '닫기' : '열기'}
-          </button>
-        </div>
-        {!(icloudOn && icAuto) && (daysSinceBackup === null || daysSinceBackup >= 7) ? (
-          <p className="warn-note">
-            {daysSinceBackup === null ? '아직 백업한 적이 없어요.' : `마지막 백업이 ${daysSinceBackup}일 전이에요.`} 기록은 이 기기의 브라우저에만 저장돼요.
-          </p>
-        ) : null}
-        {showBackup && (
-          <div className="backup">
-            <label className="goal">
-              하루 목표
-              <select value={goal} onChange={(e) => setProgress({ ...progress, dailyGoal: Number(e.target.value) })}>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>
-                    {n}건
-                  </option>
-                ))}
-              </select>
-            </label>
-            {icloudOn && (
-              <div className="bk-group">
-                <h3>☁️ iCloud 백업</h3>
-                <p className="bk-sub">
-                  {ic === 'loading'
-                    ? 'iCloud를 확인하고 있어요…'
-                    : ic === 'off'
-                      ? 'iCloud를 쓸 수 없어요. 아이폰 설정 → 내 이름 → iCloud에서 iCloud Drive를 켜 주세요.'
-                      : ic.at
-                        ? `마지막 iCloud 백업: ${fmtAt(ic.at)}`
-                        : '아직 iCloud에 백업하지 않았어요. 새 아이폰에서도 같은 Apple ID면 불러올 수 있어요.'}
-                </p>
-                <div className="row-wrap">
-                  <button disabled={icBusy || ic === 'off' || ic === 'loading'} onClick={() => (icAt ? setAskBackup({ kind: 'save' }) : void icSave())}>
-                    ☁️ iCloud에 백업
-                  </button>
-                  <button disabled={icBusy || ic === 'off' || ic === 'loading' || !icAt} onClick={() => void icLoad()}>
-                    📥 iCloud에서 불러오기
-                  </button>
-                </div>
-                <label className="bk-auto">
-                  <input type="checkbox" checked={icAuto} disabled={icBusy || ic === 'off' || ic === 'loading'} onChange={(e) => (e.target.checked && icAt ? setAskBackup({ kind: 'auto' }) : void toggleAuto(e.target.checked))} />
-                  기록이 바뀌면 iCloud에 자동으로 백업
-                </label>
-              </div>
-            )}
-            <div className="bk-group">
-              <h3>📄 파일 백업</h3>
-              <p className="bk-sub">파일로 보관해 두면 어떤 기기·브라우저에서도 복원할 수 있어요.</p>
-              <div className="row-wrap">
-                <button onClick={download}>⬇ 백업 파일 내려받기</button>
-                <button onClick={() => fileRef.current?.click()}>⬆ 파일에서 복원</button>
-              </div>
-              <div className="row-wrap">
-                <button onClick={copy}>📋 백업 내용 복사</button>
-                <button
-                  onClick={() => {
-                    const t = prompt('복사해 둔 백업 내용을 붙여 넣으세요.')
-                    if (t) restore(t)
-                  }}
-                >
-                  📥 붙여 넣어 복원
-                </button>
-              </div>
-            </div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept="application/json,.json"
-              hidden
-              onChange={async (e) => {
-                const f = e.target.files?.[0]
-                if (f) restore(await f.text())
-                e.target.value = ''
-              }}
-            />
-            <div className="reset-box">
-              {!askReset ? (
-                <button className="danger" onClick={() => setAskReset(true)}>
-                  🗑 학습 기록 초기화
-                </button>
-              ) : (
-                <div className="reset-confirm">
-                  <b>모든 학습 기록을 지울까요?</b>
-                  <p>
-                    완료 내역 {progress.completions.length}건, 별점, 학습 달력, 승급 상태, 진행 중인 프로젝트가 모두 지워지고 되돌릴 수 없어요. 하루 목표 설정은 유지돼요. 필요하면 먼저 백업하세요.
-                  </p>
-                  <div className="row-wrap">
-                    <button onClick={() => setAskReset(false)}>취소</button>
-                    <button
-                      className="danger"
-                      onClick={() => {
-                        onReset()
-                        setAskReset(false)
-                        setTab(1)
-                        setMsg('학습 기록을 초기화했어요.')
-                      }}
-                    >
-                      초기화
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-            <ul className="notes">
-              <li>기록은 이 기기·이 브라우저의 저장소(localStorage)에만 저장돼요. 다른 기기로 옮기려면 백업한 뒤 그 기기에서 복원하세요.</li>
-              <li>홈 화면 아이콘을 삭제하면 기록도 함께 지워져요. 삭제 전에 꼭 백업해 두세요.</li>
-              <li>Safari에서 바로 쓰는 것과 홈 화면 앱은 저장소가 따로예요. 홈 화면 앱으로 쓰는 것을 권장해요.</li>
-              <li>문의 게시판의 내 글 표시는 백업에 들어가지 않아요.</li>
-              {icloudOn && <li>iCloud 백업은 이 앱 전용 iCloud 공간에 저장돼요. 앱을 지웠다 다시 깔거나 새 아이폰으로 바꿔도 같은 Apple ID면 불러올 수 있어요.</li>}
-            </ul>
-          </div>
-        )}
-        {msg && <p className="ok-note">{msg}</p>}
-      </section>
+      <DataCard
+        progress={progress}
+        setProgress={setProgress}
+        onRestore={(p) => {
+          replaced(p)
+          setProgress(p)
+        }}
+        onReset={() => {
+          replaced(emptyProgress())
+          onReset()
+          setTab(1)
+        }}
+      />
       <footer className="foot">학습용 시나리오이며 실제 서비스 가격·할당량은 AWS 문서를 확인하세요.</footer>
         </>
-      )}
-      {askBackup?.kind === 'restore' && (
-        <ConfirmDialog
-          title={`완료 기록 ${askBackup.p.completions.length}건으로 덮어쓸까요?`}
-          stay="취소"
-          leave="덮어쓰기"
-          onStay={() => setAskBackup(null)}
-          onLeave={() => {
-            setAskBackup(null)
-            setProgress(askBackup.p)
-            setMsg('복원했어요.')
-          }}
-        >
-          지금 기록은 사라져요.
-        </ConfirmDialog>
-      )}
-      {askBackup?.kind === 'save' && (
-        <ConfirmDialog
-          title="iCloud 백업을 지금 기록으로 바꿀까요?"
-          stay="취소"
-          leave="바꾸기"
-          onStay={() => setAskBackup(null)}
-          onLeave={() => {
-            setAskBackup(null)
-            void icSave()
-          }}
-        >
-          {icAt && `${fmtAt(icAt)} 백업 → 지금 완료 ${progress.completions.length}건`}
-        </ConfirmDialog>
-      )}
-      {askBackup?.kind === 'auto' && (
-        <ConfirmDialog
-          title="자동 백업을 켤까요?"
-          stay="취소"
-          leave="켜기"
-          onStay={() => setAskBackup(null)}
-          onLeave={() => {
-            setAskBackup(null)
-            void toggleAuto(true)
-          }}
-        >
-          다른 기기의 기록이 있다면 먼저 불러오세요.
-        </ConfirmDialog>
       )}
     </div>
   )

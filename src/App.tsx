@@ -18,7 +18,9 @@ import { refreshNotices, useNotices } from './notices'
 import { castProject } from './data/cast'
 import { ATTEND_GOLD, GOLD, PRACTICE_RATE } from './data/rewards'
 import { PROJECTS, LEVELS } from './data/projects'
-import { titleName } from './data/titles'
+import { titleNews as newsText, titleOf } from './data/titles'
+import { TitleBadge } from './components/TitleBadge'
+import { startTitlesSeen } from './titlesSeen'
 import { CHARS } from './data/characters'
 import { charsOf } from './data/mates'
 import { KEY_PREFIX } from './env'
@@ -55,13 +57,38 @@ type Tab = 'home' | 'projects' | 'study' | 'office' | 'records'
 type View =
   | { v: 'home' }
   | { v: 'play'; id: string; resume?: Session | null; only?: PracticeKind }
-  | { v: 'practiceResult'; id: string; x: Practice }
+  | { v: 'practiceResult'; id: string; x: Practice; newTitles: string[] }
   | { v: 'result'; id: string; c: Completion; levelUp: number | null; newTitles: string[] }
   | { v: 'notices' }
   | { v: 'board' }
 
+/** 결과 화면의 새 칭호: 배지, 이름, 칭호마다 받은 금액 */
+function NewTitles({ ids }: { ids: string[] }) {
+  const list = ids.flatMap((id) => titleOf(id) ?? [])
+  if (!list.length) return null
+  return (
+    <div className="levelup tl-got">
+      <small>새 칭호 획득</small>
+      {list.map((t) => (
+        <span key={t.id}>
+          <TitleBadge t={t} got />
+          <b>{t.name}</b>
+          <em>
+            +{t.gold}
+            {GOLD}
+          </em>
+        </span>
+      ))}
+    </div>
+  )
+}
+
 export default function App() {
-  const [progress, setP] = useState<Progress>(loadProgress)
+  const [progress, setP] = useState<Progress>(() => {
+    const p = loadProgress()
+    startTitlesSeen(p) // 오늘 출석을 더하기 전에
+    return p
+  })
   const [session, setSession] = useState<Session | null>(loadSession)
   // 그만두기 → 처음부터 다시 할 때 Play를 새로 띄우기 위한 번호
   const [playRun, setPlayRun] = useState(0)
@@ -124,7 +151,7 @@ export default function App() {
   /** 결과 화면을 거치지 않고 새로 받은 칭호를 알리는 글(없으면 빈 글) */
   const titleNews = (before: Progress, after: Progress) => {
     const got = newTitles(before, after)
-    return got.length ? `🏅 새 칭호 ${got.map(titleName).join(' · ')} +${titleGold(got)}${GOLD}` : ''
+    return got.length ? `새 칭호 ${newsText(got)}` : ''
   }
 
   // iCloud 자동 백업(아이폰 앱에서 켠 경우): 기록이 바뀌고 10초 동안 조용하면 iCloud에 올린다
@@ -217,6 +244,7 @@ export default function App() {
   if (view.v === 'practiceResult') {
     const project = PROJECTS.find((p) => p.id === view.id)!
     const g = practiceGold(view.x)
+    const t = titleGold(view.newTitles)
     const kindName = view.x.kind === 'quiz' ? '퀴즈' : '구성도'
     return (
       <div className="result">
@@ -226,15 +254,22 @@ export default function App() {
           <h1>{project.title}</h1>
           {view.x.peeked && <p className="muted">해설을 참고했어요. 보상은 절반만 받아요.</p>}
           <div className="result-gold">
-            {g > 0 ? (
+            {g + t > 0 && (
               <div>
-                💰 <b>+{g.toLocaleString('ko-KR')}{GOLD}</b> 획득 (다시 하기 보상)
+                💰 <b>+{(g + t).toLocaleString('ko-KR')}{GOLD}</b> 획득{!t && ' (다시 하기 보상)'}
               </div>
-            ) : (
+            )}
+            {g > 0 && t > 0 && (
+              <small>
+                다시 하기 {g}{GOLD} · 칭호 {t}{GOLD}
+              </small>
+            )}
+            {g === 0 && (
               <div>오늘 이미 이 프로젝트의 {kindName}를 다시 해서 골드는 지급되지 않았어요.</div>
             )}
             <small>보유 {goldBalance(progress).toLocaleString('ko-KR')}{GOLD}</small>
           </div>
+          <NewTitles ids={view.newTitles} />
           <p className="muted small-note">
             다시 하기는 오늘 완료 수·별점·승급에는 반영되지 않아요. 보상은 프로젝트 기본 골드의 {Math.round(PRACTICE_RATE[view.x.kind] * 100)}%예요.
           </p>
@@ -283,7 +318,7 @@ export default function App() {
             if (view.only) {
               const { next, practice: x } = recordPractice(progress, project.id, view.only, peeked)
               setProgress(next)
-              setView({ v: 'practiceResult', id: project.id, x })
+              setView({ v: 'practiceResult', id: project.id, x, newTitles: newTitles(progress, next) })
               window.scrollTo(0, 0)
               return
             }
@@ -355,11 +390,7 @@ export default function App() {
               🎉 승급! <b>{LEVELS[view.levelUp - 1].name}</b>가 되었어요. {LEVELS[view.levelUp - 1].diff} 프로젝트가 열렸어요.
             </div>
           )}
-          {view.newTitles.length > 0 && (
-            <div className="levelup">
-              🏅 새 칭호 획득 <b>{view.newTitles.map(titleName).join(' · ')}</b> +{titleGold(view.newTitles)}{GOLD}
-            </div>
-          )}
+          <NewTitles ids={view.newTitles} />
           <div className="row-center">
             <button className="ghost" onClick={() => goTab('home')}>
               메인으로

@@ -107,7 +107,6 @@ export function AdminPosts({ fail }: { fail: (e: unknown) => string }) {
           <li key={p.id}>
             <button
               type="button"
-              className={`note-${p.color}`}
               onClick={() => {
                 setNotice(null)
                 setOpenId(p.id)
@@ -247,7 +246,7 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
       {!post && !error && <p className="ib-empty">불러오는 중이에요…</p>}
       {detail && post && (
         <>
-          <article className={`ad-post note-${post.color}`}>
+          <article className="ad-post">
             <span className="ad-marks">
               {categoryName(post.category)}
               <i>{post.is_private ? '🔒 비공개' : '공개'}</i>

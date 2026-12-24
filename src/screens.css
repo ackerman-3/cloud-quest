@@ -60,7 +60,7 @@ body::before {
   /* 의뢰 카드: 왼쪽에 의뢰 내용, 오른쪽에 버튼 */
   .mission:has(> .mission-actions) { grid-template-columns: minmax(0, 1fr) minmax(320px, 40%); align-items: center; column-gap: 24px; }
   .mission > .mission-actions { grid-column: 2; grid-row: 1 / span 2; }
-  /* 홈: 오늘의 할 일 | 승급 보상, 기록: 학습 달력 | 최근 완료 내역. 나머지는 한 줄 전체 */
+  /* 홈: 오늘의 할 일 | 승급 보상, 기록: 학습 달력 | 최근 완료. 나머지는 한 줄 전체 */
   .home { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .home > * { grid-column: 1 / -1; }
   .cal { max-width: 520px; margin-inline: auto; }

@@ -1,6 +1,6 @@
 // 운영자 로그인과 운영자 함수 호출. 이 파일은 사용자 앱에서 불러오지 않는다(scripts/test-board.ts가 확인).
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
-import type { BoardCategory, BoardKind, BoardStatus, NoteColor } from '../data/board'
+import type { BoardCategory, BoardKind, BoardStatus } from '../data/board'
 import { validateReply } from '../data/board'
 import { validateNotice, type Notice, type NoticeDraft } from '../data/notices'
 import { API_KEY, API_URL } from '../data/server'
@@ -63,7 +63,6 @@ export interface AdminPost {
   title: string
   excerpt: string
   category: BoardCategory
-  color: NoteColor
   is_private: boolean
   status: BoardStatus
   created_at: string

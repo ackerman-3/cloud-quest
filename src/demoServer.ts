@@ -18,6 +18,8 @@ interface Report { kind: BoardKind; id: string; device: string; resolved: boolea
 export interface DemoState { posts: Post[]; replies: Reply[]; reports: Report[]; events: { kind: string; device: string; at: number }[]; notices: Notice[]; seq: number }
 
 const fail = (code: string, message = code) => Object.assign(new Error(message), { code })
+/** 실제 서버가 받는 색(anon-board.sql). 예전에 여러 색으로 쓴 글도 흉내 낸다 */
+const COLORS = ['lemon', 'rose', 'lilac', 'mint', 'sky', 'peach']
 const at = (n: number) => new Date(Date.UTC(2026, 11, 23, 0, 0, n)).toISOString()
 
 export function demoState(): DemoState {
@@ -116,14 +118,15 @@ export function demoRpc(s: DemoState, name: string, a: Record<string, unknown>, 
     case 'anon_board_create': {
       const d = device(true)!
       if (!isNickname(str('p_nickname').trim())) throw fail('22023', 'bad_nickname')
-      const v = check(() => validatePost({ title: str('p_title'), body: str('p_body'), category: a.p_category as never, color: a.p_color as never, is_private: a.p_private as boolean, context: null }))
+      if (!COLORS.includes(str('p_color'))) throw fail('22023')
+      const v = check(() => validatePost({ title: str('p_title'), body: str('p_body'), category: a.p_category as never, is_private: a.p_private as boolean, context: null }))
       const old = s.posts.find((p) => p.device === d && p.request === a.p_request_id)
       if (old) {
         if (old.title === v.title && old.body === v.body) return old.id
         throw fail('22023')
       }
       count('post', d)
-      const p: Post = { id: id(), device: d, request: str('p_request_id'), nickname: str('p_nickname').trim(), title: v.title, body: v.body, category: v.category, color: v.color, is_private: v.is_private, context: (a.p_context as string) ?? null, status: 'open', hidden: false, created_at: new Date(now).toISOString() }
+      const p: Post = { id: id(), device: d, request: str('p_request_id'), nickname: str('p_nickname').trim(), title: v.title, body: v.body, category: v.category, color: str('p_color'), is_private: v.is_private, context: (a.p_context as string) ?? null, status: 'open', hidden: false, created_at: new Date(now).toISOString() }
       s.posts.push(p)
       return p.id
     }
