@@ -897,6 +897,21 @@ button.note-chip {
     display: none;
   }
 }
+/* 아직 못 얻은 기념품: 색 없이 연한 파란 그림자로만 */
+.rc-item.shadow {
+  opacity: 0.26;
+  filter: brightness(0) invert(38%) sepia(35%) saturate(1100%) hue-rotate(190deg);
+  pointer-events: none;
+}
+.rc-empty {
+  position: absolute;
+  left: 102px;
+  top: 9px;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
 .goal {
   position: relative;
   display: flex;

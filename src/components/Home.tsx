@@ -254,6 +254,9 @@ export function Home({
   const questsDone = quests.filter((q) => q.done).length
   const mission = sessionProject ?? nextRec
   const gotMementos = earnedMementos(progress)
+  /** 기록 띠의 세 자리: 얻은 기념품 중 목록 뒤쪽 3개, 남은 자리는 아직 못 얻은 것의 그림자 */
+  const shelf = MEMENTOS.filter((m) => gotMementos.has(m.id)).slice(-3)
+  const shadows = MEMENTOS.filter((m) => !gotMementos.has(m.id)).slice(0, 3 - shelf.length)
 
   return (
     <div className={`home g-page ${section}`}>
@@ -518,13 +521,12 @@ export function Home({
         <span className="rc-growth">
           <GrowthArt />
         </span>
-        {MEMENTOS.filter((m) => gotMementos.has(m.id))
-          .slice(-3)
-          .map((m) => (
-            <span key={m.id} className="rc-item">
-              <ItemArt name={m.art} />
-            </span>
-          ))}
+        {!shelf.length && <span className="rc-empty">첫 완료 기념품이 놓일 자리</span>}
+        {[...shelf, ...shadows].map((m, i) => (
+          <span key={m.id} className={`rc-item ${i < shelf.length ? '' : 'shadow'}`}>
+            <ItemArt name={m.art} />
+          </span>
+        ))}
       </Strip>
 
       <TitleCard key={run} p={progress} />
