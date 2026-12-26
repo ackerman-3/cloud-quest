@@ -1,6 +1,6 @@
 // 기록 탭 맨 아래 "앱 정보": 문제 신고 및 피드백, 공지, 이용 방법, 개인정보 처리방침, 버전
 import { Fragment, useState, type ReactNode } from 'react'
-import { OWNER_BLANKS, PRIVACY, type BlankId } from '../data/privacy'
+import { OWNER_BLANKS, privacySections, type BlankId } from '../data/privacy'
 import { LEVELS } from '../data/projects'
 import { ATTEND_GOLD, GOLD, LEVEL_GOLD, STAR_BONUS } from '../data/rewards'
 import { serverEnabled } from '../data/server'
@@ -97,7 +97,7 @@ function Guide() {
   )
 }
 
-/** {이름} 자리에 소유자가 정한 값을 넣는다. 아직 비어 있으면 비어 있다고 보여 준다 */
+/** {이름} 자리에 소유자가 정한 값을 넣는다. 꼭 필요한 값이 비어 있으면 비어 있다고 보여 준다(나머지는 privacySections가 줄째 뺀다) */
 const fill = (text: string): ReactNode =>
   text.split(/(\{\w+\})/).map((part, i) => {
     const blank = part.startsWith('{') ? OWNER_BLANKS[part.slice(1, -1) as BlankId] : undefined
@@ -108,11 +108,11 @@ const fill = (text: string): ReactNode =>
 function Privacy() {
   return (
     <div className="ai-doc">
-      {PRIVACY.map((s) => (
+      {privacySections().map((s) => (
         <section key={s.title}>
           <h3>{s.title}</h3>
           {s.text?.map((t) => <p key={t}>{fill(t)}</p>)}
-          {s.list && (
+          {!!s.list?.length && (
             <dl>
               {s.list.map(([k, t]) => (
                 <div key={k}>

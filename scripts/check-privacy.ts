@@ -1,20 +1,36 @@
 // 개인정보 처리방침 검사: npx tsx scripts/check-privacy.ts
 // 소유자가 정할 빈칸(src/data/privacy.ts OWNER_BLANKS)이 남아 있으면 목록을 보여 준다.
-// 테스트 저장소와 이 컴퓨터에서는 알리기만 하고, 실제 앱 저장소의 배포(GitHub Actions)에서는 실패해 배포를 멈춘다. --release를 붙이면 어디서든 실패한다.
+// must(시행일, 서버 지역, 국외 처리): 테스트 저장소와 이 컴퓨터에서는 알리기만 하고, 실제 앱 저장소의 배포(GitHub Actions)에서는 실패해 배포를 멈춘다. --release를 붙이면 어디서든 실패한다.
+// later(운영자, 보호책임자, 이메일): App Store 심사 전 할 일로 알리기만 한다.
 import assert from 'node:assert/strict'
-import { openBlanks, OWNER_BLANKS, PRIVACY } from '../src/data/privacy'
+import { openBlanks, OWNER_BLANKS, PRIVACY, privacySections, type Blanks } from '../src/data/privacy'
 
 const all = JSON.stringify(PRIVACY)
 const used = [...new Set([...all.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort()
 assert.deepEqual(used, Object.keys(OWNER_BLANKS).sort(), '글의 빈칸 자리와 목록이 같아야 함')
-assert.ok(!/[—–]|TODO|예:/.test(all), '긴 줄표나 임시 글이 남음')
-console.log(`OK 개인정보 처리방침 ${PRIVACY.length}개 항목, 빈칸 자리 ${used.length}개`)
+assert.ok(!/[—–]|TODO|예:|아래 연락처/.test(all), '긴 줄표, 임시 글, 없는 연락처 안내가 남음')
 
-const blanks = openBlanks()
+const later = ['operator', 'officer', 'email'] as const
+assert.deepEqual(Object.values(OWNER_BLANKS).filter((b) => b.need === 'must').map((b) => b.label), ['시행일', '서버가 있는 지역', '국외에서 처리되는 정보와 국가'], '배포를 막는 빈칸은 세 개')
+const withLater = (value: string): Blanks => ({ ...OWNER_BLANKS, ...Object.fromEntries(later.map((id) => [id, { ...OWNER_BLANKS[id], value }])) })
+const empty = privacySections(withLater('')), filled = privacySections(withLater('시험 값'))
+for (const id of later) {
+  assert.ok(!JSON.stringify(empty).includes(`{${id}}`), `${id}: 비어 있으면 줄이 보이지 않아야 함`)
+  assert.ok(JSON.stringify(filled).includes(`{${id}}`), `${id}: 값을 적으면 다시 보여야 함`)
+}
+for (const id of ['effectiveDate', 'serverRegion', 'overseas']) assert.ok(JSON.stringify(empty).includes(`{${id}}`), `${id}: 비어 있어도 자리가 보여야 함`)
+for (const list of [empty, filled]) list.forEach((s, i) => assert.ok(s.title.startsWith(`${i + 1}. `) && (s.text?.length || s.list?.length), '번호가 차례대로여야 함'))
+assert.ok(JSON.stringify(empty.find((s) => s.title.endsWith('연락 방법'))).includes('문제 신고 및 피드백'), '연락 방법 안내')
+console.log(`OK 개인정보 처리방침 ${privacySections().length}개 항목, 빈칸 자리 ${used.length}개`)
+
+const todo = openBlanks('later')
+if (todo.length) console.log(`할 일(App Store 심사 전): ${todo.join(', ')}. 지금은 화면에 보이지 않고 배포를 막지 않아요. 할 일 목록은 TESTFLIGHT-SETUP.md "App Store 심사 전 할 일"`)
+
+const blanks = openBlanks('must')
 if (blanks.length) {
   const repo = process.env.GITHUB_REPOSITORY
   const stop = process.argv.includes('--release') || (!!repo && !repo.endsWith('-test'))
   console.log(`${stop ? '실패' : '주의'} 개인정보 처리방침의 빈칸 ${blanks.length}개: ${blanks.join(', ')}`)
-  console.log('src/data/privacy.ts의 OWNER_BLANKS에 소유자가 정한 값을 적어 주세요. 실제 앱에는 모두 채운 뒤에만 올라갑니다.')
+  console.log('src/data/privacy.ts의 OWNER_BLANKS에 소유자가 정한 값을 적어 주세요. 실제 앱에는 이 값을 모두 채운 뒤에만 올라갑니다.')
   if (stop) process.exit(1)
 }
