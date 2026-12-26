@@ -55,7 +55,7 @@
 .ib-compose legend, .ib-field { font-size: 15px; font-weight: 700; }
 .ib-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .ib-field small { justify-self: end; font-weight: 400; }
-:is(.ib-field, .ib-who) small { color: var(--sub); font-size: 13px; line-height: 1.45; }
+.ib-field small { color: var(--sub); font-size: 13px; line-height: 1.45; }
 .ib-compose legend small { margin-left: 4px; color: var(--sub); font-size: 13px; font-weight: 400; }
 .ib-context { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 11px 13px; border-radius: var(--r-ctl); background: var(--well); }
 .ib-context.none { padding: 0; background: none; }
@@ -75,10 +75,8 @@
 .pp-items b { font: 700 15px/1.4 var(--font-title); }
 .pp-items small { color: var(--sub); font-size: 13px; line-height: 1.5; }
 .ib-context-line { margin: 0 0 12px; color: var(--sub); font-size: 13px; font-weight: 700; }
-.ib-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.ib-kinds { grid-template-columns: 1fr; }
-@media (min-width: 700px) { .ib-kinds { grid-template-columns: repeat(3, 1fr); } }
-.ib-who button { display: grid; align-content: start; gap: 2px; min-height: 58px; padding: 10px 12px; background: var(--well); text-align: left; --ck-x: 10px; --ck-y: 10px; }
+.ib-who { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.ib-who button { min-height: 48px; padding: 8px 4px; background: var(--well); text-align: center; --ck-x: -4px; --ck-y: -5px; }
 .ib-who b { font: 700 15px/1.4 var(--font-title); }
 .ib-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .ib-detail-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--sub); font-size: 13px; }

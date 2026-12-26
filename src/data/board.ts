@@ -1,8 +1,8 @@
 // 운영자 문의 자료형과 입력 검사(서버 제한은 supabase/anon-board.sql과 같다)
 export const BOARD_CATEGORIES = [
-  { id: 'question', label: '문제 문의', desc: '문제·정답·해설이 궁금하거나 이상할 때' },
-  { id: 'bug', label: '오류 제보', desc: '앱이 안 되거나 화면이 이상할 때' },
-  { id: 'etc', label: '기타', desc: '건의와 그 밖의 의견' },
+  { id: 'question', label: '문제 문의' },
+  { id: 'bug', label: '오류 제보' },
+  { id: 'etc', label: '기타' },
 ] as const
 /** 서버 함수가 색을 꼭 받는다. 앱은 색을 쓰지 않으므로 늘 같은 값을 보내고, 받은 색은 보지 않는다 */
 export const BOARD_COLOR = 'lemon'

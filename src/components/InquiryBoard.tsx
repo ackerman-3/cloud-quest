@@ -273,7 +273,6 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
                   {BOARD_CATEGORIES.map((c) => (
                     <button type="button" key={c.id} className={draft.category === c.id ? 'on' : ''} aria-pressed={draft.category === c.id} onClick={() => edit({ ...draft, category: c.id })}>
                       <b>{c.label}</b>
-                      <small>{c.desc}</small>
                     </button>
                   ))}
                 </div>
@@ -319,9 +318,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
               <textarea className="g-input" required maxLength={BODY_MAX} rows={7} placeholder={report ? '문제나 해설에서 궁금하거나 이상한 점을 적어 주세요' : '궁금한 점이나 의견을 적어 주세요'} value={draft.body} disabled={working} onChange={(e) => edit({ ...draft, body: e.target.value })} />
               <small>{boardLength(draft.body)}/3,000</small>
             </label>
-            <p className="ib-privacy">
-              실명이나 연락처 같은 개인정보는 쓰지 마세요. {LOST}
-            </p>
+            <p className="ib-privacy">개인정보는 쓰지 마세요.</p>
             <div className="ib-actions">
               <button type="button" className="ghost" disabled={working} onClick={back}>
                 취소

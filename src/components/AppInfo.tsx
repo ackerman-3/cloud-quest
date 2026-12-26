@@ -26,7 +26,7 @@ export function AppInfo({ newNotices, onBoard, onNotice }: { newNotices: number;
           <h2>앱 정보</h2>
         </div>
         <div className="dt-rows">
-          <Row id="ai-ask" title="문제 신고 및 피드백" sub="보낸 내용과 답변도 여기서 봐요" onClick={onBoard} />
+          <Row id="ai-ask" title="문제 신고 및 피드백" onClick={onBoard} />
           {serverEnabled && <Row id="ai-notice" title="공지" tag={newNotices > 0 ? `새 글 ${newNotices}` : undefined} onClick={onNotice} />}
           <Row title="이용 방법" onClick={() => setOpen('guide')} />
           <Row title="개인정보 처리방침" onClick={() => setOpen('privacy')} />
@@ -91,6 +91,7 @@ function Guide() {
       <ul>
         <li>기록은 이 기기에만 저장돼요. 앱을 지우거나 기기를 바꾸기 전에 백업해 주세요.</li>
         <li>기록 탭에서 ‘백업하기’로 저장하고, 새 기기에서 ‘불러오기’를 눌러요.</li>
+        <li>보낸 문의와 답변은 백업되지 않아요. 기기를 바꾸거나 앱을 지우면 다시 볼 수 없어요.</li>
         {hasICloud() && <li>‘iCloud 백업’에서 자동 백업을 켤 수 있어요.</li>}
       </ul>
     </div>
