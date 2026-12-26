@@ -1,4 +1,4 @@
--- 초안입니다. 아직 실제 서버에서 실행하지 않았습니다. 순서와 확인 창은 SERVER-SETUP.md "예전 자료 지우기".
+-- 2026-12-26에 실제 서버에서 실행했습니다. 순서와 확인 창은 SERVER-SETUP.md "예전 자료 지우기".
 -- *** 되돌릴 수 없습니다. *** 로그인과 예전 게시판을 쓰던 때의 자료를 지웁니다.
 --  · 지우는 것: 운영자가 아닌 계정, 그리고 표 8개의 모든 줄(profiles, progress, board_posts, board_comments, direct_messages, dm_read_cursors, dm_push_subscriptions, dm_push_sent). 표 8개에서는 운영자의 줄도 지웁니다.
 --  · 남기는 것: 운영자 계정 2개와 로그인 방법, board_admins, 문의(anon_board_…) 전부, 공지(notices), 모든 표 구조와 함수와 정책.
