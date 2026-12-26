@@ -3,7 +3,7 @@ import { Fragment, useState, type ReactNode } from 'react'
 import { OWNER_BLANKS, privacySections, type BlankId } from '../data/privacy'
 import { LEVELS } from '../data/projects'
 import { ATTEND_GOLD, GOLD, LEVEL_GOLD, STAR_BONUS } from '../data/rewards'
-import { appVersion, inExpoApp, IS_APP } from '../env'
+import { appVersion, inBundledApp, inExpoApp, IS_APP } from '../env'
 import { hasICloud } from '../icloud'
 import { today } from '../store'
 import { BUILT_AT } from '../update'
@@ -107,7 +107,7 @@ const fill = (text: string): ReactNode =>
 function Privacy() {
   return (
     <div className="ai-doc">
-      {privacySections().map((s) => (
+      {privacySections(inBundledApp() ? 'app' : 'web').map((s) => (
         <section key={s.title}>
           <h3>{s.title}</h3>
           {s.text?.map((t) => <p key={t}>{fill(t)}</p>)}

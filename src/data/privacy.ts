@@ -18,8 +18,12 @@ export const openBlanks = (need: 'must' | 'later', blanks: Blanks = OWNER_BLANKS
 /** 글 속의 {이름}은 위 빈칸이 들어갈 자리. 제목의 번호는 화면에서 붙인다. list는 한 줄에 하나씩, 앞의 굵은 말과 설명 */
 export interface PrivacySection { title: string; text?: string[]; list?: [string, string][] }
 
+/** 기본 글은 화면을 담은 아이폰 앱 기준이다. 웹 주소로 열었을 때와 사실이 다른 줄에만 'web'(웹에서만)이나 'app'(앱에서만)을 붙인다 */
+type Only = 'web' | 'app'
+interface PrivacySource { title: string; text?: (string | [string, Only])[]; list?: [string, string, Only?][] }
+
 // 문체: 처리방침만 격식 있는 '합니다'체로 쓴다(2026-12-26, 소유자 요청). 앱의 다른 화면은 해요체 그대로다.
-export const PRIVACY: PrivacySection[] = [
+export const PRIVACY: PrivacySource[] = [
   {
     title: '수집하는 개인정보의 항목',
     text: ['본 앱은 회원 가입 절차가 없으며 이름, 이메일, 전화번호, 위치 정보를 요구하지 않습니다. 이용자가 문의를 보내는 경우에만 다음 정보를 서버에 저장합니다.'],
@@ -44,19 +48,11 @@ export const PRIVACY: PrivacySection[] = [
     text: ['문의 내용은 문의를 보낸 기기와 운영자만 열람할 수 있습니다. 입력한 내용은 그대로 저장되므로 이름, 연락처 등의 개인정보는 입력하지 않으시기 바랍니다.'],
   },
   {
-    title: '이전 버전에서 수집한 개인정보',
-    text: ['이전 버전에서 수집한 다음 정보가 서버에 남아 있을 수 있습니다.'],
-    list: [
-      ['이전 게시판', '글, 답글, 닉네임, 신고 기록. 이전 게시판의 글은 현재 다른 이용자에게 공개되지 않습니다.'],
-      ['이전 계정', '아이디, 프로필(닉네임, 상태메시지 등), 학습 기록, 1:1 메시지, 메시지 알림을 받던 기기 정보. 계정 삭제를 원하는 경우 ‘문제 신고 및 피드백’에 해당 아이디를 기재하여 요청할 수 있습니다.'],
-    ],
-  },
-  {
     title: '기기에만 저장하는 정보',
     text: [
       '학습 기록, 앱을 처음 사용한 날, 골드, 칭호, 사무실 및 동료 꾸미기 정보는 이용자의 기기에 저장하며 운영자의 서버로 전송하지 않습니다.',
       '백업 파일에는 위 정보가 포함되며, 파일은 이용자가 선택한 위치에 저장됩니다. 기기 구분 값과 문의 내용은 백업 파일에 포함되지 않습니다.',
-      '아이폰 앱은 기록의 유실을 방지하기 위하여 앱 내부에 사본을 별도로 보관합니다. 이 사본에는 기기 구분 값이 포함되며, 아이폰의 기기 백업에 포함될 수 있습니다.',
+      ['본 앱은 기록의 유실을 방지하기 위하여 앱 내부에 사본을 별도로 보관합니다. 이 사본에는 기기 구분 값이 포함되며, 아이폰의 기기 백업에 포함될 수 있습니다.', 'app'],
       'iCloud 백업을 사용하는 경우 백업 내용은 이용자의 iCloud에 저장되며 운영자는 이를 열람할 수 없습니다.',
     ],
   },
@@ -73,18 +69,18 @@ export const PRIVACY: PrivacySection[] = [
     title: '개인정보의 처리 위탁 및 외부 서비스',
     text: ['본 앱은 이용자가 문의 기능을 이용할 때 서버에 연결합니다. 외부 서비스를 이용하는 과정에서 다음 업체가 IP 주소 등의 접속 기록을 처리할 수 있습니다.'],
     list: [
-      ['Supabase', '문의 내용 저장. 1번 및 4번의 정보와 접속 기록을 처리합니다.'],
-      ['GitHub', '웹 버전의 화면 제공. 접속 기록을 처리합니다. 아이폰 앱의 화면은 앱에 포함되어 있습니다.'],
+      ['Supabase', '문의 내용 저장. 1번의 정보와 접속 기록을 처리합니다.'],
+      ['GitHub', '웹 버전의 화면 제공. 접속 기록을 처리합니다.', 'web'],
       ['Apple', '이용자가 iCloud 백업을 사용하는 경우 백업 내용 저장'],
     ],
   },
   {
     // 출처(2026-12-26에 읽음): supabase.com/legal/customer-resources/data-processing-addendum 6.1, 하위 처리업체 목록(2026-10-12), docs.github.com의 개인정보 보호정책과 GitHub Pages 안내, apple.com/legal/privacy/kr
     title: '개인정보의 국외 처리',
-    text: ['1번 및 4번의 정보는 대한민국 서울에 위치한 서버에 저장합니다. 다만 다음 정보는 국외에서 처리될 수 있습니다.'],
+    text: ['1번의 정보는 대한민국 서울에 위치한 서버에 저장합니다. 다만 다음 정보는 국외에서 처리될 수 있습니다.'],
     list: [
       ['Supabase', '접속 기록 등의 시스템 기록. 서울 이외의 지역에서도 처리될 수 있습니다. Supabase 및 협력 업체는 미국, 싱가포르, 헝가리 회사입니다.'],
-      ['GitHub', '웹 버전 접속 시의 IP 주소. 보안을 위하여 기록되며, 미국을 비롯하여 GitHub 및 협력 업체가 있는 국가에서 처리될 수 있습니다.'],
+      ['GitHub', '웹 버전 접속 시의 IP 주소. 보안을 위하여 기록되며, 미국을 비롯하여 GitHub 및 협력 업체가 있는 국가에서 처리될 수 있습니다.', 'web'],
       ['Apple', 'iCloud 백업 사용 시의 백업 내용. 미국을 비롯한 국외 서버에 저장될 수 있습니다.'],
     ],
   },
@@ -116,10 +112,15 @@ export const PRIVACY: PrivacySection[] = [
   { title: '시행일', text: ['{effectiveDate}'] },
 ]
 
-/** 화면에 보일 글. 아직 정하지 않은 later 값이 든 줄은 빼고, 남은 항목에 차례대로 번호를 붙인다 */
-export function privacySections(blanks: Blanks = OWNER_BLANKS): PrivacySection[] {
+/** 화면에 보일 글(where: 화면을 담은 앱이면 'app', 웹 주소로 열었으면 'web'). 다른 쪽에만 맞는 줄과 아직 정하지 않은 later 값이 든 줄은 빼고, 남은 항목에 차례대로 번호를 붙인다 */
+export function privacySections(where: Only, blanks: Blanks = OWNER_BLANKS): PrivacySection[] {
+  const here = (only?: Only) => !only || only === where
   const shown = (t: string) => [...t.matchAll(/\{(\w+)\}/g)].every(([, id]) => blanks[id as BlankId].need === 'must' || blanks[id as BlankId].value.trim())
-  return PRIVACY.map((s) => ({ ...s, text: s.text?.filter(shown), list: s.list?.filter(([, t]) => shown(t)) }))
+  return PRIVACY.map((s) => ({
+    title: s.title,
+    text: s.text?.map((t) => (typeof t === 'string' ? ([t] as [string, Only?]) : t)).filter(([t, only]) => here(only) && shown(t)).map(([t]) => t),
+    list: s.list?.filter(([, t, only]) => here(only) && shown(t)).map(([k, t]): [string, string] => [k, t]),
+  }))
     .filter((s) => s.text?.length || s.list?.length)
     .map((s, i) => ({ ...s, title: `${i + 1}. ${s.title}` }))
 }
