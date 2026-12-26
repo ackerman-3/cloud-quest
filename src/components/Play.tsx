@@ -28,7 +28,7 @@ export function Play({
   only,
   pays = false,
   onExit,
-  onRestart,
+  onDiscard,
   onReport,
   onFinish,
 }: {
@@ -40,8 +40,8 @@ export function Play({
   pays?: boolean
   /** 진행 내용을 남기고 나가기(이어하기 가능) */
   onExit: () => void
-  /** 진행 내용을 버리고 처음부터 다시 하기 */
-  onRestart: () => void
+  /** 진행 내용을 지우고 나가기(다음에 열면 처음부터) */
+  onDiscard: () => void
   /** 문제 해설의 "문제 문의". 프로젝트 이름과 문제 번호를 넘긴다 */
   onReport: (context: string) => void
   onFinish: (r: { stars: number; peeked: boolean }) => void
@@ -102,10 +102,10 @@ export function Play({
       {quitOpen && (
         <ConfirmDialog
           title="프로젝트를 그만둘까요?"
-          leave="처음부터 다시 하기"
+          leave="저장 안 하고 나가기"
           also={{ label: '저장하고 나가기', onRun: onExit }}
           stay="계속 진행하기"
-          onLeave={onRestart}
+          onLeave={onDiscard}
           onStay={() => setQuitOpen(false)}
         />
       )}

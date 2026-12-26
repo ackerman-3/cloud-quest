@@ -30,6 +30,7 @@ import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
 import { hasICloud, icloudAuto, icloudSave } from './icloud'
 import {
   checkIn,
+  dropSession,
   exportJson,
   completionGold,
   goldBalance,
@@ -88,8 +89,6 @@ export default function App() {
     return p
   })
   const [session, setSession] = useState<Session | null>(loadSession)
-  // 그만두기 → 처음부터 다시 할 때 Play를 새로 띄우기 위한 번호
-  const [playRun, setPlayRun] = useState(0)
   const [view, setView] = useState<View>({ v: 'home' })
   // 다른 프로젝트가 진행 중일 때 새로 시작할지 묻는 창: id = 시작할 프로젝트, from = 버릴 프로젝트
   const [askStart, setAskStart] = useState<{ id: string; from: string } | null>(null)
@@ -283,12 +282,15 @@ export default function App() {
 
   if (view.v === 'play') {
     const project = PROJECTS.find((p) => p.id === view.id)!
+    const leave = () => {
+      setSession(loadSession())
+      goTab(view.only ? 'projects' : 'home')
+    }
     return (
       <CharsContext value={mateChars}>
         {report !== null && <InquiryBoard problems={problemProjects(progress, mates, view.id)} report={report} onBack={() => setReport(null)} />}
         <div hidden={report !== null}>
         <Play
-          key={playRun}
           onReport={(context) => {
             playY.current = window.scrollY
             setReport(context)
@@ -298,16 +300,10 @@ export default function App() {
           resume={view.resume}
           only={view.only}
           pays={!!view.only && practicePays(progress, project.id, view.only)}
-          onExit={() => {
-            setSession(loadSession())
-            goTab(view.only ? 'projects' : 'home')
-          }}
-          onRestart={() => {
-            saveSession(null)
-            setSession(null)
-            setPlayRun((n) => n + 1)
-            setView({ v: 'play', id: project.id, resume: null })
-            window.scrollTo(0, 0)
+          onExit={leave}
+          onDiscard={() => {
+            dropSession(project.id)
+            leave()
           }}
           onFinish={({ stars, peeked }) => {
             if (view.only) {

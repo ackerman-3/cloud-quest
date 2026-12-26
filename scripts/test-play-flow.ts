@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { PROJECTS } from '../src/data/projects'
 import { changeDesign, countSimRun, goBack, goNext, isPassed, passStep, savedStep, starsOf, startFlow } from '../src/playFlow'
-import { completionGold, newTitles, titleGold, emptyProgress, goldBalance, loadSession, recordCompletion, saveSession, SESSION_KEY } from '../src/store'
+import { completionGold, newTitles, titleGold, dropSession, emptyProgress, goldBalance, loadProgress, loadSession, PROGRESS_KEY, recordCompletion, saveProgress, saveSession, SESSION_KEY } from '../src/store'
 
 const storage = new Map<string, string>()
 Object.assign(globalThis, {
@@ -90,5 +90,29 @@ for (let i = 0; i < total - 1; i++) f = goBack(f)
 assert.deepEqual([f.step, f.reached, done], [0, total - 1, 0], '처음까지 되돌아가도 완료 기록은 없음')
 for (let i = 0; i < total; i++) step()
 assert.deepEqual([done, p.completions.length], [1, 1], '완료 기록·골드는 한 번만')
+
+// ── 그만두기: 저장하고 나가기는 이어서, 저장 안 하고 나가기는 처음부터 ──
+saveProgress(p)
+storage.set('cloud-quest-titles-seen-v1', '["design-1"]')
+const others = () => JSON.stringify([...storage].filter(([k]) => k !== SESSION_KEY))
+const kept = others()
+const gold = goldBalance(loadProgress())
+// 저장하고 나가기는 저장된 내용을 그대로 둔다: 다시 열면 설계에서, 해설을 본 표시와 실행 횟수도 이어진다
+save(at(4))
+let s = loadSession()
+assert.deepEqual([startFlow(s?.step).step, starsOf(s!.peeked, s!.simRuns + 1)], [4, 1], '저장하고 나가면 보던 곳과 깎인 별이 이어짐')
+// 그 뒤 다시 열어 저장 안 하고 나가면 전에 저장해 둔 것까지 지워진다
+dropSession(project.id)
+s = loadSession()
+assert.equal(storage.has(SESSION_KEY), false, '전에 저장해 둔 진행 내용도 지워짐')
+assert.deepEqual([startFlow(s?.step), starsOf(s?.peeked ?? false, s?.simRuns ?? 0)], [startFlow(), 3], '다시 열면 처음부터, 별도 3개에서 시작')
+assert.equal(others(), kept, '완료 기록과 다른 저장 값은 그대로')
+assert.equal(goldBalance(loadProgress()), gold, '골드 그대로')
+assert.ok(storage.has(PROGRESS_KEY) && loadProgress().completions.length === 1, '완료와 별 그대로')
+// 다른 프로젝트의 진행 내용은 건드리지 않는다
+save(at(4))
+const mine = storage.get(SESSION_KEY)
+dropSession(PROJECTS.find((x) => x.id !== project.id)!.id)
+assert.equal(storage.get(SESSION_KEY), mine, '다른 프로젝트의 진행 내용은 그대로')
 
 console.log('프로젝트 앞뒤 이동 검사 통과')

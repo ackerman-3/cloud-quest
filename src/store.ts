@@ -156,6 +156,11 @@ export function saveSession(s: Session | null) {
   }
 }
 
+/** "저장 안 하고 나가기": 이 프로젝트의 진행 내용(단계·배치·해설 본 표시·시뮬레이션 횟수)만 지운다. 완료 기록은 그대로다 */
+export function dropSession(projectId: string) {
+  if (loadSession()?.projectId === projectId) saveSession(null)
+}
+
 /** 프로젝트 완료 기록. 같은 날 같은 프로젝트는 완료 수에 1회만 반영 */
 export function recordCompletion(p: Progress, projectId: string, stars: number, peeked: boolean) {
   const d = today()
