@@ -644,13 +644,13 @@ textarea.g-input {
 }
 
 /* 고른 것(2026-12-26): 테두리 없이 옅은 바탕(--sel)과 체크 원. 체크 자리는 --ck-x, --ck-y로 옮긴다 */
-:is(.ib-who button, .o-tile, .o-snack, .pal-card, .me-personas button, .me-hairs button, .me-chips button) {
+:is(.ib-who button, .pp-items button, .o-tile, .o-snack, .pal-card, .me-personas button, .me-hairs button, .me-chips button) {
   position: relative;
 }
-:is(.ib-who button, .o-tile, .o-snack, .pal-card, .me-personas button, .me-hairs button, .me-chips button).on {
+:is(.ib-who button, .pp-items button, .o-tile, .o-snack, .pal-card, .me-personas button, .me-hairs button, .me-chips button).on {
   background: var(--sel);
 }
-:is(.ib-who button, .o-tile, .o-snack, .pal-card, .me-personas button, .me-hairs button, .me-chips button).on::after,
+:is(.ib-who button, .pp-items button, .o-tile, .o-snack, .pal-card, .me-personas button, .me-hairs button, .me-chips button).on::after,
 .me-swatches button.on::before {
   content: '';
   position: absolute;

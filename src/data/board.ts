@@ -35,7 +35,7 @@ export interface BoardReply {
 }
 export interface BoardList { posts: BoardPost[]; has_more: boolean }
 export interface BoardDetail { post: BoardPost & { body: string; context: string | null }; replies: BoardReply[]; replies_more: boolean; replies_offset: number }
-/** 처음에는 공개(is_private = false). context는 문제 해설에서 온 문제 문의에만 있다 */
+/** 처음에는 공개(is_private = false). context는 문제 문의에서 고른 문제이고, 고르지 않았으면 null */
 export interface PostDraft { title: string; body: string; category: BoardCategory; is_private: boolean; context: string | null }
 
 export const TITLE_MAX = 80
@@ -52,8 +52,9 @@ export const boardDay = (date: string) => {
   const d = new Date(date)
   return `${d.getFullYear() === new Date().getFullYear() ? '' : `${d.getFullYear()}.`}${d.getMonth() + 1}.${d.getDate()}`
 }
-/** 해설에서 연 문제 문의에 자동으로 붙는 글 */
+/** 문제 문의에 붙는 문제 정보. 게시판과 운영자 페이지에 이 글자 그대로 보인다 */
 export const quizContext = (projectTitle: string, quizNo: number) => `${projectTitle} · ${quizNo}번 문제`
+export const designContext = (projectTitle: string) => `${projectTitle} · 구성도 설계`
 
 const badControl = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/
 export function validatePost(draft: PostDraft): PostDraft {
@@ -62,7 +63,8 @@ export function validatePost(draft: PostDraft): PostDraft {
   if (!title || boardLength(title) > TITLE_MAX || /[\r\n\t]/.test(title) || badControl.test(title)) throw new Error('제목은 줄바꿈 없이 1~80자로 적어 주세요.')
   if (!body || boardLength(body) > BODY_MAX || badControl.test(body)) throw new Error('내용은 1~3,000자로 적어 주세요.')
   if (!BOARD_CATEGORIES.some((c) => c.id === draft.category) || typeof draft.is_private !== 'boolean') throw new Error('글 설정을 다시 확인해 주세요.')
-  return { ...draft, title, body }
+  // 문제 정보는 문제 문의에만 붙인다(고른 뒤 분류를 바꿨으면 보내지 않는다)
+  return { ...draft, title, body, context: draft.category === 'question' ? draft.context : null }
 }
 export function validateReply(text: string): string {
   const body = text.trim()

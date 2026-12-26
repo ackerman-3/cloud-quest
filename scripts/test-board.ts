@@ -2,12 +2,14 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { unseenCount, validateNotice } from '../src/data/notices'
-import { BOARD_CATEGORIES, boardLength, CONTEXT_MAX, newDraft, quizContext, validatePost, validateReply, type PostDraft } from '../src/data/board'
+import { BOARD_CATEGORIES, boardLength, CONTEXT_MAX, designContext, newDraft, quizContext, validatePost, validateReply, type PostDraft } from '../src/data/board'
 import { ADJ, cleanNickname, isNickname, NICKNAME_BLOCKED, NICKNAME_SHAPE, nicknameError, NOUN, randomNickname } from '../src/data/nicknames'
 import { PROJECTS } from '../src/data/projects'
 import { demoRpc, demoState } from '../src/demoServer'
 import { errorKind } from '../src/server'
 import { createBoardPost } from '../src/board'
+import { findProjects, problemProjects } from '../src/problems'
+import { emptyProgress, matesOf, type Progress } from '../src/store'
 
 const read = (f: string) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 
@@ -37,6 +39,53 @@ const reasons: [RegExp, string[]][] = [
 for (const [why, list] of reasons) for (const bad of list) assert.match(nicknameError(bad) ?? '', why, JSON.stringify(bad))
 assert.ok(!isNickname(' 졸린 판다') && !isNickname(null) && cleanNickname(' 졸린 판다 ') === '졸린 판다')
 console.log('OK 글·답글 입력, 자동 첨부 길이, 닉네임 규칙과 막는 이유')
+
+// ── 문제 고르기: 해설에서 보내는 것과 같은 형식, 잠긴 프로젝트와 풀기 전 문제는 숨김, 다른 분류에는 붙이지 않음 ──
+{
+  const done = (ids: string[]): Progress => ({ ...emptyProgress(), completions: ids.map((projectId, i) => ({ projectId, date: '2026-12-01', ts: i + 1, stars: 3, peeked: false, counted: true, review: false })) })
+  const pick = (p: Progress, open: string | null = null) => problemProjects(p, matesOf(p), open)
+  const lv = (n: number) => PROJECTS.filter((x) => x.level === n).map((x) => x.id)
+  const secrets = (list: ReturnType<typeof pick>, id: string) => {
+    const text = JSON.stringify(list)
+    const src = PROJECTS.find((x) => x.id === id)!
+    return src.steps.flatMap((s) => (s.t === 'quiz' ? [s.quiz.prompt, s.quiz.explain, s.quiz.hint, ...s.quiz.options.flatMap((o) => [o.text, o.why])] : [])).concat(src.summary).filter((t) => t && text.includes(JSON.stringify(t).slice(1, -1)))
+  }
+
+  const fresh = pick(emptyProgress())
+  assert.deepEqual(fresh.map((x) => x.id), lv(1), '처음에는 쉬움만')
+  for (const x of PROJECTS) assert.deepEqual(secrets(fresh, x.id), [], `${x.id}: 풀기 전에 내용이 보임`)
+  assert.ok(fresh.every((x) => x.items.every((i) => i.prompt === null)))
+  assert.deepEqual(findProjects(fresh, PROJECTS.find((x) => x.level === 3)!.title, 0), [], '잠긴 프로젝트는 검색에도 없음')
+
+  const all = pick(done(PROJECTS.map((x) => x.id)))
+  assert.equal(all.length, PROJECTS.length)
+  const seen = new Set<string>()
+  for (const x of all) {
+    const src = PROJECTS.find((q) => q.id === x.id)!
+    const quizzes = src.steps.filter((s) => s.t === 'quiz')
+    // Play.tsx가 해설에서 보내는 번호(그 단계까지의 퀴즈 수)와 같아야 한다
+    assert.deepEqual(x.items.map((i) => i.context), [...quizzes.map((q) => quizContext(src.title, src.steps.slice(0, src.steps.indexOf(q) + 1).filter((s) => s.t === 'quiz').length)), designContext(src.title)])
+    assert.ok(x.items.slice(0, -1).every((i) => i.prompt && !/[{}]/.test(i.prompt)), `${x.id}: 완료하면 질문이 보이고 이름이 채워짐`)
+    for (const s of quizzes) for (const t of [s.quiz.explain, s.quiz.hint]) assert.ok(!JSON.stringify(x).includes(JSON.stringify(t).slice(1, -1)), `${x.id}: 해설은 담지 않음`)
+    for (const i of x.items) {
+      assert.ok(!seen.has(i.context) && boardLength(i.context) <= CONTEXT_MAX && !/[\u0000-\u001f\u007f]/.test(i.context), i.context)
+      seen.add(i.context)
+    }
+  }
+
+  const some = pick(done([lv(1)[2], lv(1)[0]]), lv(1)[4])
+  assert.deepEqual(some.slice(0, 3).map((x) => x.id), [lv(1)[4], lv(1)[0], lv(1)[2]], '진행 중, 최근에 푼 것 순서')
+  assert.deepEqual(some.slice(0, 3).map((x) => x.items[0].prompt !== null), [false, true, true], '진행 중이어도 완료 전이면 내용은 숨김')
+  assert.deepEqual(findProjects(all, ' 꽃 집온라인', 0).map((x) => x.id), ['flower-shop'])
+  assert.ok(findProjects(all, '', 3).every((x) => x.level === 3) && findProjects(all, '', 3).length === lv(3).length)
+
+  const context = quizContext('꽃집 온라인 주문 페이지', 1)
+  assert.equal(context, '꽃집 온라인 주문 페이지 · 1번 문제')
+  assert.equal(designContext('꽃집 온라인 주문 페이지'), '꽃집 온라인 주문 페이지 · 구성도 설계')
+  assert.deepEqual((['question', 'bug', 'etc'] as const).map((category) => validatePost({ ...valid, category, context }).context), [context, null, null], '문제 문의에만 붙음')
+  assert.equal(validatePost({ ...valid, category: 'question' }).context, null, '안 골라도 보낼 수 있음')
+  console.log('OK 문제 고르기: 형식, 숨김, 순서, 검색')
+}
 
 // ── 앱은 색을 고르지 않고 서버에 늘 'lemon'을 보낸다 ──
 {

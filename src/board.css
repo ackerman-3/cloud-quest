@@ -66,10 +66,26 @@
 .ib-field small { justify-self: end; font-weight: 400; }
 .ib-nick > div { display: flex; gap: 8px; }
 .ib-nick button { flex: none; }
-:is(.ib-nick, .ib-context, .ib-field, .ib-who) small { color: var(--sub); font-size: 13px; line-height: 1.45; }
+:is(.ib-nick, .ib-field, .ib-who) small { color: var(--sub); font-size: 13px; line-height: 1.45; }
 .ib-nick small.bad { color: var(--bad); font-weight: 700; }
-.ib-context { display: grid; gap: 3px; padding: 11px 13px; border-radius: var(--r-ctl); background: var(--well); }
-.ib-context b { line-height: 1.5; }
+.ib-compose legend small { margin-left: 4px; color: var(--sub); font-size: 13px; font-weight: 400; }
+.ib-context { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; padding: 11px 13px; border-radius: var(--r-ctl); background: var(--well); }
+.ib-context.none { padding: 0; background: none; }
+.ib-context > span { display: flex; gap: 8px; }
+.ib-context.none :is(span, button) { width: 100%; }
+.ib-context b { flex: 1 1 200px; min-width: 0; line-height: 1.5; }
+
+/* 문제 고르기 창. 검색이나 단계를 바꿔도 창 높이가 출렁이지 않게 한다 */
+.pp { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; min-height: min(62vh, 520px); }
+.pp:focus { outline: none; }
+.pp .g-rows { margin-top: -6px; }
+.pp .g-row svg { flex: none; color: var(--sub); }
+.pp h3 { font-size: 17px; font-weight: 800; line-height: 1.4; }
+.pp-back { justify-self: start; }
+.pp-items { display: grid; gap: 8px; }
+.pp-items button { display: grid; align-content: center; gap: 2px; min-height: 52px; padding: 10px 38px 10px 12px; background: var(--well); text-align: left; --ck-x: 10px; --ck-y: 10px; }
+.pp-items b { font: 700 15px/1.4 var(--font-title); }
+.pp-items small { color: var(--sub); font-size: 13px; line-height: 1.5; }
 .ib-context-line { margin: 0 0 12px; color: var(--sub); font-size: 13px; font-weight: 700; }
 .ib-who { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .ib-kinds { grid-template-columns: 1fr; }

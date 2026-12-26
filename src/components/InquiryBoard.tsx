@@ -11,6 +11,8 @@ import { PixelArt } from './Art'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Check, Icon, TopBar } from './Kit'
 import { NoticeList, PinnedNotices } from './Notices'
+import { ProblemPicker } from './ProblemPicker'
+import type { ProblemProject } from '../problems'
 import '../board.css'
 
 /** 확인 창에 물어볼 일. 대상은 물어본 때의 번호를 담아 둔다 */
@@ -18,8 +20,8 @@ type Ask = { do: 'close' } | { do: 'delete' | 'report'; kind: BoardKind; id: str
 const TABS: { id: BoardTab; label: string }[] = [{ id: 'all', label: '전체' }, ...BOARD_CATEGORIES]
 const PAGE = 50
 
-/** report: 문제 해설에서 연 문제 문의. 자동으로 붙일 글이며, 쓰기 화면부터 열고 보낸 뒤 onBack으로 문제에 돌아간다. onWriting: 글이나 답글을 쓰는 중인지 알린다 */
-export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () => void; onWriting?: (on: boolean) => void; report?: string | null }) {
+/** problems: 문제 문의에서 고를 수 있는 문제. report: 문제 해설에서 연 문제 문의. 미리 골라 둘 문제이며, 쓰기 화면부터 열고 보낸 뒤 onBack으로 문제에 돌아간다. onWriting: 글이나 답글을 쓰는 중인지 알린다 */
+export function InquiryBoard({ problems, onBack, onWriting, report = null }: { problems: ProblemProject[]; onBack: () => void; onWriting?: (on: boolean) => void; report?: string | null }) {
   const news = useNotices()
   // 처음에는 늘 문의 탭. openNotice는 중요 공지 줄을 눌러 왔을 때 펼칠 공지
   const [section, setSection] = useState<'ask' | 'notice'>('ask')
@@ -42,6 +44,8 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [ask, setAsk] = useState<Ask | null>(null)
+  const [picking, setPicking] = useState(false)
+  const pickButton = useRef<HTMLButtonElement>(null)
   const [postId] = useState(requestIds)
   const [replyId] = useState(requestIds)
   const busy = useRef(false)
@@ -398,12 +402,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
         {view === 'compose' && (
           <form className="card ib-compose" onSubmit={submitPost}>
             {nickBar}
-            {draft.context ? (
-              <div className="ib-context">
-                <small>함께 보내는 정보</small>
-                <b>{draft.context}</b>
-              </div>
-            ) : (
+            {!report && (
               <fieldset disabled={working}>
                 <legend>분류</legend>
                 <div className="ib-who ib-kinds">
@@ -413,6 +412,34 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
                       <small>{c.desc}</small>
                     </button>
                   ))}
+                </div>
+              </fieldset>
+            )}
+            {draft.category === 'question' && (
+              <fieldset disabled={working}>
+                <legend>
+                  어떤 문제인가요? <small>안 골라도 돼요</small>
+                </legend>
+                <div className={`ib-context ${draft.context ? '' : 'none'}`}>
+                  {draft.context && <b>{draft.context}</b>}
+                  <span key="act">
+                    <button type="button" ref={pickButton} className={draft.context ? 'ghost small' : 'ghost'} aria-label={draft.context ? '문제 바꾸기' : undefined} aria-haspopup="dialog" onClick={() => setPicking(true)}>
+                      {draft.context ? '바꾸기' : '문제 고르기'}
+                    </button>
+                    {draft.context && (
+                      <button
+                        type="button"
+                        className="ghost small"
+                        aria-label="고른 문제 지우기"
+                        onClick={() => {
+                          edit({ ...draft, context: null })
+                          pickButton.current?.focus()
+                        }}
+                      >
+                        지우기
+                      </button>
+                    )}
+                  </span>
                 </div>
               </fieldset>
             )}
@@ -561,6 +588,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
           </>
         )}
       </main>
+      {picking && <ProblemPicker projects={problems} value={draft.context} onPick={(context) => edit({ ...draft, context })} onClose={() => setPicking(false)} />}
       {ask && (
         <ConfirmDialog
           title={ask.do === 'close' ? '작성 중인 글이 있어요' : ask.do === 'report' ? `이 ${ask.kind === 'post' ? '글' : '답글'}을 신고할까요?` : ask.kind === 'post' ? '글과 답글을 모두 삭제할까요?' : '답글을 삭제할까요?'}

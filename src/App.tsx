@@ -25,6 +25,7 @@ import { startTitlesSeen } from './titlesSeen'
 import { CHARS } from './data/characters'
 import { charsOf } from './data/mates'
 import { KEY_PREFIX } from './env'
+import { problemProjects } from './problems'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
 import { hasICloud, icloudAuto, icloudSave } from './icloud'
 import {
@@ -284,7 +285,7 @@ export default function App() {
     const project = PROJECTS.find((p) => p.id === view.id)!
     return (
       <CharsContext value={mateChars}>
-        {report !== null && <InquiryBoard report={report} onBack={() => setReport(null)} />}
+        {report !== null && <InquiryBoard problems={problemProjects(progress, mates, view.id)} report={report} onBack={() => setReport(null)} />}
         <div hidden={report !== null}>
         <Play
           key={playRun}
@@ -400,7 +401,7 @@ export default function App() {
     <div className="with-nav">
       {toast}
       {view.v === 'board' ? (
-        <InquiryBoard onBack={() => goTab('home')} onWriting={setWriting} />
+        <InquiryBoard problems={problemProjects(progress, mates, session?.projectId ?? null)} onBack={() => goTab('home')} onWriting={setWriting} />
       ) : tab === 'office' ? (
         <Office
           progress={progress}
