@@ -53,7 +53,7 @@ import {
   type Session,
   matesOf,
   emptyProgress,
-  startOf,
+  keepFirstDay,
 } from './store'
 
 type Tab = 'home' | 'projects' | 'study' | 'office' | 'records'
@@ -86,7 +86,6 @@ function GoldCell({ gold, have }: { gold: number; have: number }) {
 export default function App() {
   const [progress, setP] = useState<Progress>(() => {
     const p = loadProgress()
-    saveProgress(p) // 처음 쓴 날과 예전 사용자 표시(loadProgress가 붙인다)를 출석보다 먼저 남긴다
     startTitlesSeen(p) // 오늘 출석을 더하기 전에
     return p
   })
@@ -432,7 +431,7 @@ export default function App() {
             allowLessBackup()
             saveSession(null)
             setSession(null)
-            setProgress({ ...emptyProgress(), dailyGoal: progress.dailyGoal, ...startOf(progress) })
+            setProgress(keepFirstDay({ ...emptyProgress(), dailyGoal: progress.dailyGoal }, progress))
           }}
         />
       )}

@@ -19,7 +19,7 @@ if (!process.argv[2]) {
     assert.ok(!/clearDevice|localStorage\.clear/.test(text), `${f}: 기기를 통째로 비우는 코드`)
     if (f !== 'store.ts') assert.ok(!text.includes('cloud-quest-progress-v1') || f === 'oldAccount.ts', `${f}: 기록 키를 직접 다룸`)
   }
-  assert.deepEqual(files.filter(([, t]) => /setProgress\(\{ \.\.\.emptyProgress\(\)/.test(t)).map(([f]) => f), ['App.tsx'])
+  assert.deepEqual(files.filter(([, t]) => /setProgress\([^\n]*emptyProgress\(\)/.test(t)).map(([f]) => f), ['App.tsx'])
   assert.ok(!/removeItem\(PROGRESS_KEY/.test(files.find(([f]) => f === 'store.ts')![1]))
   console.log('OK 기록을 비우는 코드는 "모든 기록 초기화" 한 곳뿐')
   process.exit(0)

@@ -36,7 +36,7 @@ import {
   goldBalance,
   doneProjects,
   emptyProgress,
-  startOf,
+  keepFirstDay,
   streak,
   studyDays,
   today,
@@ -610,7 +610,7 @@ export function Home({
         setProgress={setProgress}
         onRestore={(p) => {
           replaced(p)
-          setProgress({ ...p, ...startOf(p, progress) })
+          setProgress(keepFirstDay(p, progress))
         }}
         onReset={() => {
           replaced(emptyProgress())

@@ -1,4 +1,4 @@
--- old-board-close.sql 되돌리기(초안). 더한 읽기 조건을 빼고 함수 8개를 로그인한 계정에게 다시 엽니다(board.sql, board-replies.sql의 원래 권한).
+-- old-board-close.sql 되돌리기. 더한 읽기 조건을 빼고 함수 8개를 로그인한 계정에게 다시 엽니다(board.sql, board-replies.sql의 원래 권한).
 -- 실행하면 예전 계정으로 옛 공개 글을 다시 읽고 쓸 수 있습니다. 글은 지우거나 바꾸지 않습니다. private-inquiry.sql과는 상관없습니다.
 begin;
 

@@ -16,7 +16,6 @@ import {
   withGender,
   type Mate,
 } from '../data/mates'
-import { pickable } from '../data/extras'
 import type { Look } from '../pixel'
 import { matesOf, setMates, type Progress } from '../store'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -44,8 +43,6 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
   const l = m.look
   const set = (next: Mate) => setDraft((d) => ({ ...d, [seat]: next }))
   const setLook = (look: Look) => set({ ...m, look })
-  const can = pickable(progress)
-  const worn = [l, saved[seat].look] // 이미 입고 있는 것은 목록에도 남겨 벗었다가 다시 고를 수 있게 한다
   const changed = SEAT_IDS.some((s) => draft[s])
 
   const [asking, setAsking] = useState(false)
@@ -111,7 +108,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
                 </button>
               </div>
               <div className="me-quick">
-                <button className="ghost small" onClick={() => setLook(randomLook(m.gender, can))}>
+                <button className="ghost small" onClick={() => setLook(randomLook(m.gender))}>
                   랜덤 모습
                 </button>
                 <button className="ghost small" onClick={() => set(defaultMate(seat))}>
@@ -154,7 +151,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
           </>
         )}
 
-        {tab === 'hair' && <HairPanel look={l} gender={m.gender} can={(id) => can('hair', id) || worn.some((x) => x.hairStyle === id)} onChange={setLook} />}
+        {tab === 'hair' && <HairPanel look={l} gender={m.gender} onChange={setLook} />}
 
         {tab === 'face' && <FacePanel look={l} eyeColors={eyeColors} onChange={setLook} />}
 
@@ -180,7 +177,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
           <div className="me-row">
             <h4>소품 (여러 개 가능)</h4>
             <div className="me-chips">
-              {PROPS.filter((x) => !FACE_PROPS.includes(x.id) && (can('prop', x.id) || worn.some(x.on))).map((x) => (
+              {PROPS.filter((x) => !FACE_PROPS.includes(x.id)).map((x) => (
                 <button key={x.id} className={x.on(l) ? 'on' : ''} aria-pressed={x.on(l)} onClick={() => setLook({ ...l, ...(x.on(l) ? x.off : x.set) })}>
                   {x.label}
                 </button>

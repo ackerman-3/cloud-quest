@@ -105,13 +105,9 @@ export function cleanBackup(p: Progress, now = Date.now()): { p: Progress; odd: 
       return cost === undefined ? null : { ...x, cost }
     })
   }
-  // 처음 쓴 날이 이상하면 비워 두고 store.ts가 다시 채운다. 지우면 예전 사용자로 잘못 표시된다
+  // 처음 쓴 날이 이상하면 지우고 store.ts가 남은 기록에서 다시 채운다
   if (p.firstDay != null && !(typeof p.firstDay === 'string' && dayOk(p.firstDay, now))) {
-    out.firstDay = ''
-    odd++
-  }
-  if (p.early != null && p.early !== true) {
-    delete out.early
+    delete out.firstDay
     odd++
   }
   return { p: out, odd }

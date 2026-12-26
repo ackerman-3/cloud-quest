@@ -3,7 +3,6 @@
 import type { BrowStyle, Hair, Look } from '../pixel'
 import { SEATS, type SeatId } from './cast'
 import { CHARS, type CharCfg } from './characters'
-import { pickable, type CanPick } from './extras'
 import { DEFAULT_CAST } from './team'
 
 export type Gender = 'f' | 'm'
@@ -188,12 +187,12 @@ export function withGender(m: Mate, gender: Gender): Mate {
 }
 
 const pick = <T>(a: readonly T[]) => a[Math.floor(Math.random() * a.length)]
-/** 🎲 랜덤 모습(성별·성격·이름은 그대로). 고를 수 있는 것만 나온다 */
-export function randomLook(gender: Gender, can: CanPick = pickable({})): Look {
+/** 🎲 랜덤 모습(성별·성격·이름은 그대로) */
+export function randomLook(gender: Gender): Look {
   let l: Look = {
     skin: pick(SKINS.slice(0, 4)),
     hair: pick(HAIR_COLORS),
-    hairStyle: pick(HAIRS.filter((h) => h.gender === gender && can('hair', h.id))).id,
+    hairStyle: pick(HAIRS.filter((h) => h.gender === gender)).id,
     eye: pick(EYE_COLORS),
     browStyle: pick(BROWS).id,
     top: pick(CLOTH_COLORS),
@@ -203,7 +202,7 @@ export function randomLook(gender: Gender, can: CanPick = pickable({})): Look {
     ...pick(EYES).set,
   }
   l = withOutfit(l, pick(OUTFITS).id, pick(CLOTH_COLORS))
-  const props = PROPS.filter((x) => !['beard', 'lips', 'horn'].includes(x.id) && can('prop', x.id)).sort(() => Math.random() - 0.5)
+  const props = PROPS.filter((x) => !['beard', 'lips', 'horn'].includes(x.id)).sort(() => Math.random() - 0.5)
   for (const x of props.slice(0, Math.floor(Math.random() * 3))) l = { ...l, ...x.set }
   return cleanLook(l, l)
 }

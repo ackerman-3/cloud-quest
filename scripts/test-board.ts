@@ -243,7 +243,7 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   console.log('OK 새 SQL 구성: 새 표만 다룸·고정 search_path·관리자 확인·실행 권한')
 }
 
-// ── 서버에서도 막는 SQL 초안과 되돌리기 ──
+// ── 서버에서도 막는 SQL과 되돌리기 ──
 {
   const fns = (f: string) => new Map([...read(f).replace(/\r\n/g, '\n').matchAll(/create or replace function public\.(\w+)\([\s\S]*?\n\$\$;\n/g)].map((m) => [m[1], m[0]]))
   const [base, next, undo] = ['anon-board', 'private-inquiry', 'private-inquiry-undo'].map((f) => fns(`supabase/${f}.sql`))
@@ -258,7 +258,7 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
     const outside = [...fns(`supabase/${f}.sql`).values()].reduce((t, x) => t.replace(x, ''), read(`supabase/${f}.sql`).replace(/\r\n/g, '\n')).replace(/--.*/g, '')
     assert.ok(!/\b(drop|truncate|delete|update|insert|alter)\b/i.test(outside), `${f}: 표나 글을 건드림`)
   }
-  console.log('OK 운영자 문의 SQL 초안 구성(실제 서버에서는 실행하지 않음)')
+  console.log('OK 운영자 문의 SQL 구성(파일만 읽고 서버에는 접속하지 않음)')
 
   // 옛 게시판 닫기: 지금 쓰는 함수는 남기고, 닫는 것과 되돌리는 것이 같은 목록이어야 한다
   const bare = (f: string) => read(f).replace(/--.*/g, '')
@@ -271,7 +271,7 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   assert.ok(read('src/admin/api.ts').includes("'board_meta'"), '운영자 로그인이 쓰는 옛 함수')
   for (const f of ['src/admin/api.ts', 'src/board.ts', 'src/notices.ts']) for (const n of closed) assert.ok(!read(f).includes(`'${n}'`), `${f}: 닫을 함수 ${n}을 씀`)
   for (const f of ['old-board-close', 'old-board-close-undo', 'old-board-check']) assert.ok(!/\b(drop (?!policy)|truncate|delete from|update |insert into|alter )/i.test(bare(`supabase/${f}.sql`)), `${f}: 표나 글을 건드림`)
-  console.log('OK 옛 게시판 닫기 SQL 초안 구성(실제 서버에서는 실행하지 않음)')
+  console.log('OK 옛 게시판 닫기 SQL 구성(파일만 읽고 서버에는 접속하지 않음)')
 }
 
 // ── 사용자 앱과 운영자 페이지 분리 ──

@@ -52,10 +52,8 @@ export interface Progress {
   team?: string[]
   /** 동료 꾸미기: 자리별 이름·성별·성격·외모. 꾸민 자리만 저장한다 */
   mates?: Partial<Record<SeatId, Mate>>
-  /** 처음 쓴 날(YYYY-MM-DD). 2026-12-26 판부터 늘 적으므로, 없으면 그 전에 만든 기록이다 */
+  /** 처음 쓴 날(YYYY-MM-DD). 나중에 결제를 넣을 때 무료로 쓰던 사람을 알아보는 데 쓴다 */
   firstDay?: string
-  /** firstDay가 생기기 전부터 쓰던 사람. 새 사용자에게 숨긴 머리와 소품도 고를 수 있다(data/extras.ts) */
-  early?: true
 }
 
 export type PracticeKind = 'quiz' | 'design'
@@ -122,13 +120,10 @@ function earliestDay(p: Progress) {
     return today() // 목록 하나가 상해도 기록을 읽는 일은 막지 않는다
   }
 }
-/** firstDay가 없는 기록은 이 값이 생기기 전에 만든 것이므로 예전부터 쓰던 사람으로 표시한다(빈 값은 이상한 날짜를 지운 자리라 날만 채운다) */
-const markStart = (p: Progress): Progress => (p.firstDay ? p : { ...p, ...(p.firstDay == null && { early: true as const }), firstDay: earliestDay(p) })
-/** 초기화하거나 백업을 불러와도 남길 표시: 하나라도 예전 사용자면 예전 사용자, 처음 쓴 날은 가장 이른 날 */
-export function startOf(...list: Progress[]): Pick<Progress, 'early' | 'firstDay'> {
-  const firstDay = list.flatMap((p) => p.firstDay || []).sort()[0]
-  return { ...(list.some((p) => p.early) && { early: true as const }), ...(firstDay && { firstDay }) }
-}
+/** 처음 쓴 날이 없는 기록(예전 버전의 기록과 백업, 새 기기)에 채운다 */
+const withFirstDay = (p: Progress): Progress => (p.firstDay ? p : { ...p, firstDay: earliestDay(p) })
+/** 기록을 통째로 바꿔도(초기화, 불러오기) 이 기기에서 처음 쓴 날을 잃지 않게 한다. 둘 다 있으면 이른 날 */
+export const keepFirstDay = (next: Progress, device: Progress): Progress => ({ ...next, firstDay: [next.firstDay, device.firstDay].filter(Boolean).sort()[0] })
 
 function safeGet(key: string) {
   try {
@@ -148,14 +143,14 @@ function safeSet(key: string, v: string) {
 
 export function loadProgress(): Progress {
   const raw = safeGet(PROGRESS_KEY)
-  if (!raw) return { ...empty(), firstDay: today() }
+  if (!raw) return withFirstDay(empty())
   try {
     const p = JSON.parse(raw) as Progress
-    if (p && p.version === 1 && Array.isArray(p.completions)) return markStart(restoreProgress(p))
+    if (p && p.version === 1 && Array.isArray(p.completions)) return withFirstDay(restoreProgress(p))
   } catch {
     /* 손상된 데이터는 무시 */
   }
-  return markStart(empty())
+  return withFirstDay(empty())
 }
 
 export function saveProgress(p: Progress) {
@@ -291,7 +286,7 @@ export function readBackup(text: string): { p: Progress; odd: number } | { why: 
   const restOk = (p.dailyGoal === undefined || typeof p.dailyGoal === 'number') && ['placed', 'layout', 'mates'].every((k) => p[k] == null || isObj(p[k]))
   if (!listsOk || !restOk) return { why: '백업 내용이 손상돼 불러올 수 없어요. 다른 백업으로 해 보세요.' }
   const r = cleanBackup(restoreProgress(p as unknown as Progress))
-  return { ...r, p: markStart(r.p) }
+  return { ...r, p: withFirstDay(r.p) }
 }
 
 export function importJson(text: string): Progress | null {

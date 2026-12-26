@@ -524,9 +524,9 @@ scripts/check-answers.ts  정답 자동 점검
 - 받기: 목록은 늘 `p_mine: true`. 예전 공개 글을 열면 서버가 다른 사용자의 답글도 함께 주므로 `getBoardPost`가 운영자와 내 것만 남긴다. 답글 수에도 다른 사용자가 들어 있어 화면에 보여 주지 않는다.
 - 예전 공개 글: 기기 값(`cloud-quest-board-device-v1`)이 그대로면 내 문의에서 보인다. 이어 쓰면 답글이 공개되므로 막고 새 문의로 안내한다.
 - 운영자 페이지는 바꾸지 않았다. 예전 공개 글, 답글, 신고까지 모두 보인다.
-- 서버는 아직 예전 규칙이라 예전 앱이나 직접 호출로는 공개 글을 읽고 쓸 수 있다. 막는 SQL 초안은 `supabase/private-inquiry.sql`, 되돌리기는 `private-inquiry-undo.sql`, 권한 검사는 `tests/private-inquiry-access.sql`. 순서와 영향은 SERVER-SETUP.md "공개 글 닫기".
+- 서버에서도 2026-12-26에 막았다(소유자가 SQL Editor에서 실행). 다른 기기의 글은 예전 앱이나 직접 호출로도 읽을 수 없다. 막는 SQL은 `supabase/private-inquiry.sql`, 되돌리기는 `private-inquiry-undo.sql`, 권한 검사는 `tests/private-inquiry-access.sql`. 순서와 영향은 SERVER-SETUP.md "공개 글 닫기".
 - 칭호, 기념품, 할 일에는 게시판 조건이 원래 없다.
-- 검사: test-board.ts "보내는 문의는 모두 비공개". SQL은 PGlite(저장소 밖 임시 폴더)로 적용, 재실행, 되돌리기까지 확인. **실제 Supabase에서는 실행하지 않았고 실제 아이폰에서도 확인하지 않음.**
+- 검사: test-board.ts "보내는 문의는 모두 비공개". SQL은 PGlite(저장소 밖 임시 폴더)로 적용, 재실행, 되돌리기까지 확인. 실제 서버에서는 2026-12-26에 소유자가 실행했고 권한 검사 SQL이 통과했으며, 실제 앱과 운영자 페이지로 문의와 답변을 확인함.
 - 원본: `unused/public-board-20261226/`(이 PC에만 있음. git 기록에서는 b62186b).
 
 ## 44. 백업을 불러올 때 이상한 값 걸러 내기 (2026-12-26)
@@ -538,13 +538,13 @@ scripts/check-answers.ts  정답 자동 점검
 - 불러오는 기기의 시계가 이틀 넘게 늦으면 정상 기록도 빠질 수 있다. 확인 창의 개수를 보고 취소할 수 있다.
 - 검사: `npx tsx scripts/test-backup.ts`(GitHub Actions에도 연결).
 
-## 45. 옛 게시판 함수 닫기 SQL 초안 (2026-12-26)
-- 2026년 11월 게시판(`board.sql`, `board-replies.sql`)은 서버에 남아 있다. 로그인한 계정은 표 `board_posts`·`board_comments`를 읽고 함수 8개(`board_list`, `board_get`, `board_create`, `board_comment`, `board_reply`, `board_delete_post`, `board_delete_comment`, `board_status`)를 부를 수 있다. 로그인하지 않은 방문자에게는 원래 닫혀 있다. 저장소의 SQL을 읽은 것이고 실제 서버의 권한은 보지 않았다.
+## 45. 옛 게시판 함수 닫기 SQL (2026-12-26, 실제 서버에 적용됨)
+- 2026년 11월 게시판(`board.sql`, `board-replies.sql`)은 서버에 남아 있다. 닫기 전에는 로그인한 계정이 표 `board_posts`·`board_comments`를 읽고 함수 8개(`board_list`, `board_get`, `board_create`, `board_comment`, `board_reply`, `board_delete_post`, `board_delete_comment`, `board_status`)를 부를 수 있다. 로그인하지 않은 방문자에게는 원래 닫혀 있다. 이 목록은 저장소의 SQL을 읽은 것이다.
 - **남겨야 하는 옛 함수**: `board_meta`(운영자 페이지 로그인 확인, `src/admin/api.ts`), `board_is_admin`(공지와 문의의 운영자 함수, 읽기 조건), `board_comment_visible`(댓글 읽기 조건). 표 `board_admins`도 운영자 확인에 쓴다.
 - `supabase/old-board-close.sql`: 함수 8개의 실행 권한을 거두고, 두 표에 "운영자만" 조건(restrictive 정책)을 더한다. 원래 정책은 그대로라 `old-board-close-undo.sql`이 그것만 빼면 처음과 같아진다. 보기만 하는 확인은 `old-board-check.sql`, 권한 검사는 `tests/old-board-close-access.sql`.
 - `private-inquiry.sql`과 따로 둔다(서로 영향 없음, 하나만 되돌릴 수 있음). 순서는 SERVER-SETUP.md "공개 글 닫기".
 - 닫지 않은 것: 예전 랭킹 `get_ranking`(로그인한 계정에게 다른 사람의 닉네임과 상태메시지를 돌려줌), 기록 동기화 `save_progress`, 가입과 탈퇴 함수.
-- 검사: test-board.ts "옛 게시판 닫기". PGlite(저장소 밖 임시 폴더)에서 저장소의 SQL을 순서대로 실행해 적용, 재실행, 되돌리기, 운영자 접근, 문의와 답변을 확인함(답글 SQL이 있는 서버와 없는 서버 둘 다). **실제 Supabase에는 접속하지 않았고 실행하지도 않음.**
+- 검사: test-board.ts "옛 게시판 닫기". PGlite(저장소 밖 임시 폴더)에서 저장소의 SQL을 순서대로 실행해 적용, 재실행, 되돌리기, 운영자 접근, 문의와 답변을 확인함(답글 SQL이 있는 서버와 없는 서버 둘 다). 실제 서버에서는 2026-12-26에 소유자가 실행했고 권한 검사 SQL이 통과함.
 
 ## 46. 화면을 담은 아이폰 앱 (2026-12-26) — 27·29절보다 우선
 - 아이폰 앱(cloud-quest-ios)이 GitHub Pages를 여는 대신 앱 안에 담은 한 파일을 연다. 주소 이름은 예전과 같게(`https://ackerman-3.github.io/cloud-quest/`) 알려 주어 localStorage를 이어 쓴다. **그래서 저장소 이름, 계정 이름, `baseUrl`을 바꾸면 기록이 안 보인다.**
@@ -554,12 +554,11 @@ scripts/check-answers.ts  정답 자동 점검
 - iCloud 자동 백업: `icloudAutoSave`가 먼저 iCloud의 백업을 읽고, 완료·다시 하기·출석 수의 합이 지금보다 많으면 덮지 않는다(`icloudHeld`, iCloud 창에 안내). 읽지 못해도 덮지 않는다. 초기화와 불러오기는 `allowLessBackup()`으로 한 번 허락한다(`cloud-quest-icloud-less-ok-v1`). 직접 누른 백업은 막지 않는다. 불러올 때 이상한 기록이 빠져(44절) 수가 줄어도 이 허락으로 한 번 올라간다.
 - 검사: `npx tsx scripts/test-app-bundle.ts`(GitHub Actions에도 연결). **실제 아이폰에서는 확인하지 않음.**
 
-## 47. 새 사용자에게 숨긴 머리와 소품 (2026-12-26)
-- 숨기는 목록과 고를 수 있는지 정하는 함수(`pickable`)는 `src/data/extras.ts` 한 곳. 고르기 목록(MateEditor, LookPanels)과 랜덤(`randomLook`)이 이것을 쓴다. 저장된 모습을 읽는 `cleanLook`과 그림 코드에는 쓰지 않으므로 입고 있는 모습은 바뀌지 않는다. 새 사용자라도 이미 입고 있는 것은 그 자리 목록에 남는다.
-- 기록에 더한 값(저장 키는 그대로): `firstDay` 처음 쓴 날(YYYY-MM-DD, 시각은 적지 않음), `early` 예전부터 쓰던 사람. 둘 다 백업에 들어가고 아이폰 앱의 기록 사본에도 함께 들어간다.
-- 예전 사용자 기준: **기록이나 백업은 있는데 `firstDay`가 없으면 예전 사용자.** 이 판부터는 처음 켤 때 출석보다 먼저 `firstDay`를 적으므로, 없다는 것은 그 전에 만든 기록이라는 뜻이다. 출석만 있는 기록과 읽을 수 없는 기록도 예전 사용자로 본다. `firstDay`는 남은 기록 가운데 가장 이른 날로 채운다.
-- 그래서 **기록을 새로 만들거나 통째로 바꾸는 코드는 `startOf`로 두 값을 이어받아야 한다.** 빠뜨리면 다음에 켤 때 새 사용자가 예전 사용자가 된다. 지금은 초기화(App.tsx)와 불러오기(Home.tsx) 두 곳.
-- 초기화해도 두 값은 남는다. 학습 기록이 아니라 고를 수 있는 권리이고, 남기지 않으면 예전 사용자가 고르던 것을 잃는다. 불러오면 기기와 백업 중 하나라도 예전 사용자일 때 예전 사용자이고, 처음 쓴 날은 이른 쪽이다.
-- 백업의 `firstDay`나 `early`가 이상하면 고치고 개수에 넣는다(44절). 그 때문에 예전 사용자가 되지는 않는다. 백업 글을 직접 꾸며 예전 사용자가 되는 것은 막을 수 없다.
-- 프로젝트 고객(예: 한소율의 반묶음과 귀걸이)은 이야기 속 인물이라 그대로 두었다.
-- 검사: `npx tsx scripts/test-extras.ts`(GitHub Actions에도 연결).
+## 47. 처음 쓴 날 (2026-12-26)
+- 머리 33개와 소품 8개는 새 사용자를 포함해 누구나 고를 수 있다. 같은 날 머리 15개와 소품 4개를 새 사용자에게 숨겼다가(8f7d605, 테스트 페이지에만 올라감) 소유자 결정으로 되돌렸다. 숨기는 코드는 git 기록의 8f7d605와 `unused/hide-looks-20261226/`(이 PC에만 있음)에 있다.
+- 남긴 것은 기록의 `firstDay`(처음 쓴 날, YYYY-MM-DD, 시각은 적지 않음) 하나다. 저장 키는 그대로다. 나중에 결제를 넣을 때 그 날짜보다 먼저 쓰던 사람을 알아보는 데 쓴다. 지금 화면의 동작에는 쓰지 않는다.
+- 없으면 `store.ts`가 남은 기록 가운데 가장 이른 날로 채우고, 기록이 없으면 오늘로 적는다. 백업의 날짜가 이상하면 다시 채우고 고친 개수에 넣는다(44절).
+- **기록을 새로 만들거나 통째로 바꾸는 코드는 `keepFirstDay`를 거친다.** 빠뜨리면 처음 쓴 날이 늦어진다. 지금은 초기화(App.tsx)와 불러오기(Home.tsx) 두 곳. 불러오면 기기와 백업 중 이른 날을 쓴다.
+- 8f7d605가 적던 `early`(예전 사용자 표시)는 뺐다. 처음 쓴 날만으로 알아볼 수 있기 때문이다. 테스트 페이지의 기록과 백업에는 남아 있을 수 있지만 읽지 않고 지우지도 않는다. **`early`라는 이름을 다른 뜻으로 다시 쓰지 않는다.**
+- 한계: 날짜는 기기에만 있어 백업 글을 고치거나 기기 시계를 바꾸면 달라진다. 앱을 지우거나 백업 없이 새 기기에서 시작하면 그날이 처음 쓴 날이 된다.
+- 검사: `npx tsx scripts/test-first-day.ts`(GitHub Actions에도 연결).
