@@ -1,7 +1,6 @@
-// 운영자 문의·공지·운영자 페이지 검사(입력, 가짜 서버의 권한, SQL 구성, 사용자 앱에 로그인 코드가 없는지)
+// 운영자 문의와 운영자 페이지 검사(입력, 가짜 서버의 권한, SQL 구성, 사용자 앱에 로그인 코드가 없는지)
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { unseenCount, validateNotice } from '../src/data/notices'
 import { BOARD_CATEGORIES, BOARD_NICKNAME, boardLength, CONTEXT_MAX, designContext, newDraft, quizContext, validatePost, validateReply, type PostDraft } from '../src/data/board'
 import { PROJECTS } from '../src/data/projects'
 import { demoRpc, demoState } from '../src/demoServer'
@@ -130,7 +129,7 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   } finally {
     Object.assign(g, old)
   }
-  for (const f of ['src/components/InquiryBoard.tsx', 'src/components/DataCard.tsx', 'src/components/Home.tsx', 'src/components/Notices.tsx', 'src/board.ts']) assert.ok(!/홈의 문의|내 문의(?!와)|새 문의를/.test(read(f).replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), `${f}: 옛 안내가 남음`)
+  for (const f of ['src/components/InquiryBoard.tsx', 'src/components/DataCard.tsx', 'src/components/Home.tsx', 'src/board.ts']) assert.ok(!/홈의 문의|내 문의(?!와)|새 문의를/.test(read(f).replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), `${f}: 옛 안내가 남음`)
   // 서버로 보내는 곳은 board.ts 하나
   assert.equal((read('src/board.ts').match(/p_private/g) ?? []).length, 1)
   assert.ok(read('src/board.ts').includes('p_private: true'))
@@ -188,7 +187,6 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   ]
   for (const who of [{ admin: false, signedIn: false }, { admin: false, signedIn: true }]) {
     for (const [name, a] of noAdmin) assert.throws(() => demoRpc(s, 'anon_board_' + name, a as Record<string, unknown>, who), code('42501'), name)
-    for (const name of ['notice_save', 'notice_delete']) assert.throws(() => demoRpc(s, name, { p_id: 'demo-n1' }, who), code('42501'), name)
   }
   const adm = (name: string, a: Record<string, unknown>) => demoRpc(s, 'anon_board_admin_' + name, a, admin)
   const ids = (f: string) => (adm('list', { p_offset: 0, p_filter: f, p_search: '' }) as { posts: { id: string }[] }).posts.map((p) => p.id)
@@ -320,7 +318,7 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   assert.deepEqual([...closed, ...kept].sort(), oldFns.sort(), '옛 함수마다 닫을지 남길지 정해져 있음')
   assert.deepEqual(called('supabase/old-board-close-undo.sql'), closed)
   assert.ok(read('src/admin/api.ts').includes("'board_meta'"), '운영자 로그인이 쓰는 옛 함수')
-  for (const f of ['src/admin/api.ts', 'src/board.ts', 'src/notices.ts']) for (const n of closed) assert.ok(!read(f).includes(`'${n}'`), `${f}: 닫을 함수 ${n}을 씀`)
+  for (const f of ['src/admin/api.ts', 'src/board.ts']) for (const n of closed) assert.ok(!read(f).includes(`'${n}'`), `${f}: 닫을 함수 ${n}을 씀`)
   for (const f of ['old-board-close', 'old-board-close-undo', 'old-board-check']) assert.ok(!/\b(drop (?!policy)|truncate|delete from|update |insert into|alter )/i.test(bare(`supabase/${f}.sql`)), `${f}: 표나 글을 건드림`)
   console.log('OK 옛 게시판 닫기 SQL 구성(파일만 읽고 서버에는 접속하지 않음)')
 
@@ -340,8 +338,8 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   const revoked = [...shut.slice(shut.indexOf('revoke execute')).matchAll(/public\.(\w+)/g)].map((m) => m[1])
   const loginNames = [...new Set(expected.map((x) => x.split(/[ .(]/)[1]))].sort()
   assert.deepEqual([...new Set(revoked)].sort(), loginNames, '예상 목록과 거두는 목록이 같음')
-  assert.ok(loginNames.every((n) => !/^(board_|anon_board_|notice_)/.test(n)), '운영자 로그인, 문의, 공지는 닫지 않음')
-  for (const f of ['src/admin/api.ts', 'src/board.ts', 'src/notices.ts', 'src/server.ts']) for (const n of loginNames) assert.ok(!read(f).includes(`'${n}'`), `${f}: 닫을 ${n}을 씀`)
+  assert.ok(loginNames.every((n) => !/^(board_|anon_board_|notice_)/.test(n)), '운영자 로그인, 문의, 서버에 남겨 둔 공지는 닫지 않음')
+  for (const f of ['src/admin/api.ts', 'src/board.ts', 'src/server.ts']) for (const n of loginNames) assert.ok(!read(f).includes(`'${n}'`), `${f}: 닫을 ${n}을 씀`)
   for (const f of ['old-login-close', 'old-login-close-undo', 'old-login-check']) assert.ok(!/\b(drop (?!table public\.direct_messages')|truncate|delete from|insert into|create |alter (?!publication supabase_realtime ))/i.test(login(f)), `${f}: 표나 자료를 건드림`)
   console.log('OK 예전 로그인 기능 닫기 SQL 구성(파일만 읽고 서버에는 접속하지 않음)')
 }
@@ -366,14 +364,14 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   for (const [f, text] of seen) {
     assert.ok(!f.startsWith('src/admin/'), `사용자 앱이 ${f}를 불러옴`)
     assert.ok(!/supabase-js|signInWithPassword|admin\.html|board_is_admin/.test(text), `${f}: 로그인·운영자 코드`)
-    if (f !== 'src/demoServer.ts') assert.ok(!/anon_board_admin|notice_save|notice_delete/.test(text), f)
+    if (f !== 'src/demoServer.ts') assert.ok(!/anon_board_admin/.test(text), f)
     assert.ok(!text.includes('dangerouslySetInnerHTML'), f)
   }
   assert.ok(!read('index.html').includes('admin'))
   const adminHtml = read('admin.html')
   assert.match(adminHtml, /name="robots" content="noindex/)
   assert.ok(adminHtml.includes('/src/admin/main.tsx') && !adminHtml.includes('manifest'))
-  for (const f of ['AdminApp.tsx', 'AdminPosts.tsx', 'AdminNotices.tsx']) assert.ok(!read('src/admin/' + f).includes('dangerouslySetInnerHTML'))
+  for (const f of ['AdminApp.tsx', 'AdminPosts.tsx', 'AdminBlocks.tsx']) assert.ok(!read('src/admin/' + f).includes('dangerouslySetInnerHTML'))
   assert.ok(!/localStorage/.test(read('src/board.ts') + read('src/components/InquiryBoard.tsx')), '글 내용은 기기에 저장하지 않음')
   console.log(`OK 사용자 앱(${seen.size}개 파일)에 로그인·운영자 코드 없음, 운영자 페이지는 검색 제외`)
 }
@@ -402,13 +400,7 @@ assert.ok(replies.includes('v_secret := p_secret or v_parent.is_secret or v_post
 assert.ok(!/grant\s+(insert|update|delete|all)\s+on/i.test(replies))
 console.log('OK 답글 SQL 구성 검사: 한 단계 답글·비밀 상속·보기 규칙 함수 (DB 실행 검사는 supabase/tests/board-replies.sql)')
 
-// ── 공지사항 ──
-const okNotice = { id: null, title: ' 점검 안내 ', body: '첫 줄\r\n둘째 줄 ', pinned: true }
-assert.deepEqual(validateNotice(okNotice), { id: null, title: '점검 안내', body: '첫 줄\n둘째 줄', pinned: true })
-for (const title of ['', '  ', '가'.repeat(81), '두\n줄']) assert.throws(() => validateNotice({ ...okNotice, title }))
-for (const body of ['', ' \n ', '가'.repeat(3001), '\u0000']) assert.throws(() => validateNotice({ ...okNotice, body }))
-const row = (id: string) => ({ id, title: 't', body: 'b', pinned: false, created_at: '', updated_at: null })
-assert.equal(unseenCount([row('a'), row('b')], ['b', 'zz']), 1)
+// ── 공지(2026-12-26에 앱과 운영자 페이지에서 없앰. 서버의 표, 함수, 글은 그대로 남아 있다) ──
 const noticeSql = readFileSync(new URL('../supabase/notices.sql', import.meta.url), 'utf8')
 assert.equal((noticeSql.match(/security definer set search_path = ''/g) ?? []).length, 3)
 assert.equal((noticeSql.match(/if not public\.board_is_admin\(\) then raise exception/g) ?? []).length, 2, '등록·수정·삭제는 관리자만')
@@ -417,33 +409,13 @@ assert.ok(noticeSql.includes('revoke all on public.notices from public, anon, au
 assert.ok(!/grant\s+(select|insert|update|delete|all)\s+on/i.test(noticeSql))
 assert.ok(!/grant execute on function public\.notice_(save|delete)[^;]*anon/.test(noticeSql))
 {
-  // 공지를 본 것으로 하는 때: 불러오거나 문의 탭에 보이는 것만으로는 아니고, markNoticesSeen을 부른 뒤부터
-  const kept = new Map([['cloud-quest-notices-seen-v1', '["a","지워진 공지"]']])
-  const g = globalThis as unknown as { localStorage: unknown; fetch: unknown }
-  const old = { localStorage: g.localStorage, fetch: g.fetch }
-  g.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }
-  let fail = false
-  g.fetch = async () => {
-    if (fail) throw new TypeError('offline')
-    return new Response(JSON.stringify({ notices: [{ ...row('b'), pinned: true }, row('a')] }), { headers: { 'content-type': 'application/json' } })
-  }
-  const N = await import('../src/notices')
-  N.markNoticesSeen()
-  const before = kept.get('cloud-quest-notices-seen-v1')
-  await N.refreshNotices()
-  assert.equal(kept.get('cloud-quest-notices-seen-v1'), before, '불러오기만 해서는 본 것이 아님')
-  N.markNoticesSeen()
-  assert.deepEqual([...kept].map(([k, v]) => [k, JSON.parse(v)]), [['cloud-quest-notices-seen-v1', ['b', 'a']]], '예전 키 그대로, 지금 있는 공지만')
-  fail = true
-  await N.refreshNotices()
-  assert.deepEqual(JSON.parse(kept.get('cloud-quest-notices-seen-v1')!), ['b', 'a'], '연결 실패로 본 기록이 바뀌지 않음')
-  Object.assign(g, old)
-  // 본 것으로 하는 코드는 공지 목록(공지 탭)에만 있다
-  const list = read('src/components/Notices.tsx')
-  assert.ok(list.indexOf('markNoticesSeen()') < list.indexOf('export function PinnedNotices'))
-  for (const f of ['src/App.tsx', 'src/components/InquiryBoard.tsx', 'src/components/Home.tsx']) assert.ok(!read(f).includes('markNoticesSeen'), f)
+  // 어느 화면에서도 공지를 부르거나 보여 주지 않는다. 기기에 남은 '본 공지' 값은 읽지도 지우지도 않는다
+  const { readdirSync } = await import('node:fs')
+  const files = (readdirSync(new URL('../src/', import.meta.url), { recursive: true }) as string[]).map((f) => f.replaceAll('\\', '/')).filter((f) => /\.tsx?$/.test(f) && !/^data\/projects/.test(f))
+  assert.ok(files.length > 60)
+  for (const f of files) assert.ok(!/notice_(list|save|delete)|notices-seen|공지/.test(read('src/' + f)), `src/${f}: 공지가 남음`)
 }
-console.log('OK 공지사항 입력 검사·안 읽은 수·관리자만 쓰기(SQL 구성 검사, DB 실행 검사는 아님)')
+console.log('OK 공지: 앱과 운영자 페이지에 없음, 서버에 남은 SQL은 관리자만 쓰기(파일만 읽고 서버에는 접속하지 않음)')
 
 // ── 계정 삭제 ──
 const delFn = readFileSync(new URL('../supabase/functions/delete-account/index.ts', import.meta.url), 'utf8')

@@ -47,7 +47,7 @@ export function AdminBlocks({ fail, onOpen }: { fail: (e: unknown) => string; on
 
   return (
     <>
-      <p className="ib-privacy">차단된 기기는 새로 보내거나 이어 쓸 수 없어요. 받은 답변과 공지는 계속 봐요. 앱을 지우고 다시 깔면 새 기기로 보여서 막지 못해요.</p>
+      <p className="ib-privacy">차단된 기기는 새로 보내거나 이어 쓸 수 없어요. 받은 답변은 계속 봐요. 앱을 지우고 다시 깔면 새 기기로 보여서 막지 못해요.</p>
       {notice && (
         <p className="ok-note" role="status">
           {notice}
@@ -73,7 +73,7 @@ export function AdminBlocks({ fail, onOpen }: { fail: (e: unknown) => string; on
         </div>
       )}
       {now?.blocks && !now.blocks.length && <p className="ib-empty">차단한 기기가 없어요.</p>}
-      <ul className="ad-notices">
+      <ul className="ad-blocks">
         {now?.blocks?.map((b) => (
           <li key={b.id} className="card">
             <b className="t-2">{b.post_title ?? '남은 문의 없음'}</b>

@@ -2,7 +2,6 @@ import { IS_TEST } from '../env'
 import { useMemo, useRef, useState } from 'react'
 import { AppInfo } from './AppInfo'
 import { DataCard } from './DataCard'
-import { PinnedNotices } from './Notices'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
 import { LEVELS, PROJECTS } from '../data/projects'
@@ -182,9 +181,7 @@ export function Home({
   onResume,
   onReset,
   onGift,
-  newNotices,
   onBoard,
-  onNotice,
   section,
   onTab,
 }: {
@@ -196,10 +193,7 @@ export function Home({
   onResume: () => void
   onReset: () => void
   onGift: () => void
-  newNotices: number
   onBoard: () => void
-  /** 공지 화면 열기. id가 있으면 그 공지를 펼친다 */
-  onNotice: (id: string | null) => void
   section: 'home' | 'projects' | 'records'
   onTab: (t: 'projects' | 'records' | 'study') => void
 }) {
@@ -350,8 +344,6 @@ export function Home({
           )}
         </div>
       </section>
-
-      <PinnedNotices onOpen={onNotice} />
 
       <section className="card quests">
         <div className="card-head">
@@ -608,7 +600,7 @@ export function Home({
           setTab(1)
         }}
       />
-      <AppInfo newNotices={newNotices} onBoard={onBoard} onNotice={() => onNotice(null)} />
+      <AppInfo onBoard={onBoard} />
       <footer className="foot">실제 가격과 할당량은 AWS 문서에서 확인하세요.</footer>
         </>
       )}

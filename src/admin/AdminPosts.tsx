@@ -335,7 +335,7 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
       )}
       {askBlock && (
         <ConfirmDialog title={block ? '차단을 풀까요?' : '이 문의를 보낸 기기를 차단할까요?'} stay="취소" leave={block ? '차단 풀기' : '차단'} onStay={() => setAskBlock(false)} onLeave={toggleBlock}>
-          {block ? '이 기기에서 다시 문의를 보낼 수 있어요.' : '새로 보내거나 이어 쓸 수 없어요. 받은 답변과 공지는 계속 봐요.'}
+          {block ? '이 기기에서 다시 문의를 보낼 수 있어요.' : '새로 보내거나 이어 쓸 수 없어요. 받은 답변은 계속 봐요.'}
         </ConfirmDialog>
       )}
       {asking && <ConfirmDialog title={asking.kind === 'post' ? '글과 답글을 모두 삭제할까요?' : '답글을 삭제할까요?'} stay="취소" leave="삭제" onStay={() => setAsking(null)} onLeave={() => void remove(asking)} />}

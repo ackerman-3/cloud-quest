@@ -90,7 +90,7 @@
 .sheet-body .g-btns { margin-top: 14px; }
 .dt-paste label { display: block; margin-bottom: 8px; font-size: 15px; font-weight: 700; }
 .dt-auto { display: flex; align-items: center; gap: 9px; min-height: 44px; margin-top: 8px; font-size: 15px; }
-.dt-auto input, .ad-pin input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.dt-auto input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) { .tl-badge.fresh .tb, .aw-one .tb { animation: none; } }
 

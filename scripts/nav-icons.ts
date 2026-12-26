@@ -65,16 +65,6 @@ const ICONS: Record<string, (s: Scene) => void> = {
     s.box(-1.6, -3.7, 7.4, 1, 7.4, 8, C.white, { r: 0.25, tex: (_x, y, z, n) => (n[0] > 0.8 && Math.abs(y) < 3 && z > 8.3 && z < 14.5 ? { flat: z > 13.3 ? C.sky : y > -2.2 && y < -0.3 && z > 9.6 && z < 12 ? C.yellow : y > 0.5 && y < 2.3 && z > 9.6 && z < 12 ? C.mint : '#54638f' } : null) })
     s.cyl(1.6, -3.4, 5.6, 0.6, 1.8, C.coral)
   },
-  // 공지 종(홈 라운지)
-  notice: (s) => {
-    const gold = '#ffd65c'
-    // 동글동글한 몸통 + 도톰한 테두리 + 빨간 리본
-    s.ball(0.6, 0.6, -0.6, 1.15, 1.15, 1.15, '#d98f35')
-    s.ball(0, 0, 5.2, 2.3, 2.3, 2.4, gold, { cutZ: 2.4 })
-    s.cyl(0, 0, 1.6, 3.05, 1.7, '#ffc94a', { round: 0.3 })
-    for (const k of [-1, 1]) s.ball(0.95 * k, -0.95 * k, 11.8, 0.95, 0.95, 0.75, C.coral)
-    s.ball(0.4, 0.4, 11.9, 0.6, 0.6, 0.6, '#ffb3a4')
-  },
   // 랭킹 트로피(홈 라운지)
   rank: (s) => {
     const gold = '#ffd65c'

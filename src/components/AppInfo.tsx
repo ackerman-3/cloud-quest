@@ -1,9 +1,8 @@
-// 기록 탭 맨 아래 "앱 정보": 문제 신고 및 피드백, 공지, 이용 방법, 개인정보 처리방침, 버전
+// 기록 탭 맨 아래 "앱 정보": 문제 신고 및 피드백, 이용 방법, 개인정보 처리방침, 버전
 import { Fragment, useState, type ReactNode } from 'react'
 import { OWNER_BLANKS, privacySections, type BlankId } from '../data/privacy'
 import { LEVELS } from '../data/projects'
 import { ATTEND_GOLD, GOLD, LEVEL_GOLD, STAR_BONUS } from '../data/rewards'
-import { serverEnabled } from '../data/server'
 import { appVersion, inExpoApp, IS_APP } from '../env'
 import { hasICloud } from '../icloud'
 import { today } from '../store'
@@ -16,7 +15,7 @@ import '../board.css'
 /** 앱에서는 앱이 알려 준 버전만 보여 준다(모르면 줄을 숨김). 웹에는 앱 버전이 없으므로 화면을 만든 날을 보여 준다 */
 const version = () => (inExpoApp() || IS_APP ? appVersion() : today(BUILT_AT).replaceAll('-', '.'))
 
-export function AppInfo({ newNotices, onBoard, onNotice }: { newNotices: number; onBoard: () => void; onNotice: () => void }) {
+export function AppInfo({ onBoard }: { onBoard: () => void }) {
   const [open, setOpen] = useState<'guide' | 'privacy' | null>(null)
   const v = version()
   return (
@@ -27,7 +26,6 @@ export function AppInfo({ newNotices, onBoard, onNotice }: { newNotices: number;
         </div>
         <div className="dt-rows">
           <Row id="ai-ask" title="문제 신고 및 피드백" onClick={onBoard} />
-          {serverEnabled && <Row id="ai-notice" title="공지" tag={newNotices > 0 ? `새 글 ${newNotices}` : undefined} onClick={onNotice} />}
           <Row title="이용 방법" onClick={() => setOpen('guide')} />
           <Row title="개인정보 처리방침" onClick={() => setOpen('privacy')} />
           {v && (

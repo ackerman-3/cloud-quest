@@ -46,7 +46,7 @@ const MESSAGES: Record<ServerErrorKind, string> = {
   missing: '지워졌거나 볼 수 없는 내용이에요.',
   input: '보낼 수 없는 내용이 있어요. 글자 수와 내용을 확인해 주세요.',
   auth: '아직 준비 중이에요. 조금 뒤에 다시 시도해 주세요.',
-  blocked: '지금은 새로 보낼 수 없어요. 받은 답변과 공지는 계속 볼 수 있어요.',
+  blocked: '지금은 새로 보낼 수 없어요. 받은 답변은 계속 볼 수 있어요.',
   other: '처리하지 못했어요. 조금 뒤에 다시 시도해 주세요.',
 }
 export const boardMessage = (e: unknown) => (e instanceof ServerError ? MESSAGES[e.kind] : e instanceof Error ? e.message : MESSAGES.other)

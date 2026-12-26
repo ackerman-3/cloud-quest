@@ -15,7 +15,7 @@ import { forgetOldLogin } from './oldAccount'
 // 예전 버전의 로그인 흔적만 지운다. 학습 기록은 그대로 둔다
 forgetOldLogin()
 
-// 미리보기 빌드에서만: 가짜 서버로 문의·공지 체험
+// 미리보기 빌드에서만: 가짜 서버로 문의 체험
 if (import.meta.env.VITE_DEMO_SERVER === '1') installDemoServer()
 
 watchInputMode()

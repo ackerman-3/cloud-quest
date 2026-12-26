@@ -2,7 +2,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type { BoardCategory, BoardKind, BoardStatus } from '../data/board'
 import { validateReply } from '../data/board'
-import { validateNotice, type Notice, type NoticeDraft } from '../data/notices'
 import { API_KEY, API_URL } from '../data/server'
 import { KEY_PREFIX } from '../env'
 import { errorKind, ServerError, type ServerErrorKind } from '../server'
@@ -101,11 +100,3 @@ export const blockOf = (postId: string) => call<string | null>('anon_board_admin
 export const blockDevice = (postId: string) => call<string>('anon_board_admin_block', { p_post_id: postId })
 export const unblockDevice = (blockId: string) => call<null>('anon_board_admin_unblock', { p_block_id: blockId })
 export const listBlocks = (page: number) => call<{ blocks: Block[]; has_more: boolean }>('anon_board_admin_blocks', { p_offset: page * 20 })
-
-// ── 공지 ──
-export const listNotices = async () => (await call<{ notices: Notice[] }>('notice_list')).notices
-export function saveNotice(draft: NoticeDraft, requestId: string) {
-  const d = validateNotice(draft)
-  return call<string>('notice_save', { p_id: d.id, p_title: d.title, p_body: d.body, p_pinned: d.pinned, p_request_id: requestId })
-}
-export const deleteNotice = (id: string) => call<null>('notice_delete', { p_id: id })

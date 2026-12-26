@@ -2,7 +2,6 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { IS_TEST } from '../env'
 import { ServerError } from '../server'
 import { AdminBlocks } from './AdminBlocks'
-import { AdminNotices } from './AdminNotices'
 import { AdminPosts } from './AdminPosts'
 import { adminMessage, checkAdmin, signIn, signOut } from './api'
 
@@ -10,7 +9,7 @@ type State = 'checking' | 'out' | 'in'
 
 export function AdminApp() {
   const [state, setState] = useState<State>('checking')
-  const [tab, setTab] = useState<'posts' | 'blocks' | 'notices'>('posts')
+  const [tab, setTab] = useState<'posts' | 'blocks'>('posts')
   // 차단 목록에서 누른 문의. 문의 탭을 직접 누르면 목록부터 연다
   const [openPost, setOpenPost] = useState<string | null>(null)
   const [message, setMessage] = useState<string | null>(null)
@@ -74,14 +73,11 @@ export function AdminApp() {
         <button type="button" className={tab === 'blocks' ? 'on' : ''} aria-current={tab === 'blocks' ? 'page' : undefined} onClick={() => setTab('blocks')}>
           차단 목록
         </button>
-        <button type="button" className={tab === 'notices' ? 'on' : ''} aria-current={tab === 'notices' ? 'page' : undefined} onClick={() => setTab('notices')}>
-          공지
-        </button>
       </nav>
       <main className="ad-main">
         {tab === 'posts' ? (
           <AdminPosts fail={fail} start={openPost} />
-        ) : tab === 'blocks' ? (
+        ) : (
           <AdminBlocks
             fail={fail}
             onOpen={(id) => {
@@ -90,8 +86,6 @@ export function AdminApp() {
               window.scrollTo(0, 0)
             }}
           />
-        ) : (
-          <AdminNotices fail={fail} />
         )}
       </main>
     </div>

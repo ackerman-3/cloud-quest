@@ -15,8 +15,6 @@ import { CharsContext } from './components/chars'
 import { ConfirmDialog } from './components/ConfirmDialog'
 import { Study } from './components/Study'
 import { InquiryBoard } from './components/InquiryBoard'
-import { NoticeScreen } from './components/Notices'
-import { refreshNotices, useNotices } from './notices'
 import { castProject } from './data/cast'
 import { ATTEND_GOLD, GOLD } from './data/rewards'
 import { PROJECTS, LEVELS } from './data/projects'
@@ -65,7 +63,6 @@ type View =
   | { v: 'practiceResult'; id: string; x: Practice; newTitles: string[] }
   | { v: 'result'; id: string; c: Completion; levelUp: number | null; newTitles: string[] }
   | { v: 'board' }
-  | { v: 'notices'; start: string | null }
 
 /** 결과 화면의 골드 칸: 이번에 받은 합계와 보유 골드 */
 function GoldCell({ gold, have }: { gold: number; have: number }) {
@@ -103,16 +100,6 @@ export default function App() {
     window.scrollTo(0, playY.current)
     playY.current = null
   }, [report])
-  const notices = useNotices()
-  // 공지사항: 앱을 열 때, 다시 화면에 돌아올 때 새로 불러온다
-  useEffect(() => {
-    const refresh = () => {
-      if (document.visibilityState === 'visible') void refreshNotices()
-    }
-    refresh()
-    document.addEventListener('visibilitychange', refresh)
-    return () => document.removeEventListener('visibilitychange', refresh)
-  }, [])
   useEffect(() => {
     void retireMessageWorker()
   }, [])
@@ -125,7 +112,7 @@ export default function App() {
     window.scrollTo(0, 0)
   }
 
-  // 앱 정보나 홈의 공지 줄에서 연 화면. 뒤로 가면 누른 자리로 돌아간다
+  // 앱 정보에서 연 화면. 뒤로 가면 누른 자리로 돌아간다
   const from = useRef<{ y: number; id: string } | null>(null)
   const openFrom = (id: string, next: View) => {
     from.current = { y: window.scrollY, id }
@@ -202,7 +189,7 @@ export default function App() {
   const noticeOn = view.v !== 'play' && view.v !== 'result' && view.v !== 'practiceResult' && !awardOn
   const mates = useMemo(() => matesOf(progress), [progress])
   const mateChars = useMemo(() => charsOf(mates), [mates])
-  const busy = view.v === 'play' || view.v === 'board' || view.v === 'notices' || awardOn // 풀던 문제, 쓰던 글, 보던 공지와 칭호 창을 새로고침으로 잃지 않게
+  const busy = view.v === 'play' || view.v === 'board' || awardOn // 풀던 문제, 쓰던 글, 칭호 창을 새로고침으로 잃지 않게
   useEffect(() => {
     if (newVersion && !busy) applyUpdate(newVersion)
   }, [newVersion, busy])
@@ -213,7 +200,7 @@ export default function App() {
     return () => clearTimeout(t)
   }, [notice, noticeOn])
 
-  // 기록, 피드백, 공지는 위쪽에 제목이 있어 아래 메뉴 위에 띄운다
+  // 기록과 피드백은 위쪽에 제목이 있어 아래 메뉴 위에 띄운다
   const toast = notice && noticeOn && <div className={`toast top-toast ${tab === 'records' || view.v !== 'home' ? 'low' : ''}`}>{notice}</div>
 
   /** drop: 버려도 된다고 답한 진행 중 프로젝트. 그사이 다른 프로젝트로 바뀌었으면 다시 묻는다 */
@@ -400,8 +387,6 @@ export default function App() {
       {toast}
       {view.v === 'board' ? (
         <InquiryBoard problems={problemProjects(progress, mates, session?.projectId ?? null)} onBack={goBack} onWriting={setWriting} />
-      ) : view.v === 'notices' ? (
-        <NoticeScreen start={view.start} onBack={goBack} backLabel={tab === 'home' ? '홈으로' : '기록으로'} />
       ) : tab === 'office' ? (
         <Office
           progress={progress}
@@ -414,9 +399,7 @@ export default function App() {
           section={tab}
           onTab={goTab}
           onGift={() => goTab('office')}
-          newNotices={notices.unseen}
           onBoard={() => openFrom('ai-ask', { v: 'board' })}
-          onNotice={(id) => openFrom(id ? `hm-n-${id}` : 'ai-notice', { v: 'notices', start: id })}
           progress={progress}
           setProgress={setProgress}
           session={session}
@@ -446,10 +429,9 @@ export default function App() {
             ['records', navRecords, '기록'],
           ] as const
         ).map(([id, icon, label]) => (
-          <button key={id} className={`${tab === id ? 'on' : ''} ${id === 'home' ? 'bn-center' : ''}`} onClick={() => goTab(id)} aria-current={tab === id ? 'page' : undefined} aria-label={id === 'records' && notices.unseen > 0 ? `${label}, 새 공지 ${notices.unseen}개` : undefined}>
+          <button key={id} className={`${tab === id ? 'on' : ''} ${id === 'home' ? 'bn-center' : ''}`} onClick={() => goTab(id)} aria-current={tab === id ? 'page' : undefined}>
             <span className="bn-icon">
               <img src={icon} alt="" draggable={false} />
-              {id === 'records' && notices.unseen > 0 && <i className="bn-dot" />}
             </span>
             <span>{label}</span>
           </button>

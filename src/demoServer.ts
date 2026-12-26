@@ -1,9 +1,8 @@
-// 미리보기·검사 전용 가짜 서버 — 실제 Supabase 없이 문의·공지·운영자 페이지를 체험하기 위한 것.
+// 미리보기·검사 전용 가짜 서버 — 실제 Supabase 없이 문의와 운영자 페이지를 체험하기 위한 것.
 // VITE_DEMO_SERVER=1 로 빌드할 때만 켜진다. 데이터는 이 브라우저의 localStorage에만 저장된다.
 // 규칙은 supabase/anon-board.sql을 따라 흉내 낸 것이라, 여기서 통과해도 실제 SQL이 확인된 것은 아니다.
 import type { BoardKind } from './data/board'
 import { validatePost, validateReply } from './data/board'
-import type { Notice } from './data/notices'
 import { API_URL } from './data/server'
 
 /** 미리보기 운영자(실제 계정 아님) */
@@ -14,7 +13,7 @@ export const DEMO_USER = { username: 'guest', password: 'demo-guest' }
 interface Post { id: string; device: string; request: string; nickname: string; title: string; body: string; category: string; color: string; is_private: boolean; context: string | null; status: string; hidden: boolean; created_at: string }
 interface Reply { id: string; post: string; device: string | null; request: string; nickname: string | null; is_operator: boolean; body: string; hidden: boolean; created_at: string }
 interface Report { kind: BoardKind; id: string; device: string; resolved: boolean }
-export interface DemoState { posts: Post[]; replies: Reply[]; reports: Report[]; events: { kind: string; device: string; at: number }[]; notices: Notice[]; blocks?: { id: string; device: string; created_at: string }[]; seq: number }
+export interface DemoState { posts: Post[]; replies: Reply[]; reports: Report[]; events: { kind: string; device: string; at: number }[]; blocks?: { id: string; device: string; created_at: string }[]; seq: number }
 
 const fail = (code: string, message = code) => Object.assign(new Error(message), { code })
 /** 실제 서버가 받는 색(anon-board.sql). 예전에 여러 색으로 쓴 글도 흉내 낸다 */
@@ -38,7 +37,6 @@ export function demoState(): DemoState {
     ],
     reports: [],
     events: [],
-    notices: [{ id: 'demo-n1', title: '새 소식을 알려 드려요', body: '이제 새 소식을 여기에서 알려 드려요.\n\n이 글은 미리보기용 예시예요.', pinned: true, created_at: '2026-12-18T00:00:00Z', updated_at: null }],
   }
 }
 
@@ -91,18 +89,6 @@ export function demoRpc(s: DemoState, name: string, a: Record<string, unknown>, 
   }
 
   switch (name) {
-    case 'notice_list':
-      return { is_admin: who.admin, notices: [...s.notices].sort((x, y) => Number(y.pinned) - Number(x.pinned) || newest(x, y)) }
-    case 'notice_save': {
-      admin()
-      if (a.p_id) s.notices = s.notices.map((n) => (n.id === a.p_id ? { ...n, title: str('p_title'), body: str('p_body'), pinned: !!a.p_pinned, updated_at: new Date(now).toISOString() } : n))
-      else if (!s.notices.some((n) => n.id === a.p_request_id)) s.notices.push({ id: str('p_request_id'), title: str('p_title'), body: str('p_body'), pinned: !!a.p_pinned, created_at: new Date(now).toISOString(), updated_at: null })
-      return a.p_id ?? a.p_request_id
-    }
-    case 'notice_delete':
-      admin()
-      s.notices = s.notices.filter((n) => n.id !== a.p_id)
-      return null
     case 'board_meta':
       if (!who.signedIn) throw fail('42501')
       return { is_admin: who.admin }
@@ -270,9 +256,9 @@ async function handle(url: URL, init: RequestInit, headers: Headers): Promise<Re
   if (url.pathname === '/auth/v1/logout') return new Response(null, { status: 204 })
   const name = url.pathname.split('/rpc/')[1] ?? ''
   const user = headers.get('authorization')?.match(/^Bearer tok-(.+)$/)?.[1]
-  // 미리보기에서 "준비 중"·"연결 안 됨"을 보려면 localStorage의 이 값을 unready·offline으로, 한쪽만 끊으려면 no-board·no-notice로, 차단 SQL을 실행하기 전 서버를 보려면 no-block으로 바꾼다
+  // 미리보기에서 "준비 중"·"연결 안 됨"을 보려면 localStorage의 이 값을 unready·offline으로, 문의만 끊으려면 no-board로, 차단 SQL을 실행하기 전 서버를 보려면 no-block으로 바꾼다
   const mode = localStorage.getItem('cloud-quest-demo-mode')
-  if (mode === 'offline' || (mode === 'no-board' && name.startsWith('anon_board')) || (mode === 'no-notice' && name.startsWith('notice'))) throw new TypeError('Failed to fetch')
+  if (mode === 'offline' || (mode === 'no-board' && name.startsWith('anon_board'))) throw new TypeError('Failed to fetch')
   if (mode === 'unready' && name.startsWith('anon_board')) return json(404, { code: 'PGRST202', message: 'no function' })
   if (mode === 'no-block' && /^anon_board_admin_(un)?block/.test(name)) return json(404, { code: 'PGRST202', message: 'no function' })
   let s = demoState()

@@ -8,10 +8,10 @@
 .ad-main > .ib-comment { margin: 0; }
 @media (max-width: 819px) { .ad-tabs { margin-inline: 14px; } }
 .ad-main > .g-filters { align-items: center; }
-.ad-list, .ad-notices { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.ad-list, .ad-blocks { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
 .ad-list button { display: grid; gap: 6px; width: 100%; font-size: 13px; line-height: 1.5; text-align: left; }
-.ad-list b, .ad-notices b { font: 700 16px/1.4 var(--font-title); }
-.ad-list small, .ad-post small, .ad-notices small { color: var(--sub); font-size: 13px; }
+.ad-list b, .ad-blocks b { font: 700 16px/1.4 var(--font-title); }
+.ad-list small, .ad-post small, .ad-blocks small { color: var(--sub); font-size: 13px; }
 .ad-marks { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; }
 .ad-marks i { padding: 0 8px; border-radius: var(--r-tag); background: var(--well); color: var(--tag-ink); font-style: normal; line-height: 22px; }
 .ad-marks i.bad { background: var(--bad); color: #fff; }
@@ -23,12 +23,9 @@
 .ad-tools button { padding: 0 12px; background: var(--soft); color: var(--accent-t); font: 700 13px/1 var(--font-title); }
 .ad-tools button.bad, .ib-comment small.bad { color: var(--bad); }
 .from-admin .ad-tools button { background: var(--face); }
-.ad-notices li { display: grid; gap: 6px; }
-.ad-notices p { margin: 0; line-height: 1.7; }
-.ad-form { display: grid; gap: 14px; }
-.ad-form label, .ad-login label { display: grid; gap: 6px; font-weight: 700; }
-.ad-form .ad-pin { display: flex; align-items: center; gap: 8px; min-height: 44px; }
-.ad-pin input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+.ad-blocks li { display: grid; gap: 6px; }
+.ad-blocks p { margin: 0; line-height: 1.7; }
+.ad-login label { display: grid; gap: 6px; font-weight: 700; }
 .ad-login { display: grid; gap: 16px; width: min(380px, 100% - 32px); margin: 12vh auto 0; }
 .ad-login h1 { font-size: 20px; font-weight: 800; }
 .ad-err { margin: 0; color: var(--bad); line-height: 1.5; }
