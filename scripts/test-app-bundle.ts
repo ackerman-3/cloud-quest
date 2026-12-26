@@ -89,5 +89,32 @@ cloud = good
 assert.equal(await I.icloudAutoSave(empty), 'held', '자동 백업이 꺼져 있을 때의 초기화는 허락으로 남지 않음')
 console.log('OK 직접 초기화하거나 불러온 기록만 한 번 덮음')
 
+{
+  // 이상한 기록이 든 백업을 불러오면 그 기록이 빠져 수가 줄어든다(backupCheck.ts). 직접 불러온 것이므로 한 번 올린다
+  const b = JSON.parse(some(5)) as { progress: { completions: { stars: number }[] } }
+  b.progress.completions[1].stars = 1000
+  b.progress.completions[2].stars = 0
+  cloud = JSON.stringify(b)
+  const r = S.readBackup(cloud)
+  assert.ok('p' in r && r.odd >= 2 && r.p.completions.length === 3)
+  const cleaned = S.exportJson(r.p)
+  assert.equal(await I.icloudAutoSave(cleaned), 'held', '불러오기를 거치지 않으면 덮지 않음')
+  I.allowLessBackup()
+  assert.ok(!I.icloudHeld(), '불러온 뒤에는 멈췄다는 안내가 바로 사라짐')
+  cloudOk = false
+  assert.equal(await I.icloudAutoSave(cleaned), 'failed')
+  cloudOk = true
+  assert.equal(await I.icloudAutoSave(cleaned), 'saved', '저장에 실패하면 허락이 남아 다음에 올라감')
+  assert.equal(cloud, cleaned)
+  assert.equal(await I.icloudAutoSave(some(2)), 'held', '그 뒤에 또 줄면 다시 막음')
+  // 예전 기록을 저장하는 사이에 불러왔으면, 그 저장이 허락을 써 버리지 않는다
+  const slow = I.icloudSave(some(5))
+  I.allowLessBackup()
+  await slow
+  assert.equal(await I.icloudAutoSave(cleaned), 'saved')
+  assert.equal(await I.icloudAutoSave(some(1)), 'held')
+}
+console.log('OK 이상한 기록이 빠져 줄어든 백업도 직접 불러왔을 때만 한 번 덮음')
+
 assert.ok(!sent.some((m) => JSON.stringify(m).includes(SECRET)))
 console.log('OK 기기 값은 백업에 들어가지 않음')

@@ -524,15 +524,32 @@ scripts/check-answers.ts  정답 자동 점검
 - 받기: 목록은 늘 `p_mine: true`. 예전 공개 글을 열면 서버가 다른 사용자의 답글도 함께 주므로 `getBoardPost`가 운영자와 내 것만 남긴다. 답글 수에도 다른 사용자가 들어 있어 화면에 보여 주지 않는다.
 - 예전 공개 글: 기기 값(`cloud-quest-board-device-v1`)이 그대로면 내 문의에서 보인다. 이어 쓰면 답글이 공개되므로 막고 새 문의로 안내한다.
 - 운영자 페이지는 바꾸지 않았다. 예전 공개 글, 답글, 신고까지 모두 보인다.
-- 서버는 아직 예전 규칙이라 예전 앱이나 직접 호출로는 공개 글을 읽고 쓸 수 있다. 막는 SQL 초안은 `supabase/private-inquiry.sql`, 되돌리기는 `private-inquiry-undo.sql`, 권한 검사는 `tests/private-inquiry-access.sql`. 순서와 영향은 SERVER-SETUP.md "운영자 문의로 바꾸기".
+- 서버는 아직 예전 규칙이라 예전 앱이나 직접 호출로는 공개 글을 읽고 쓸 수 있다. 막는 SQL 초안은 `supabase/private-inquiry.sql`, 되돌리기는 `private-inquiry-undo.sql`, 권한 검사는 `tests/private-inquiry-access.sql`. 순서와 영향은 SERVER-SETUP.md "공개 글 닫기".
 - 칭호, 기념품, 할 일에는 게시판 조건이 원래 없다.
 - 검사: test-board.ts "보내는 문의는 모두 비공개". SQL은 PGlite(저장소 밖 임시 폴더)로 적용, 재실행, 되돌리기까지 확인. **실제 Supabase에서는 실행하지 않았고 실제 아이폰에서도 확인하지 않음.**
 - 원본: `unused/public-board-20261226/`(이 PC에만 있음. git 기록에서는 b62186b).
 
-## 44. 화면을 담은 아이폰 앱 (2026-12-26) — 27·29절보다 우선
+## 44. 백업을 불러올 때 이상한 값 걸러 내기 (2026-12-26)
+- 규칙은 `src/backupCheck.ts` `cleanBackup` 한 곳이고 `store.ts` `readBackup`만 부른다. 파일, 붙여 넣기, iCloud가 모두 이 길을 지난다. 앱을 켤 때 읽는 `loadProgress`에는 쓰지 않는다.
+- 빼는 것: 별이 1~3 정수가 아닌 완료, 없는 날짜, 2026-11-01보다 이르거나 이틀 넘게 앞선 날짜, 날짜와 맞지 않는 ts(시간대 UTC-12~+14에 한 시간 여유), 겹친 출석, 종류가 이상한 다시 하기, 판 적 없는 가구와 선물.
+- 고치는 것: 가구와 선물의 가격과 점수, 같은 날 두 번 보상한 표시, 복습인데 처음으로 적힌 표시. 산 기록을 빼면 쓴 골드가 돌아오므로 가격이 이상해도 빼지 않고 고친다.
+- 가격이나 점수를 바꾸거나 물건을 상점에서 뺄 때는 예전 값을 `OLD_GIFTS`·`PRICES`에 남긴다. 남기지 않으면 예전에 정상으로 산 기록의 골드가 달라진다. 가격이 바뀐 적이 있는 것은 화분, 책, 만년필, 티켓이고 없앤 물건은 러버덕이다. 나올 수 있는 점수 규칙(좋아하는 간식 +10 등)을 바꿀 때도 여기를 함께 고친다.
+- 막지 못하는 것: 앱에서 나올 수 있는 값으로 꾸민 기록(안 한 프로젝트를 완료로 넣기, 별 1개를 3개로, 해설 본 표시 지우기, 선물과 구매 기록 지우기), 기기 저장 공간을 직접 고치는 것. 기록이 기기에만 있어 진짜인지 확인할 곳이 없다.
+- 불러오는 기기의 시계가 이틀 넘게 늦으면 정상 기록도 빠질 수 있다. 확인 창의 개수를 보고 취소할 수 있다.
+- 검사: `npx tsx scripts/test-backup.ts`(GitHub Actions에도 연결).
+
+## 45. 옛 게시판 함수 닫기 SQL 초안 (2026-12-26)
+- 2026년 11월 게시판(`board.sql`, `board-replies.sql`)은 서버에 남아 있다. 로그인한 계정은 표 `board_posts`·`board_comments`를 읽고 함수 8개(`board_list`, `board_get`, `board_create`, `board_comment`, `board_reply`, `board_delete_post`, `board_delete_comment`, `board_status`)를 부를 수 있다. 로그인하지 않은 방문자에게는 원래 닫혀 있다. 저장소의 SQL을 읽은 것이고 실제 서버의 권한은 보지 않았다.
+- **남겨야 하는 옛 함수**: `board_meta`(운영자 페이지 로그인 확인, `src/admin/api.ts`), `board_is_admin`(공지와 문의의 운영자 함수, 읽기 조건), `board_comment_visible`(댓글 읽기 조건). 표 `board_admins`도 운영자 확인에 쓴다.
+- `supabase/old-board-close.sql`: 함수 8개의 실행 권한을 거두고, 두 표에 "운영자만" 조건(restrictive 정책)을 더한다. 원래 정책은 그대로라 `old-board-close-undo.sql`이 그것만 빼면 처음과 같아진다. 보기만 하는 확인은 `old-board-check.sql`, 권한 검사는 `tests/old-board-close-access.sql`.
+- `private-inquiry.sql`과 따로 둔다(서로 영향 없음, 하나만 되돌릴 수 있음). 순서는 SERVER-SETUP.md "공개 글 닫기".
+- 닫지 않은 것: 예전 랭킹 `get_ranking`(로그인한 계정에게 다른 사람의 닉네임과 상태메시지를 돌려줌), 기록 동기화 `save_progress`, 가입과 탈퇴 함수.
+- 검사: test-board.ts "옛 게시판 닫기". PGlite(저장소 밖 임시 폴더)에서 저장소의 SQL을 순서대로 실행해 적용, 재실행, 되돌리기, 운영자 접근, 문의와 답변을 확인함(답글 SQL이 있는 서버와 없는 서버 둘 다). **실제 Supabase에는 접속하지 않았고 실행하지도 않음.**
+
+## 46. 화면을 담은 아이폰 앱 (2026-12-26) — 27·29절보다 우선
 - 아이폰 앱(cloud-quest-ios)이 GitHub Pages를 여는 대신 앱 안에 담은 한 파일을 연다. 주소 이름은 예전과 같게(`https://ackerman-3.github.io/cloud-quest/`) 알려 주어 localStorage를 이어 쓴다. **그래서 저장소 이름, 계정 이름, `baseUrl`을 바꾸면 기록이 안 보인다.**
 - 앱용 빌드: `npm run build:app` → `dist-app/index.html`(한 파일, 바깥 링크 없음, `<meta name="cq-web-commit">`에 커밋). 커밋하지 않은 변경이 있으면 멈춘다. 보통은 아이폰 폴더의 `npm run bundle-web`이 대신 부른다. 일반 `npm run build`는 그대로다.
 - 구분: `env.ts` `inBundledApp()`(`window.CQ_APP.bundled`). 이때 `checkUpdate`는 늘 null이라 새 버전 주소로 옮겨 가지 않는다.
 - 기록 사본은 아이폰 앱이 만든다(cloud-quest-ios의 `records.ts`). 앱이 지켜보는 저장 키 목록도 거기 있으므로 **새 저장 키를 만들면 그 목록에도 넣을지 정한다.** 기록 초기화는 `noteReset()`으로 알려야 예전 사본이 되살아나지 않는다.
-- iCloud 자동 백업: `icloudAutoSave`가 먼저 iCloud의 백업을 읽고, 완료·다시 하기·출석 수의 합이 지금보다 많으면 덮지 않는다(`icloudHeld`, iCloud 창에 안내). 읽지 못해도 덮지 않는다. 초기화와 불러오기는 `allowLessBackup()`으로 한 번 허락한다(`cloud-quest-icloud-less-ok-v1`). 직접 누른 백업은 막지 않는다.
+- iCloud 자동 백업: `icloudAutoSave`가 먼저 iCloud의 백업을 읽고, 완료·다시 하기·출석 수의 합이 지금보다 많으면 덮지 않는다(`icloudHeld`, iCloud 창에 안내). 읽지 못해도 덮지 않는다. 초기화와 불러오기는 `allowLessBackup()`으로 한 번 허락한다(`cloud-quest-icloud-less-ok-v1`). 직접 누른 백업은 막지 않는다. 불러올 때 이상한 기록이 빠져(44절) 수가 줄어도 이 허락으로 한 번 올라간다.
 - 검사: `npx tsx scripts/test-app-bundle.ts`(GitHub Actions에도 연결). **실제 아이폰에서는 확인하지 않음.**

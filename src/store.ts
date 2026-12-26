@@ -9,6 +9,7 @@ import type { SeatId } from './data/cast'
 import { buildMates, SEAT_IDS, type Mate, type Mates } from './data/mates'
 import { seatOf } from './data/personaSeats'
 import { DEFAULT_TEAM, LEGACY_TEAM } from './data/team'
+import { cleanBackup } from './backupCheck'
 
 // ⚠️ 저장 키 이름과 형식을 바꾸면 기존 기록이 사라질 수 있습니다.
 export const PROGRESS_KEY = KEY_PREFIX + 'cloud-quest-progress-v1'
@@ -249,8 +250,8 @@ const BACKUP_LISTS: Record<string, (x: unknown) => boolean> = {
   team: (x) => typeof x === 'string',
 }
 
-/** 백업 글을 읽는다. 읽을 수 없으면 이유를 돌려주고 지금 기록은 건드리지 않는다 */
-export function readBackup(text: string): { p: Progress } | { why: string } {
+/** 백업 글을 읽는다. 읽을 수 없으면 이유를 돌려주고 지금 기록은 건드리지 않는다. odd는 앱이 만들 수 없는 값이라 빼거나 고친 기록 수(backupCheck.ts) */
+export function readBackup(text: string): { p: Progress; odd: number } | { why: string } {
   if (!text.trim()) return { why: '내용이 비어 있어요. 백업한 내용을 넣어 주세요.' }
   let o: unknown
   try {
@@ -263,7 +264,7 @@ export function readBackup(text: string): { p: Progress } | { why: string } {
   const listsOk = Object.entries(BACKUP_LISTS).every(([k, ok]) => p[k] == null || (Array.isArray(p[k]) && (p[k] as unknown[]).every(ok)))
   const restOk = (p.dailyGoal === undefined || typeof p.dailyGoal === 'number') && ['placed', 'layout', 'mates'].every((k) => p[k] == null || isObj(p[k]))
   if (!listsOk || !restOk) return { why: '백업 내용이 손상돼 불러올 수 없어요. 다른 백업으로 해 보세요.' }
-  return { p: restoreProgress(p as unknown as Progress) }
+  return cleanBackup(restoreProgress(p as unknown as Progress))
 }
 
 export function importJson(text: string): Progress | null {

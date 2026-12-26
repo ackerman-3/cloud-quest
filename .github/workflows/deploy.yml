@@ -29,6 +29,7 @@ jobs:
       - run: npx tsx scripts/test-mates.ts
       - run: npx tsx scripts/test-old-mates.ts
       - run: npx tsx scripts/test-titles.ts
+      - run: npx tsx scripts/test-backup.ts
       - run: npx tsx scripts/test-play-flow.ts
       - run: npx tsx scripts/test-board.ts
       - run: npx tsx scripts/test-app-bundle.ts

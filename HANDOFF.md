@@ -24,6 +24,7 @@
    npx tsx scripts/test-old-data.ts
    npx tsx scripts/test-board.ts
    npx tsx scripts/test-titles.ts
+   npx tsx scripts/test-backup.ts
    npx tsx scripts/test-old-mates.ts
    npx tsx scripts/test-app-bundle.ts
    npx tsx scripts/check-answers.ts
@@ -229,6 +230,14 @@
 - 자세한 내용은 AI-GUIDE.md 43절. 로컬 커밋만 했고 아직 어디에도 올리지 않음. 저장 기록과 아이폰 앱은 바꾸지 않음.
 - 남은 일(각각 따로 승인): 앱을 테스트 페이지와 실제 앱에 올리기 → 사용자가 SQL Editor에서 `supabase/private-inquiry.sql` 실행 → `supabase/tests/private-inquiry-access.sql`로 확인 → App Store 심사. SQL을 실행하기 전에는 서버에서 공개 글을 여전히 읽고 쓸 수 있음.
 
-## 35. 화면을 담은 아이폰 앱 (2026-12-26)
-- 자세한 내용은 AI-GUIDE.md 44절과 cloud-quest-ios의 README.md. 로컬 커밋만 했고 아직 어디에도 올리지 않음. SQL은 바꾸지 않음.
+## 35. 백업을 불러올 때 이상한 값 걸러 내기 (2026-12-26)
+- 자세한 내용은 AI-GUIDE.md 44절. 저장 형식, SQL, 아이폰 앱은 바꾸지 않음. 로컬 커밋만 했고 아직 어디에도 올리지 않음. 34절까지는 테스트 페이지와 실제 앱에 올라가 있음(3763c48).
+- 실제 아이폰에서 확인할 것: iCloud 백업 불러오기.
+
+## 36. 옛 게시판 함수 닫기 SQL 초안 (2026-12-26)
+- 자세한 내용은 AI-GUIDE.md 45절. 앱 화면과 저장 기록은 바꾸지 않음. 로컬 커밋만 함.
+- 남은 일(사용자가 직접): SERVER-SETUP.md "공개 글 닫기" 순서대로 SQL 실행. 34절의 SQL 순서도 여기로 합침.
+
+## 37. 화면을 담은 아이폰 앱 (2026-12-26)
+- 자세한 내용은 AI-GUIDE.md 46절과 cloud-quest-ios의 README.md. 로컬 커밋만 했고 아직 어디에도 올리지 않음. SQL은 바꾸지 않음.
 - 순서(각각 따로 승인): 웹을 실제 앱에 올리기 → 아이폰 폴더에서 `npm run bundle-web`으로 다시 담기 → 검사 → TestFlight → 실제 아이폰에서 기록이 이어지는지 확인 → App Store 심사.

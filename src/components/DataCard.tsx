@@ -33,7 +33,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
   const [now] = useState(Date.now) // 이 화면을 연 때
   const [pasted, setPasted] = useState('')
   // 확인 창: 불러올 기록은 물어본 때의 것을 담아 둔다
-  const [ask, setAsk] = useState<{ kind: 'restore'; p: Progress } | { kind: 'save' | 'auto' | 'reset' } | null>(null)
+  const [ask, setAsk] = useState<{ kind: 'restore'; p: Progress; odd: number } | { kind: 'save' | 'auto' | 'reset' } | null>(null)
   const fileRef = useRef<HTMLInputElement>(null)
   // 공유 창이나 iCloud를 기다리는 사이 바뀐 기록(출석 등)을 덮지 않게 늘 지금 기록을 쓴다
   const latest = useRef(progress)
@@ -106,7 +106,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
     const r = readBackup(text)
     if ('why' in r) return bad(`${r.why} 지금 기록은 그대로예요.`)
     setMsg(null)
-    setAsk({ kind: 'restore', p: r.p })
+    setAsk({ kind: 'restore', ...r })
   }
 
   const icSave = async () => {
@@ -312,6 +312,12 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
           }}
         >
           지금 기록은 사라져요.
+          {ask.odd > 0 && (
+            <>
+              <br />
+              이상한 기록 {ask.odd}개는 빼거나 고쳤어요.
+            </>
+          )}
         </ConfirmDialog>
       )}
       {ask?.kind === 'save' && (

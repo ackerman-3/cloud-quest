@@ -32,11 +32,12 @@ function call(op: string, text?: string): Promise<Reply> {
 /** iCloud에 있는 백업의 저장 시각(없으면 at: null) */
 export const icloudInfo = () => call('icloud-info')
 export async function icloudSave(text: string) {
+  const used = lessOk() // 저장하는 사이에 새로 받은 허락은 다음 백업에 쓰도록 남긴다
   const r = await call('icloud-save', text)
   if (r.ok) {
     held = false
     try {
-      localStorage.removeItem(LESS_KEY)
+      if (used !== null && lessOk() === used) localStorage.removeItem(LESS_KEY)
     } catch {
       /* noop */
     }
@@ -61,17 +62,18 @@ let held = false
 export const icloudHeld = () => held
 /** 초기화하거나 기록을 불러왔을 때: 다음 자동 백업은 줄어든 기록이어도 올린다 */
 export function allowLessBackup() {
+  held = false
   try {
-    if (icloudAuto()) localStorage.setItem(LESS_KEY, '1')
+    if (icloudAuto()) localStorage.setItem(LESS_KEY, String(Date.now()))
   } catch {
     /* 표시를 못 남기면 자동 백업이 멈출 뿐이다 */
   }
 }
 const lessOk = () => {
   try {
-    return localStorage.getItem(LESS_KEY) === '1'
+    return localStorage.getItem(LESS_KEY)
   } catch {
-    return false
+    return null
   }
 }
 /** 백업에 든 기록 수. 줄어드는 일이 없는 완료, 다시 하기, 출석만 센다 */
