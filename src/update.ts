@@ -1,4 +1,4 @@
-import { KEY_PREFIX } from './env'
+import { inBundledApp, KEY_PREFIX } from './env'
 // 새 버전 확인 — 아이폰 홈 화면 앱은 내렸다 다시 열면 예전 화면을 그대로 이어서 보여 준다.
 // 앱이 다시 보일 때 서버의 version.json을 확인해, 새 버전이 배포됐으면 알려 준다.
 
@@ -30,6 +30,7 @@ export async function retireMessageWorker() {
 
 /** 서버에 새 버전이 있으면 그 버전 값을, 없거나 확인할 수 없으면 null */
 export async function checkUpdate(): Promise<string | null> {
+  if (inBundledApp()) return null // 담은 화면은 앱을 새로 올려야 바뀐다
   if (import.meta.env.DEV || !/^https?:$/.test(location.protocol)) return null
   try {
     const r = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' })

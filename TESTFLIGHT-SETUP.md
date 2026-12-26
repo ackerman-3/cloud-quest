@@ -1,14 +1,15 @@
 # TestFlight에 올리기 (Expo 사용)
 
-Mac 없이 Expo의 서버(EAS)가 아이폰 앱을 만들어 TestFlight에 올립니다. 앱 폴더는 `C:\Users\김소현\cloud-quest-ios`이고, 앱을 열면 실제 웹 앱(https://ackerman-3.github.io/cloud-quest/)이 전체 화면으로 열립니다.
+Mac 없이 Expo의 서버(EAS)가 아이폰 앱을 만들어 TestFlight에 올립니다. 앱 폴더는 `C:\Users\김소현\cloud-quest-ios`이고, 앱을 열면 앱 안에 담아 둔 화면이 열립니다. 인터넷이 없어도 공부할 수 있고, 문의와 공지만 인터넷이 필요합니다.
 
 ## 처음 한 번만
-1. `git-save.bat`으로 최신 웹 앱을 올립니다. 아이폰 앱은 실제 앱 주소를 열기 때문입니다.
+1. `git-save.bat`으로 최신 웹 앱을 올립니다. 아이폰 앱에는 실제 앱에 올라간 것과 같은 커밋만 담기 때문입니다.
 2. https://expo.dev/signup 에서 무료로 가입합니다.
 3. App Store Connect → 오른쪽 위 내 이름 → **프로필 편집** → **개별 API 키** → **키 생성** → `.p8` 파일을 내려받아 **다운로드 폴더에 그대로** 둡니다. 한 번만 받을 수 있습니다. 채팅이나 프로젝트 폴더에 넣지 마세요.
    - 키를 만들 수 없으면 https://account.apple.com → **로그인 및 보안** → **앱 암호**를 대신 써도 됩니다.
 
 ## 올리기
+0. 웹을 고쳤다면 먼저 화면을 다시 담습니다. `cloud-quest-ios` 폴더에서 `npm run bundle-web -- <웹 폴더>`를 실행하고, 바뀐 `assets/web`을 커밋합니다. 담은 커밋이 실제 앱(main)과 다르면 ios-upload.bat이 만들기 전에 멈춥니다.
 1. `cloud-quest-ios` 폴더의 **ios-upload.bat**을 두 번 누릅니다.
 2. Expo 아이디와 비밀번호로 로그인합니다.
 3. 프로젝트를 만들지 물으면 **Y**.
@@ -23,10 +24,9 @@ Mac 없이 Expo의 서버(EAS)가 아이폰 앱을 만들어 TestFlight에 올�
 2. 아이폰에 **TestFlight** 앱을 깔고 초대를 수락합니다.
 
 ## 알아 둘 점
-- 게임을 고친 뒤에는 `git-save.bat`만 실행하면 아이폰 앱에도 반영됩니다. `ios-upload.bat`은 앱 아이콘·이름 등을 바꾸거나 90일이 지나 다시 올릴 때만 씁니다.
+- 게임을 고친 뒤 `git-save.bat`만 실행하면 웹만 바뀝니다. 아이폰 앱도 바꾸려면 화면을 다시 담아 `ios-upload.bat`으로 올립니다.
 - Safari 홈 화면 앱과 저장 공간이 따로입니다. Safari 쪽 기록 탭에서 파일로 백업한 뒤 앱에서 그 파일로 복원하세요.
-- 인터넷이 있어야 열립니다.
-- 웹 주소를 여는 앱이라 App Store 정식 출시 심사에서는 거절될 수 있습니다. 내부 테스트는 심사가 없습니다.
+- 앱을 지우면 앱 안의 기록과 사본이 함께 지워집니다. 지우기 전에 백업하세요.
 - 예전 GitHub 방식 안내: `unused/testflight-github-20261218/`
 
 ## 아이패드·맥 (2026-12-19)

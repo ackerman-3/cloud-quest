@@ -25,6 +25,7 @@
    npx tsx scripts/test-board.ts
    npx tsx scripts/test-titles.ts
    npx tsx scripts/test-old-mates.ts
+   npx tsx scripts/test-app-bundle.ts
    npx tsx scripts/check-answers.ts
    ```
 3. 화면을 확인합니다.
@@ -227,3 +228,7 @@
 ## 34. 운영자 문의 (2026-12-26)
 - 자세한 내용은 AI-GUIDE.md 43절. 로컬 커밋만 했고 아직 어디에도 올리지 않음. 저장 기록과 아이폰 앱은 바꾸지 않음.
 - 남은 일(각각 따로 승인): 앱을 테스트 페이지와 실제 앱에 올리기 → 사용자가 SQL Editor에서 `supabase/private-inquiry.sql` 실행 → `supabase/tests/private-inquiry-access.sql`로 확인 → App Store 심사. SQL을 실행하기 전에는 서버에서 공개 글을 여전히 읽고 쓸 수 있음.
+
+## 35. 화면을 담은 아이폰 앱 (2026-12-26)
+- 자세한 내용은 AI-GUIDE.md 44절과 cloud-quest-ios의 README.md. 로컬 커밋만 했고 아직 어디에도 올리지 않음. SQL은 바꾸지 않음.
+- 순서(각각 따로 승인): 웹을 실제 앱에 올리기 → 아이폰 폴더에서 `npm run bundle-web`으로 다시 담기 → 검사 → TestFlight → 실제 아이폰에서 기록이 이어지는지 확인 → App Store 심사.

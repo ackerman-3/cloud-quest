@@ -12,6 +12,14 @@ const expoApp = () => (globalThis as { ReactNativeWebView?: { postMessage: (m: s
 
 export const inExpoApp = () => !!expoApp()
 
+/** 화면을 앱 안에 담은 아이폰 앱인지. 이때는 웹의 새 버전으로 옮겨 가지 않는다 */
+export const inBundledApp = () => inExpoApp() && !!(globalThis as { CQ_APP?: { bundled?: boolean } }).CQ_APP?.bundled
+
+/** 사용자가 기록을 초기화했다고 앱에 알린다. 앱은 그 전의 기록 사본을 되살리지 않는다 */
+export function noteReset() {
+  if (inBundledApp()) expoApp()!.postMessage(JSON.stringify({ type: 'reset' }))
+}
+
 /** Expo 앱에 백업 파일을 넘겨 공유 창을 연다. 창이 닫히면 성공 여부를 돌려준다 */
 export function shareBackupInApp(name: string, text: string): Promise<boolean> {
   return new Promise((resolve) => {

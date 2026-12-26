@@ -24,10 +24,10 @@ import { addAwards, canShowAwards } from './titleAward'
 import { startTitlesSeen } from './titlesSeen'
 import { CHARS } from './data/characters'
 import { charsOf } from './data/mates'
-import { KEY_PREFIX } from './env'
+import { KEY_PREFIX, noteReset } from './env'
 import { problemProjects } from './problems'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
-import { hasICloud, icloudAuto, icloudSave } from './icloud'
+import { allowLessBackup, hasICloud, icloudAuto, icloudAutoSave } from './icloud'
 import {
   checkIn,
   dropSession,
@@ -156,7 +156,7 @@ export default function App() {
   // iCloud 자동 백업(아이폰 앱에서 켠 경우): 기록이 바뀌고 10초 동안 조용하면 iCloud에 올린다
   useEffect(() => {
     if (!hasICloud() || !icloudAuto()) return
-    const t = setTimeout(() => void icloudSave(exportJson(progress)), 10000)
+    const t = setTimeout(() => void icloudAutoSave(exportJson(progress)), 10000)
     return () => clearTimeout(t)
   }, [progress])
 
@@ -426,6 +426,8 @@ export default function App() {
             window.scrollTo(0, 0)
           }}
           onReset={() => {
+            noteReset()
+            allowLessBackup()
             saveSession(null)
             setSession(null)
             setProgress({ ...emptyProgress(), dailyGoal: progress.dailyGoal })

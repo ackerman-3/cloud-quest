@@ -31,7 +31,18 @@ function call(op: string, text?: string): Promise<Reply> {
 
 /** iCloud에 있는 백업의 저장 시각(없으면 at: null) */
 export const icloudInfo = () => call('icloud-info')
-export const icloudSave = (text: string) => call('icloud-save', text)
+export async function icloudSave(text: string) {
+  const r = await call('icloud-save', text)
+  if (r.ok) {
+    held = false
+    try {
+      localStorage.removeItem(LESS_KEY)
+    } catch {
+      /* noop */
+    }
+  }
+  return r
+}
 export const icloudLoad = () => call('icloud-load')
 
 /** 실패 이유를 화면 문구로 */
@@ -41,6 +52,47 @@ export const icloudError = (r: Reply) =>
     : r.error === 'timeout'
       ? 'iCloud 응답이 늦어요. 잠시 뒤 다시 시도해 주세요.'
       : 'iCloud 백업을 처리하지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+
+// 자동 백업 보호: 기록이 갑자기 비거나 줄면 iCloud의 더 많은 백업을 덮지 않는다.
+// 사용자가 직접 초기화하거나 다른 기록을 불러왔을 때만 줄어든 기록도 올린다
+const LESS_KEY = KEY_PREFIX + 'cloud-quest-icloud-less-ok-v1'
+let held = false
+/** 지금 기록이 iCloud 백업보다 적어서 자동 백업이 멈춰 있는지 */
+export const icloudHeld = () => held
+/** 초기화하거나 기록을 불러왔을 때: 다음 자동 백업은 줄어든 기록이어도 올린다 */
+export function allowLessBackup() {
+  try {
+    if (icloudAuto()) localStorage.setItem(LESS_KEY, '1')
+  } catch {
+    /* 표시를 못 남기면 자동 백업이 멈출 뿐이다 */
+  }
+}
+const lessOk = () => {
+  try {
+    return localStorage.getItem(LESS_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+/** 백업에 든 기록 수. 줄어드는 일이 없는 완료, 다시 하기, 출석만 센다 */
+function amount(text: string) {
+  try {
+    const b = JSON.parse(text) as { progress?: Record<string, unknown> }
+    const p = b.progress ?? (b as Record<string, unknown>)
+    return ['completions', 'practices', 'attendance'].reduce((n, k) => n + (Array.isArray(p[k]) ? p[k].length : 0), 0)
+  } catch {
+    return 0
+  }
+}
+export async function icloudAutoSave(text: string): Promise<'saved' | 'held' | 'failed'> {
+  if (!lessOk()) {
+    const old = await icloudLoad()
+    if (!old.ok) return 'failed' // 무엇이 있는지 모르면 덮지 않는다
+    held = !!old.text && amount(old.text) > amount(text)
+    if (held) return 'held'
+  }
+  return (await icloudSave(text)).ok ? 'saved' : 'failed'
+}
 
 // 자동 백업 켜기/끄기 — 이 기기에만 저장한다(새 기기에서는 꺼진 채 시작해 iCloud 백업을 덮어쓰지 않음)
 const AUTO_KEY = KEY_PREFIX + 'cloud-quest-icloud-auto-v1'

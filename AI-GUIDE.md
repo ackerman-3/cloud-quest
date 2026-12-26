@@ -528,3 +528,11 @@ scripts/check-answers.ts  정답 자동 점검
 - 칭호, 기념품, 할 일에는 게시판 조건이 원래 없다.
 - 검사: test-board.ts "보내는 문의는 모두 비공개". SQL은 PGlite(저장소 밖 임시 폴더)로 적용, 재실행, 되돌리기까지 확인. **실제 Supabase에서는 실행하지 않았고 실제 아이폰에서도 확인하지 않음.**
 - 원본: `unused/public-board-20261226/`(이 PC에만 있음. git 기록에서는 b62186b).
+
+## 44. 화면을 담은 아이폰 앱 (2026-12-26) — 27·29절보다 우선
+- 아이폰 앱(cloud-quest-ios)이 GitHub Pages를 여는 대신 앱 안에 담은 한 파일을 연다. 주소 이름은 예전과 같게(`https://ackerman-3.github.io/cloud-quest/`) 알려 주어 localStorage를 이어 쓴다. **그래서 저장소 이름, 계정 이름, `baseUrl`을 바꾸면 기록이 안 보인다.**
+- 앱용 빌드: `npm run build:app` → `dist-app/index.html`(한 파일, 바깥 링크 없음, `<meta name="cq-web-commit">`에 커밋). 커밋하지 않은 변경이 있으면 멈춘다. 보통은 아이폰 폴더의 `npm run bundle-web`이 대신 부른다. 일반 `npm run build`는 그대로다.
+- 구분: `env.ts` `inBundledApp()`(`window.CQ_APP.bundled`). 이때 `checkUpdate`는 늘 null이라 새 버전 주소로 옮겨 가지 않는다.
+- 기록 사본은 아이폰 앱이 만든다(cloud-quest-ios의 `records.ts`). 앱이 지켜보는 저장 키 목록도 거기 있으므로 **새 저장 키를 만들면 그 목록에도 넣을지 정한다.** 기록 초기화는 `noteReset()`으로 알려야 예전 사본이 되살아나지 않는다.
+- iCloud 자동 백업: `icloudAutoSave`가 먼저 iCloud의 백업을 읽고, 완료·다시 하기·출석 수의 합이 지금보다 많으면 덮지 않는다(`icloudHeld`, iCloud 창에 안내). 읽지 못해도 덮지 않는다. 초기화와 불러오기는 `allowLessBackup()`으로 한 번 허락한다(`cloud-quest-icloud-less-ok-v1`). 직접 누른 백업은 막지 않는다.
+- 검사: `npx tsx scripts/test-app-bundle.ts`(GitHub Actions에도 연결). **실제 아이폰에서는 확인하지 않음.**

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { GOLD } from '../data/rewards'
 import { inExpoApp, IS_APP, shareBackupInApp } from '../env'
-import { hasICloud, icloudAuto, icloudError, icloudInfo, icloudLoad, icloudSave, setICloudAuto } from '../icloud'
+import { allowLessBackup, hasICloud, icloudAuto, icloudError, icloudHeld, icloudInfo, icloudLoad, icloudSave, setICloudAuto } from '../icloud'
 import { exportJson, goldBalance, ownedTitles, readBackup, today, type Progress } from '../store'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Icon } from './Kit'
@@ -262,6 +262,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
             <input type="checkbox" checked={icAuto} disabled={icWait} onChange={(e) => (e.target.checked && icAt ? setAsk({ kind: 'auto' }) : void toggleAuto(e.target.checked))} />
             기록이 바뀌면 iCloud에 자동으로 백업
           </label>
+          {autoOn && icloudHeld() && <p className="bad-note">지금 기록이 iCloud 백업보다 적어서 자동 백업을 멈췄어요. 예전 기록이 필요하면 iCloud에서 불러오고, 지금 기록으로 바꾸려면 iCloud에 백업을 눌러 주세요.</p>}
           <p className="dt-about">앱을 다시 깔거나 기기를 바꿔도 같은 Apple ID면 불러올 수 있어요.</p>
           {note}
         </Sheet>
@@ -305,6 +306,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
           onLeave={() => {
             setAsk(null)
             setOpen(null)
+            allowLessBackup()
             onRestore(ask.p)
             good('기록을 불러왔어요.')
           }}
