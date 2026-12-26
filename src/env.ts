@@ -15,6 +15,12 @@ export const inExpoApp = () => !!expoApp()
 /** 화면을 앱 안에 담은 아이폰 앱인지. 이때는 웹의 새 버전으로 옮겨 가지 않는다 */
 export const inBundledApp = () => inExpoApp() && !!(globalThis as { CQ_APP?: { bundled?: boolean } }).CQ_APP?.bundled
 
+/** 아이폰 앱이 알려 준 앱 버전(app.json의 version). 알려 주지 않는 앱이면 null */
+export function appVersion(): string | null {
+  const v = inExpoApp() ? (globalThis as { CQ_APP?: { version?: unknown } }).CQ_APP?.version : null
+  return typeof v === 'string' && /^\d+(\.\d+){0,3}$/.test(v) ? v : null
+}
+
 /** 사용자가 기록을 초기화했다고 앱에 알린다. 앱은 그 전의 기록 사본을 되살리지 않는다 */
 export function noteReset() {
   if (inBundledApp()) expoApp()!.postMessage(JSON.stringify({ type: 'reset' }))

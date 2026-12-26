@@ -1,15 +1,32 @@
-// 문의 화면의 "공지" 탭과, "내 문의" 탭 맨 위의 중요 공지 줄. 읽기만 하고 쓰기·수정·삭제는 운영자 페이지에서 한다
+// 공지 화면(기록 탭의 "앱 정보"에서 연다)과, 홈에 뜨는 안 읽은 중요 공지 줄. 읽기만 하고 쓰기·수정·삭제는 운영자 페이지에서 한다
 import { useEffect, useState } from 'react'
 import type { Notice } from '../data/notices'
 import { markNoticesSeen, refreshNotices, useNotices } from '../notices'
-import { Icon } from './Kit'
+import { Icon, TopBar } from './Kit'
+import '../board.css'
 
 const dateText = (d: string) => new Date(d).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' })
 
+/** 공지 화면. start: 처음부터 펼칠 공지 */
+export function NoticeScreen({ start, onBack, backLabel }: { start: string | null; onBack: () => void; backLabel: string }) {
+  return (
+    <div className="inquiry-board">
+      <TopBar title="공지" onBack={onBack} backLabel={backLabel}>
+        <button type="button" className="g-icon-btn end" onClick={() => void refreshNotices()} aria-label="다시 불러오기">
+          <Icon name="refresh" size={22} />
+        </button>
+      </TopBar>
+      <main className="ib-main">
+        <NoticeList start={start} />
+      </main>
+    </div>
+  )
+}
+
 /** 이 목록이 화면에 있을 때만 공지를 본 것으로 한다. start: 처음부터 펼칠 공지 */
-export function NoticeList({ start }: { start: string | null }) {
+function NoticeList({ start }: { start: string | null }) {
   const { notices, error, seen } = useNotices()
-  // 이 탭을 열었을 때 안 본 공지에만 NEW를 붙인다(보는 동안 사라지지 않게)
+  // 이 화면을 열었을 때 안 본 공지에만 NEW를 붙인다(보는 동안 사라지지 않게)
   const [seenBefore] = useState(() => new Set(seen))
   const [open, setOpen] = useState(start)
 
@@ -67,15 +84,16 @@ export function NoticeList({ start }: { start: string | null }) {
   )
 }
 
-/** 내 문의 탭의 중요 공지: 글마다 한 줄. 여기서 보이는 것만으로는 본 것으로 치지 않는다 */
-export function PinnedNotices({ notices, onOpen }: { notices: Notice[] | null; onOpen: (id: string) => void }) {
-  const pinned = notices?.filter((n) => n.pinned) ?? []
+/** 홈의 안 읽은 중요 공지: 글마다 한 줄. 공지 화면을 열면 본 것이 되어 사라진다 */
+export function PinnedNotices({ onOpen }: { onOpen: (id: string) => void }) {
+  const { notices, seen } = useNotices()
+  const pinned: Notice[] = notices?.filter((n) => n.pinned && !seen.includes(n.id)) ?? []
   if (!pinned.length) return null
   return (
-    <ul className="ib-pinned" aria-label="중요 공지">
+    <ul className="card ib-pinned" aria-label="중요 공지">
       {pinned.map((n) => (
         <li key={n.id}>
-          <button type="button" className="g-row" onClick={() => onOpen(n.id)}>
+          <button type="button" id={`hm-n-${n.id}`} className="g-row" onClick={() => onOpen(n.id)}>
             <em className="g-tag imp">중요</em>
             <b className="g-row-text t-1">{n.title}</b>
             <Icon name="right" size={18} className="g-chev" />

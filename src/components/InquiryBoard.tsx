@@ -1,13 +1,11 @@
-// 문의: 운영자에게 보낸 내 문의와 답변("내 문의" 탭), 공지("공지" 탭, Notices.tsx). 두 탭은 서로 다른 서버 함수를 불러서 한쪽이 안 돼도 다른 쪽은 보인다.
+// 문제 신고 및 피드백: 운영자에게 보낸 내용과 답변(기록 탭의 "앱 정보"에서 연다). 문제 해설의 "문제 문의"도 이 화면을 쓴다.
 // 다른 사용자의 글과 답글은 보여 주지 않는다(2026-12-26, 거르는 곳은 board.ts). 사용자가 쓴 글은 모두 일반 글자로만 그린다.
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { addBoardReply, boardMessage, createBoardPost, deleteMine, getBoardPost, keptDrafts, listBoard, requestIds } from '../board'
 import { BOARD_CATEGORIES, boardDate, boardDay, boardLength, BODY_MAX, categoryName, newDraft, REPLY_MAX, TITLE_MAX, type BoardCategory, type BoardDetail, type BoardKind, type BoardList, type PostDraft } from '../data/board'
-import { refreshNotices, useNotices } from '../notices'
 import { PixelArt } from './Art'
 import { ConfirmDialog } from './ConfirmDialog'
 import { Icon, TopBar } from './Kit'
-import { NoticeList, PinnedNotices } from './Notices'
 import { ProblemPicker } from './ProblemPicker'
 import type { ProblemProject } from '../problems'
 import '../board.css'
@@ -15,14 +13,10 @@ import '../board.css'
 /** 확인 창에 물어볼 일. 대상은 물어본 때의 번호를 담아 둔다 */
 type Ask = { do: 'close' } | { do: 'delete'; kind: BoardKind; id: string }
 
-const LOST = '기기를 바꾸거나 앱을 지우면 내 문의와 답변을 다시 볼 수 없어요.'
+const LOST = '기기를 바꾸거나 앱을 지우면 보낸 내용과 답변을 다시 볼 수 없어요.'
 
-/** problems: 문제 문의에서 고를 수 있는 문제. report: 문제 해설에서 연 문제 문의. 미리 골라 둘 문제이며, 쓰기 화면부터 열고 보낸 뒤 onBack으로 문제에 돌아간다. onWriting: 문의를 쓰는 중인지 알린다 */
+/** problems: 문제 문의에서 고를 수 있는 문제. report: 문제 해설에서 연 문제 문의. 미리 골라 둘 문제이며, 쓰기 화면부터 열고 보낸 뒤 onBack으로 문제에 돌아간다. onWriting: 쓰는 중인지 알린다 */
 export function InquiryBoard({ problems, onBack, onWriting, report = null }: { problems: ProblemProject[]; onBack: () => void; onWriting?: (on: boolean) => void; report?: string | null }) {
-  const news = useNotices()
-  // 처음에는 늘 내 문의 탭. openNotice는 중요 공지 줄을 눌러 왔을 때 펼칠 공지
-  const [section, setSection] = useState<'ask' | 'notice'>('ask')
-  const [openNotice, setOpenNotice] = useState<string | null>(null)
   const [view, setView] = useState<'list' | 'compose' | 'detail' | 'sent'>(report ? 'compose' : 'list')
   const [page, setPage] = useState(0)
   const [refresh, setRefresh] = useState(0)
@@ -51,7 +45,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
   // 목록: 쪽이 바뀌면 다시 불러오고, 늦게 온 예전 응답은 버린다
   const query = JSON.stringify([page, refresh])
   useEffect(() => {
-    if (view !== 'list' || section !== 'ask') return
+    if (view !== 'list') return
     let live = true
     listBoard(page).then(
       (list) => live && setResult({ query, list }),
@@ -60,7 +54,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
     return () => {
       live = false
     }
-  }, [view, section, query, page])
+  }, [view, query, page])
   const now = result?.query === query ? result : null
 
   // 보내기 버튼은 아래쪽, 오류는 위쪽에 있으므로 오류가 생기면 보이는 곳으로 옮긴다
@@ -101,19 +95,6 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
     setDetail(null)
     setRefresh((n) => n + 1)
   }
-  const show = (next: typeof section, id: string | null = null) => {
-    setSection(next)
-    setOpenNotice(id)
-    setNotice(null)
-    window.scrollTo(0, 0)
-  }
-  const onTabKey = (e: KeyboardEvent) => {
-    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return
-    e.preventDefault()
-    const next = section === 'ask' ? 'notice' : 'ask'
-    show(next)
-    document.getElementById(`ib-t-${next}`)?.focus()
-  }
   const openPost = (id: string) => {
     go('detail')
     setReply('')
@@ -149,7 +130,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
       dropDraft()
       if (report) return go('sent')
       openPost(id)
-      setNotice('문의를 보냈어요.')
+      setNotice('보냈어요. 답변이 오면 여기에서 볼 수 있어요.')
     })
   }
   const submitReply = (e: FormEvent) => {
@@ -177,41 +158,22 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
     })
   }
 
-  const pinned = <PinnedNotices notices={news.notices} onOpen={(id) => show('notice', id)} />
   return (
     <div className="inquiry-board">
-      <TopBar title={report ? '문제 문의' : view === 'compose' ? '문의하기' : '문의'} onBack={back} backLabel={report ? '풀던 문제로' : view === 'list' ? '홈으로' : '문의 목록으로'} backOff={working}>
+      <TopBar title={report ? '문제 문의' : view === 'compose' ? '작성하기' : '문제 신고 및 피드백'} onBack={back} backLabel={report ? '풀던 문제로' : view === 'list' ? '기록으로' : '목록으로'} backOff={working}>
         {view === 'list' && (
           <button
             type="button"
             className="g-icon-btn end"
-            onClick={() => {
-              void refreshNotices()
-              if (section === 'ask') setRefresh((n) => n + 1)
-            }}
+            onClick={() => setRefresh((n) => n + 1)}
             aria-label="다시 불러오기"
-            disabled={section === 'ask' && !now}
+            disabled={!now}
           >
             <Icon name="refresh" size={22} />
           </button>
         )}
       </TopBar>
-      {view === 'list' && news.enabled && (
-        <div className="g-tabs ib-sections" role="tablist" aria-label="문의와 공지" onKeyDown={onTabKey}>
-          {(
-            [
-              ['ask', '내 문의'],
-              ['notice', '공지'],
-            ] as const
-          ).map(([id, label]) => (
-            <button type="button" key={id} id={`ib-t-${id}`} className={section === id ? 'on' : ''} role="tab" aria-selected={section === id} aria-controls="ib-panel" tabIndex={section === id ? 0 : -1} aria-label={id === 'notice' && news.unseen > 0 ? `공지, 새 공지 ${news.unseen}개` : undefined} onClick={() => show(id)}>
-              {label}
-              {id === 'notice' && news.unseen > 0 && <em className="g-num" aria-hidden>{news.unseen > 9 ? '9+' : news.unseen}</em>}
-            </button>
-          ))}
-        </div>
-      )}
-      <main className="ib-main" id="ib-panel" {...(view === 'list' && news.enabled ? { role: 'tabpanel', 'aria-labelledby': `ib-t-${section}` } : {})}>
+      <main className="ib-main">
         {notice && (
           <p className="ok-note" role="status">
             {notice}
@@ -229,44 +191,38 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
           </div>
         )}
 
-        {view === 'list' && section === 'notice' && <NoticeList key={openNotice} start={openNotice} />}
         {view === 'list' &&
-          section === 'ask' &&
           (now?.error ? (
-            <>
-              {pinned}
-              <section className="ib-login">
-                <span className="ib-mark" aria-hidden>
-                  <Icon name="refresh" size={28} />
-                </span>
-                <h2>문의를 불러오지 못했어요</h2>
-                <p>{now.error}</p>
-                <button type="button" className="primary" onClick={() => setRefresh((n) => n + 1)}>
-                  다시 시도
-                </button>
-              </section>
-            </>
+            <section className="ib-login">
+              <span className="ib-mark" aria-hidden>
+                <Icon name="refresh" size={28} />
+              </span>
+              <h2>보낸 내용을 불러오지 못했어요</h2>
+              <p>{now.error}</p>
+              <button type="button" className="primary" onClick={() => setRefresh((n) => n + 1)}>
+                다시 시도
+              </button>
+            </section>
           ) : (
             <>
               <section className="ib-intro">
                 <div>
-                  <h2>무엇이든 편하게 물어보세요</h2>
+                  <h2>불편한 점이나 의견을 알려 주세요</h2>
                   <p>나와 운영자만 볼 수 있어요.</p>
                 </div>
                 <button type="button" className="primary" onClick={() => go('compose')}>
-                  문의하기
+                  작성하기
                 </button>
               </section>
-              {pinned}
               {!now && (
                 <p className="ib-empty" role="status">
-                  문의를 불러오는 중이에요…
+                  불러오는 중이에요…
                 </p>
               )}
               {now?.list && !now.list.posts.length && (
                 <div className="ib-empty">
                   <PostIcon id="question" />
-                  <b>아직 보낸 문의가 없어요</b>
+                  <b>아직 보낸 내용이 없어요</b>
                 </div>
               )}
               {!!now?.list?.posts.length && (
@@ -291,7 +247,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
                 </ul>
               )}
               {now?.list && (page > 0 || now.list.has_more) && (
-                <nav className="ib-pages" aria-label="문의 페이지">
+                <nav className="ib-pages" aria-label="보낸 내용 페이지">
                   <button className="ghost small" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
                     이전
                   </button>
@@ -371,7 +327,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
                 취소
               </button>
               <button className="primary" disabled={working || !draft.title.trim() || !draft.body.trim()}>
-                {working ? '보내는 중…' : '문의 보내기'}
+                {working ? '보내는 중…' : report ? '문의 보내기' : '보내기'}
               </button>
             </div>
           </form>
@@ -383,7 +339,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
               <Icon name="check" size={30} width={3} />
             </span>
             <h2>문의를 보냈어요</h2>
-            <p>답변은 홈의 문의에서 볼 수 있어요.</p>
+            <p>답변은 기록 탭의 ‘문제 신고 및 피드백’에서 볼 수 있어요.</p>
             <button type="button" className="primary" onClick={onBack}>
               풀던 문제로 돌아가기
             </button>
@@ -392,7 +348,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
 
         {view === 'detail' && !detail && !error && (
           <p role="status" className="ib-empty">
-            문의를 여는 중이에요…
+            여는 중이에요…
           </p>
         )}
         {view === 'detail' && detail && (
@@ -411,7 +367,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
               <p className="ib-body t-pre">{detail.post.body}</p>
               <div className="ib-post-actions">
                 <button className="ib-delete" disabled={working} onClick={() => setAsk({ do: 'delete', kind: 'post', id: detail.post.id })}>
-                  문의 삭제
+                  삭제
                 </button>
               </div>
             </article>
@@ -433,7 +389,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
                   )}
                 </article>
               ))}
-              {!detail.post.is_private && <p className="ib-privacy">예전에 공개로 쓴 글이에요. 더 물어보려면 새 문의를 보내 주세요.</p>}
+              {!detail.post.is_private && <p className="ib-privacy">예전에 공개로 쓴 글이에요. 더 알려 줄 내용은 새로 작성해 주세요.</p>}
               {detail.post.is_private && !detail.post.is_hidden && (
                 <form onSubmit={submitReply} className="card ib-comment-form">
                   <label className="ib-field">
@@ -455,7 +411,7 @@ export function InquiryBoard({ problems, onBack, onWriting, report = null }: { p
       {picking && <ProblemPicker projects={problems} value={draft.context} onPick={(context) => edit({ ...draft, context })} onClose={() => setPicking(false)} />}
       {ask && (
         <ConfirmDialog
-          title={ask.do === 'close' ? '쓰던 문의가 있어요' : ask.kind === 'post' ? '문의와 답변을 모두 삭제할까요?' : '이 글을 삭제할까요?'}
+          title={ask.do === 'close' ? '쓰던 내용이 있어요' : ask.kind === 'post' ? '보낸 내용과 답변을 모두 삭제할까요?' : '이 글을 삭제할까요?'}
           stay={ask.do === 'close' ? '계속 쓰기' : '취소'}
           leave={ask.do === 'close' ? '저장 안 하고 닫기' : '삭제'}
           onStay={() => setAsk(null)}

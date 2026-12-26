@@ -1,8 +1,8 @@
 // 서버 함수 호출(로그인 없음). 공개용 키만 보내므로 서버는 늘 "이름 없는 방문자"로 다룬다.
 import { API_KEY, API_URL, serverEnabled } from './data/server'
 
-/** unready: 서버에 아직 기능이 없음 · offline: 연결 안 됨 · rate_device/rate_all: 횟수 제한 · missing: 없거나 볼 수 없음 · input: 형식 오류 · auth: 권한 없음 */
-export type ServerErrorKind = 'unready' | 'offline' | 'rate_device' | 'rate_all' | 'missing' | 'input' | 'auth' | 'other'
+/** unready: 서버에 아직 기능이 없음 · offline: 연결 안 됨 · rate_device/rate_all: 횟수 제한 · missing: 없거나 볼 수 없음 · input: 형식 오류 · auth: 권한 없음 · blocked: 운영자가 차단한 기기 */
+export type ServerErrorKind = 'unready' | 'offline' | 'rate_device' | 'rate_all' | 'missing' | 'input' | 'auth' | 'blocked' | 'other'
 export class ServerError extends Error {
   kind: ServerErrorKind
   constructor(kind: ServerErrorKind) {
@@ -17,6 +17,7 @@ export function errorKind(e: { code?: string; message?: string }): ServerErrorKi
   if (code === 'PGRST202' || code === '42P01' || code === '42883') return 'unready'
   if (code === 'PT429') return e.message === 'rate_device' ? 'rate_device' : 'rate_all'
   if (code === 'P0002') return 'missing'
+  if (code === 'PT403') return 'blocked'
   if (code === '42501' || code.startsWith('PGRST3')) return 'auth'
   if (code === '22023' || code === '23514' || code === '23502' || code === '22P02') return 'input'
   if (!code && /fetch|network|load failed|abort/i.test(e.message ?? '')) return 'offline'

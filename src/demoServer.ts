@@ -14,7 +14,7 @@ export const DEMO_USER = { username: 'guest', password: 'demo-guest' }
 interface Post { id: string; device: string; request: string; nickname: string; title: string; body: string; category: string; color: string; is_private: boolean; context: string | null; status: string; hidden: boolean; created_at: string }
 interface Reply { id: string; post: string; device: string | null; request: string; nickname: string | null; is_operator: boolean; body: string; hidden: boolean; created_at: string }
 interface Report { kind: BoardKind; id: string; device: string; resolved: boolean }
-export interface DemoState { posts: Post[]; replies: Reply[]; reports: Report[]; events: { kind: string; device: string; at: number }[]; notices: Notice[]; seq: number }
+export interface DemoState { posts: Post[]; replies: Reply[]; reports: Report[]; events: { kind: string; device: string; at: number }[]; notices: Notice[]; blocks?: { id: string; device: string; created_at: string }[]; seq: number }
 
 const fail = (code: string, message = code) => Object.assign(new Error(message), { code })
 /** 실제 서버가 받는 색(anon-board.sql). 예전에 여러 색으로 쓴 글도 흉내 낸다 */
@@ -77,6 +77,11 @@ export function demoRpc(s: DemoState, name: string, a: Record<string, unknown>, 
   const canSee = (p: Post, d: string | null) => (p.device === d || (!p.is_private && !p.hidden)) && !reported('post', p.id, d)
   const repliesOf = (p: string) => s.replies.filter((r) => r.post === p)
   const openReports = (kind: BoardKind, x: string) => s.reports.filter((r) => r.kind === kind && r.id === x && !r.resolved).length
+  /** device-block.sql의 트리거 흉내: 저장하기 직전에 확인 */
+  const blocks = (s.blocks ??= [])
+  const stopBlocked = (d: string) => {
+    if (blocks.some((b) => b.device === d)) throw fail('PT403', 'blocked')
+  }
   const page = <T,>(rows: T[], n: number) => ({ posts: rows.slice(Number(a.p_offset), Number(a.p_offset) + n), has_more: rows.length > Number(a.p_offset) + n })
   const base = (p: Post) => ({ id: p.id, title: p.title, excerpt: p.body.slice(0, 110), category: p.category, color: p.color, is_private: p.is_private, status: p.status, created_at: p.created_at, nickname: p.nickname, is_hidden: p.hidden })
   const found = (p: Post) => p.title.toLowerCase().includes(str('p_search').toLowerCase()) || p.body.toLowerCase().includes(str('p_search').toLowerCase())
@@ -126,6 +131,7 @@ export function demoRpc(s: DemoState, name: string, a: Record<string, unknown>, 
         if (old.title === v.title && old.body === v.body) return old.id
         throw fail('22023')
       }
+      stopBlocked(d)
       count('post', d)
       const p: Post = { id: id(), device: d, request: str('p_request_id'), nickname: str('p_nickname').trim(), title: v.title, body: v.body, category: v.category, color: str('p_color'), is_private: !!a.p_private, context: (a.p_context as string) ?? null, status: 'open', hidden: false, created_at: new Date(now).toISOString() }
       s.posts.push(p)
@@ -139,6 +145,7 @@ export function demoRpc(s: DemoState, name: string, a: Record<string, unknown>, 
       if (!p) throw fail('P0002')
       const old = s.replies.find((r) => r.device === d && r.request === a.p_request_id)
       if (old) return old.id
+      stopBlocked(d)
       count('reply', d)
       const r: Reply = { id: id(), post: p.id, device: d, request: str('p_request_id'), nickname: str('p_nickname').trim(), is_operator: false, body, hidden: false, created_at: new Date(now).toISOString() }
       s.replies.push(r)
@@ -213,6 +220,33 @@ export function demoRpc(s: DemoState, name: string, a: Record<string, unknown>, 
       for (const r of s.reports) if (r.kind === a.p_kind && r.id === a.p_id) r.resolved = true
       return null
     }
+    case 'anon_board_admin_block_of': {
+      admin()
+      const p = s.posts.find((x) => x.id === a.p_post_id)
+      return blocks.find((b) => b.device === p?.device)?.id ?? null
+    }
+    case 'anon_board_admin_block': {
+      admin()
+      const p = s.posts.find((x) => x.id === a.p_post_id)
+      if (!p) throw fail('P0002')
+      if (!blocks.some((b) => b.device === p.device)) blocks.push({ id: id(), device: p.device, created_at: new Date(now).toISOString() })
+      return blocks.find((b) => b.device === p.device)!.id
+    }
+    case 'anon_board_admin_unblock':
+      admin()
+      s.blocks = blocks.filter((b) => b.id !== a.p_block_id)
+      return null
+    case 'anon_board_admin_blocks': {
+      admin()
+      const { posts: rows, has_more } = page([...blocks].sort(newest), 20)
+      return {
+        blocks: rows.map((b) => {
+          const mine = s.posts.filter((p) => p.device === b.device).sort(newest)
+          return { id: b.id, created_at: b.created_at, post_count: mine.length, post_id: mine[0]?.id ?? null, post_title: mine[0]?.title ?? null }
+        }),
+        has_more,
+      }
+    }
   }
   throw fail('PGRST202', name)
 }
@@ -236,10 +270,11 @@ async function handle(url: URL, init: RequestInit, headers: Headers): Promise<Re
   if (url.pathname === '/auth/v1/logout') return new Response(null, { status: 204 })
   const name = url.pathname.split('/rpc/')[1] ?? ''
   const user = headers.get('authorization')?.match(/^Bearer tok-(.+)$/)?.[1]
-  // 미리보기에서 "준비 중"·"연결 안 됨"을 보려면 localStorage의 이 값을 unready·offline으로, 한쪽만 끊으려면 no-board·no-notice로 바꾼다
+  // 미리보기에서 "준비 중"·"연결 안 됨"을 보려면 localStorage의 이 값을 unready·offline으로, 한쪽만 끊으려면 no-board·no-notice로, 차단 SQL을 실행하기 전 서버를 보려면 no-block으로 바꾼다
   const mode = localStorage.getItem('cloud-quest-demo-mode')
   if (mode === 'offline' || (mode === 'no-board' && name.startsWith('anon_board')) || (mode === 'no-notice' && name.startsWith('notice'))) throw new TypeError('Failed to fetch')
   if (mode === 'unready' && name.startsWith('anon_board')) return json(404, { code: 'PGRST202', message: 'no function' })
+  if (mode === 'no-block' && /^anon_board_admin_(un)?block/.test(name)) return json(404, { code: 'PGRST202', message: 'no function' })
   let s = demoState()
   try {
     s = JSON.parse(localStorage.getItem(KEY) ?? 'null') ?? s

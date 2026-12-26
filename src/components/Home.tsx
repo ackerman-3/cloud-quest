@@ -1,6 +1,8 @@
 import { IS_TEST } from '../env'
 import { useMemo, useRef, useState } from 'react'
+import { AppInfo } from './AppInfo'
 import { DataCard } from './DataCard'
+import { PinnedNotices } from './Notices'
 import { NoteSheet } from './Study'
 import { noteForProject } from '../data/notes'
 import { LEVELS, PROJECTS } from '../data/projects'
@@ -159,18 +161,6 @@ function RankRewards({ progress, onOpen }: { progress: Progress; onOpen: () => v
   )
 }
 
-/** 홈 문의 버튼 그림: 로고처럼 겹친 카드 */
-function BoardArt() {
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden="true">
-      <rect x="8" y="3" width="16" height="9" rx="3" fill="#c0d0f8" />
-      <rect x="6" y="6" width="20" height="11" rx="3.5" fill="#8caaf3" />
-      <rect x="3.5" y="9.5" width="25" height="19" rx="4.5" fill="#4070e0" />
-      <path d="M9 16h14M9 21.5h9" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  )
-}
-
 /** 기록 머리글 그림: 로고의 겹친 카드에 별 */
 function GrowthArt() {
   return (
@@ -194,6 +184,7 @@ export function Home({
   onGift,
   newNotices,
   onBoard,
+  onNotice,
   section,
   onTab,
 }: {
@@ -207,6 +198,8 @@ export function Home({
   onGift: () => void
   newNotices: number
   onBoard: () => void
+  /** 공지 화면 열기. id가 있으면 그 공지를 펼친다 */
+  onNotice: (id: string | null) => void
   section: 'home' | 'projects' | 'records'
   onTab: (t: 'projects' | 'records' | 'study') => void
 }) {
@@ -310,11 +303,6 @@ export function Home({
               </i>
             </div>
           </div>
-          <button type="button" className="ghost lobby-board" onClick={onBoard} aria-label={newNotices > 0 ? `문의, 새 공지 ${newNotices}개` : '문의'}>
-            <BoardArt />
-            <b>문의</b>
-            {newNotices > 0 && <em className="g-num" aria-hidden="true">{newNotices > 9 ? '9+' : newNotices}</em>}
-          </button>
           {lobby.map((m) => (
             <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={onGift} aria-label={`${mateChars[m.id].name}, 사무실로 가기`}>
               <Sprite cfg={mateChars[m.id]} flip={m.flip} className="lobby-sprite" />
@@ -362,6 +350,8 @@ export function Home({
           )}
         </div>
       </section>
+
+      <PinnedNotices onOpen={onNotice} />
 
       <section className="card quests">
         <div className="card-head">
@@ -618,6 +608,7 @@ export function Home({
           setTab(1)
         }}
       />
+      <AppInfo newNotices={newNotices} onBoard={onBoard} onNotice={() => onNotice(null)} />
       <footer className="foot">실제 가격과 할당량은 AWS 문서에서 확인하세요.</footer>
         </>
       )}

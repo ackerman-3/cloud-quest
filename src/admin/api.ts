@@ -32,6 +32,7 @@ const MESSAGES: Record<ServerErrorKind, string> = {
   missing: '이미 지워진 글이에요.',
   input: '글자 수와 내용을 확인해 주세요.',
   auth: '로그인이 끝났거나 운영자 권한이 없어요. 다시 로그인해 주세요.',
+  blocked: '차단된 기기예요.',
   other: '처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요.',
 }
 export const adminMessage = (e: unknown) => (e instanceof ServerError ? MESSAGES[e.kind] : e instanceof Error ? e.message : MESSAGES.other)
@@ -90,6 +91,16 @@ export const setStatus = (id: string, status: BoardStatus) => call<null>('anon_b
 /** 숨기기·되돌리기. 쌓인 신고는 확인한 것으로 처리된다("문제 없음"도 hidden = false) */
 export const setHidden = (kind: BoardKind, id: string, hidden: boolean) => call<null>('anon_board_admin_hide', { p_kind: kind, p_id: id, p_hidden: hidden })
 export const removeAny = (kind: BoardKind, id: string) => call<null>('anon_board_admin_delete', { p_kind: kind, p_id: id })
+
+// ── 차단(supabase/device-block.sql). 기기 값은 오가지 않고 문의 번호와 차단 번호만 쓴다 ──
+export interface Block { id: string; created_at: string; post_count: number; post_id: string | null; post_title: string | null }
+/** 서버에 차단 기능이 아직 없으면(SQL 실행 전) 이 오류가 온다 */
+export const isUnready = (e: unknown) => e instanceof ServerError && e.kind === 'unready'
+export const BLOCK_UNREADY = '차단 기능은 아직 준비되지 않았어요. 서버에 device-block.sql을 실행하면 쓸 수 있어요.'
+export const blockOf = (postId: string) => call<string | null>('anon_board_admin_block_of', { p_post_id: postId })
+export const blockDevice = (postId: string) => call<string>('anon_board_admin_block', { p_post_id: postId })
+export const unblockDevice = (blockId: string) => call<null>('anon_board_admin_unblock', { p_block_id: blockId })
+export const listBlocks = (page: number) => call<{ blocks: Block[]; has_more: boolean }>('anon_board_admin_blocks', { p_offset: page * 20 })
 
 // ── 공지 ──
 export const listNotices = async () => (await call<{ notices: Notice[] }>('notice_list')).notices

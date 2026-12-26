@@ -574,3 +574,17 @@ scripts/check-answers.ts  정답 자동 점검
 .말풍선::before { border-width: 12px; border-bottom: 0; border-top-color: var(--soft-d); }
 .말풍선::after { border-width: 8px; border-bottom: 0; border-top-color: var(--face); }
 ```
+
+## 49. 앱 정보, 문의 차단 (2026-12-26) — 35·37·43절의 홈 버튼과 문의·공지 탭보다 우선
+- 기록 탭 맨 아래 `components/AppInfo.tsx`. 줄 모양은 데이터 카드와 같은 `Kit.tsx` `Row`. 이용 방법의 숫자는 `rewards.ts`·`LEVELS`에서 가져온다.
+- 문제 신고 및 피드백: 예전 문의 화면(`InquiryBoard.tsx`, View `board`). 공지는 따로 연다(`Notices.tsx` `NoticeScreen`, View `notices`). App.tsx `openFrom`이 누른 자리와 스크롤을 기억해, 뒤로 가면 그 줄로 돌아간다.
+- 공지 알림: 안 본 공지가 있으면 하단 "기록"에 점(`.bn-dot`, 읽는 이름은 "기록, 새 공지 n개"). 안 읽은 중요 공지는 홈의 의뢰 카드 아래 한 줄(`PinnedNotices`)이고, 공지 화면을 열면 본 것이 되어 사라진다.
+- 버전: 앱에서는 `env.ts` `appVersion()`(`window.CQ_APP.version`)만 보여 준다. 앱이 알려 주지 않으면 틀린 숫자 대신 줄을 숨긴다. **아이폰 저장소의 `records.ts` `beforeScript`가 넣는 `CQ_APP`에 app.json의 version을 더해야 앱에 보인다(아직 안 함).** 웹에는 앱 버전이 없으므로 화면을 만든 날(`update.ts` `BUILT_AT`)을 보여 준다.
+- 개인정보 처리방침: `src/data/privacy.ts`. 소유자가 정할 값은 `OWNER_BLANKS`에만 있다. `scripts/check-privacy.ts`가 빈칸을 알리고, 이름이 `-test`로 끝나지 않는 저장소의 배포는 실패시킨다. 아이폰 앱은 실제 앱에 올린 커밋만 담으므로 함께 막힌다. 서버에 보내는 값, 저장 키, 외부 서비스를 바꾸면 이 글도 고친다.
+- 문의 차단 SQL(**초안, 실제 서버에는 아직 없음**): `supabase/device-block.sql`, 되돌리기 `device-block-undo.sql`, 권한 검사 `tests/device-block-access.sql`. 순서는 SERVER-SETUP.md "문의 차단".
+  - 이미 있는 함수를 고치지 않고 글과 답글 표에 저장 직전 트리거를 붙였다. 그래서 `private-inquiry.sql`을 다시 실행하거나 되돌려도 차단은 남는다. 차단은 기기 해시로 저장하고 글과 이어 두지 않아, 글을 지워도 풀리지 않는다.
+  - 운영자 함수는 문의 번호와 차단 번호만 주고받는다. 목록에도 해시를 넣지 않는다.
+  - 오류 코드 `PT403` → `errorKind` `blocked`. 이 종류를 모르는 예전 앱에는 "처리하지 못했어요"로 보인다.
+  - SQL을 실행하기 전에는 함수가 없다는 답(`unready`)이 와서 운영자 페이지의 차단 버튼은 눌리지 않고 안내가 나온다. 미리보기에서는 `cloud-quest-demo-mode`를 `no-block`으로 두면 볼 수 있다.
+  - 한계: 앱을 지우고 다시 깔면 새 기기로 보인다. 차단 여부는 보내기를 눌렀을 때 알 수 있다.
+- 검사: `test-board.ts` "문의 차단", `test-app-bundle.ts` "버전", `check-privacy.ts`. SQL은 PGlite(저장소 밖 임시 폴더)에서 두 닫기 SQL이 적용된 상태로 시작해 적용, 재실행, 되돌리기, 다시 적용과 기존 권한 검사 두 개까지 확인. **실제 Supabase, 아이폰, VoiceOver에서는 확인하지 않음.**

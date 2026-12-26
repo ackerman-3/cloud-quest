@@ -33,3 +33,5 @@
 .ad-login h1 { font-size: 20px; font-weight: 800; }
 .ad-err { margin: 0; color: var(--bad); line-height: 1.5; }
 .ad-wait { padding: 30vh 16px 0; color: var(--sub); text-align: center; }
+.ad-block-off { margin-top: 8px; text-align: right; }
+.ad-tools button:disabled { opacity: 0.5; }

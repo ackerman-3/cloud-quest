@@ -3,7 +3,7 @@ import { requestIds } from '../board'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { Icon } from '../components/Kit'
 import { boardDate, boardLength, categoryName, REPLY_MAX, type BoardKind } from '../data/board'
-import { getPost, listPosts, removeAny, replyPost, setHidden, setStatus, type AdminDetail, type AdminFilter, type AdminList } from './api'
+import { BLOCK_UNREADY, blockDevice, blockOf, getPost, isUnready, listPosts, removeAny, replyPost, setHidden, setStatus, unblockDevice, type AdminDetail, type AdminFilter, type AdminList } from './api'
 
 const FILTERS: { id: AdminFilter; label: string }[] = [
   { id: 'all', label: '전체' },
@@ -14,8 +14,9 @@ const FILTERS: { id: AdminFilter; label: string }[] = [
 ]
 const PAGE = 50
 
-export function AdminPosts({ fail }: { fail: (e: unknown) => string }) {
-  const [openId, setOpenId] = useState<string | null>(null)
+/** start: 처음부터 열 문의(차단 목록에서 왔을 때) */
+export function AdminPosts({ fail, start }: { fail: (e: unknown) => string; start: string | null }) {
+  const [openId, setOpenId] = useState(start)
   const [filter, setFilter] = useState<AdminFilter>('all')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(0)
@@ -153,6 +154,9 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
   const [text, setText] = useState('')
   const [working, setWorking] = useState(false)
   const [asking, setAsking] = useState<{ kind: BoardKind; id: string } | null>(null)
+  // 이 문의를 보낸 기기의 차단 번호. null = 차단 안 됨, 'unready' = 서버에 기능이 없음, undefined = 확인 중이거나 확인하지 못함
+  const [block, setBlock] = useState<string | null | undefined>(undefined)
+  const [askBlock, setAskBlock] = useState(false)
   const [requestId] = useState(requestIds)
   const busy = useRef(false)
 
@@ -161,6 +165,11 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
     getPost(id).then(
       (d) => live && setDetail(d),
       (e: unknown) => live && setError(fail(e)),
+    )
+    // 차단 여부를 확인하지 못해도 문의와 답변은 그대로 쓸 수 있다
+    blockOf(id).then(
+      (b) => live && setBlock(b),
+      (e: unknown) => live && setBlock(isUnready(e) ? 'unready' : undefined),
     )
     return () => {
       live = false
@@ -212,6 +221,15 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
       setWorking(false)
     }
   }
+  const toggleBlock = () => {
+    setAskBlock(false)
+    void run(async () => {
+      if (block) {
+        await unblockDevice(block)
+        setBlock(null)
+      } else setBlock(await blockDevice(id))
+    }, block ? '차단을 풀었어요.' : '이 기기를 차단했어요.')
+  }
   /** 글과 답글이 함께 쓰는 숨기기·신고 확인·삭제 버튼 */
   const tools = (kind: BoardKind, x: { id: string; is_hidden: boolean; report_count: number }) => (
     <>
@@ -254,6 +272,7 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
               <i>{post.is_private ? '비공개' : '공개'}</i>
               {post.report_count > 0 && <i className="bad">신고 {post.report_count}</i>}
               {post.is_hidden && <i className="bad">숨김</i>}
+              {block && block !== 'unready' && <i className="bad">차단한 기기</i>}
               <i className={post.status === 'answered' ? 'ok' : ''}>{post.status === 'answered' ? '답변 완료' : '접수'}</i>
             </span>
             <h1>{post.title}</h1>
@@ -267,7 +286,15 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
                 {post.status === 'open' ? '답변 완료로' : '접수로'}
               </button>
               {tools('post', post)}
+              <button className={block ? '' : 'bad'} disabled={working || block === undefined || block === 'unready'} aria-describedby={block === 'unready' ? 'ad-block-off' : undefined} onClick={() => setAskBlock(true)}>
+                {block && block !== 'unready' ? '차단 풀기' : '이 기기 차단'}
+              </button>
             </div>
+            {block === 'unready' && (
+              <p id="ad-block-off" className="ib-privacy ad-block-off">
+                {BLOCK_UNREADY}
+              </p>
+            )}
           </article>
           <h2 className="ad-h2">답글 {post.reply_count}</h2>
           {detail.replies.map((r) => (
@@ -305,6 +332,11 @@ function PostDetail({ id, fail, onBack }: { id: string; fail: (e: unknown) => st
             </div>
           </form>
         </>
+      )}
+      {askBlock && (
+        <ConfirmDialog title={block ? '차단을 풀까요?' : '이 문의를 보낸 기기를 차단할까요?'} stay="취소" leave={block ? '차단 풀기' : '차단'} onStay={() => setAskBlock(false)} onLeave={toggleBlock}>
+          {block ? '이 기기에서 다시 문의를 보낼 수 있어요.' : '새로 보내거나 이어 쓸 수 없어요. 받은 답변과 공지는 계속 봐요.'}
+        </ConfirmDialog>
       )}
       {asking && <ConfirmDialog title={asking.kind === 'post' ? '글과 답글을 모두 삭제할까요?' : '답글을 삭제할까요?'} stay="취소" leave="삭제" onStay={() => setAsking(null)} onLeave={() => void remove(asking)} />}
     </>

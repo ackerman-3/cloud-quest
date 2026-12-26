@@ -4,6 +4,8 @@ import { inBundledApp, KEY_PREFIX } from './env'
 
 declare const __BUILD__: string
 export const BUILD = __BUILD__
+/** 이 화면을 만든 날(BUILD는 만든 시각) */
+export const BUILT_AT = new Date(parseInt(BUILD, 36))
 
 const TRIED_KEY = KEY_PREFIX + 'cloud-quest-update-tried'
 

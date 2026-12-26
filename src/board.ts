@@ -33,19 +33,20 @@ export function createBoardPost(draft: PostDraft, requestId: string) {
 /** 내 문의에 이어 쓰기. 예전 공개 글에 쓰면 답글도 공개되므로 비공개 문의에만 보낸다 */
 export async function addBoardReply(post: Pick<BoardPost, 'id' | 'is_private'>, text: string, requestId: string) {
   const body = validateReply(text)
-  if (!post.is_private) throw new Error('예전 공개 글에는 이어 쓸 수 없어요. 새 문의를 보내 주세요.')
+  if (!post.is_private) throw new Error('예전 공개 글에는 이어 쓸 수 없어요. 새로 작성해 주세요.')
   return rpc<string>('anon_board_reply', { p_device: ensureDeviceKey(), p_request_id: requestId, p_post_id: post.id, p_nickname: BOARD_NICKNAME, p_body: body })
 }
 export const deleteMine = (kind: BoardKind, id: string) => rpc<null>('anon_board_delete', { p_device: ensureDeviceKey(), p_kind: kind, p_id: id })
 
 const MESSAGES: Record<ServerErrorKind, string> = {
-  unready: '문의를 준비 중이에요. 조금 뒤에 다시 시도해 주세요.',
+  unready: '아직 준비 중이에요. 조금 뒤에 다시 시도해 주세요.',
   offline: '연결하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.',
   rate_device: '짧은 시간에 많이 보냈어요. 조금 뒤에 다시 시도해 주세요.',
-  rate_all: '지금은 문의가 많이 들어오고 있어요. 조금 뒤에 다시 시도해 주세요.',
-  missing: '지워졌거나 볼 수 없는 문의예요.',
+  rate_all: '지금은 보내는 사람이 많아요. 조금 뒤에 다시 시도해 주세요.',
+  missing: '지워졌거나 볼 수 없는 내용이에요.',
   input: '보낼 수 없는 내용이 있어요. 글자 수와 내용을 확인해 주세요.',
-  auth: '문의를 준비 중이에요. 조금 뒤에 다시 시도해 주세요.',
+  auth: '아직 준비 중이에요. 조금 뒤에 다시 시도해 주세요.',
+  blocked: '지금은 새로 보낼 수 없어요. 받은 답변과 공지는 계속 볼 수 있어요.',
   other: '처리하지 못했어요. 조금 뒤에 다시 시도해 주세요.',
 }
 export const boardMessage = (e: unknown) => (e instanceof ServerError ? MESSAGES[e.kind] : e instanceof Error ? e.message : MESSAGES.other)

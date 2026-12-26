@@ -33,7 +33,7 @@ Object.assign(globalThis, {
   },
 })
 const { checkUpdate } = await import('../src/update')
-const { noteReset } = await import('../src/env')
+const { appVersion, noteReset } = await import('../src/env')
 const { DEVICE_KEY } = await import('../src/boardDevice')
 const I = await import('../src/icloud')
 const S = await import('../src/store')
@@ -49,6 +49,16 @@ noteReset()
 assert.equal(sent.length, 0, '예전 방식의 앱에는 보내지 않음')
 Object.assign(globalThis, { CQ_APP: { icloud: true, bundled: true } })
 console.log('OK 초기화는 담은 앱에만 알림')
+
+for (const [version, want] of [['1.0.0', '1.0.0'], ['1.2', '1.2'], [undefined, null], ['<b>1</b>', null], [1, null]]) {
+  Object.assign(globalThis, { CQ_APP: { icloud: true, bundled: true, version } })
+  assert.equal(appVersion(), want)
+}
+const rn = (globalThis as { ReactNativeWebView?: unknown }).ReactNativeWebView
+Object.assign(globalThis, { CQ_APP: { version: '1.0.0' }, ReactNativeWebView: undefined })
+assert.equal(appVersion(), null, '앱이 아니면 앱 버전이 없음')
+Object.assign(globalThis, { CQ_APP: { icloud: true, bundled: true }, ReactNativeWebView: rn })
+console.log('OK 버전은 앱이 알려 준 값만 보여 줌')
 
 const SECRET = 'ab'.repeat(32)
 storage.set(DEVICE_KEY, SECRET)

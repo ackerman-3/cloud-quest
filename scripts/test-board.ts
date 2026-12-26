@@ -5,8 +5,8 @@ import { unseenCount, validateNotice } from '../src/data/notices'
 import { BOARD_CATEGORIES, BOARD_NICKNAME, boardLength, CONTEXT_MAX, designContext, newDraft, quizContext, validatePost, validateReply, type PostDraft } from '../src/data/board'
 import { PROJECTS } from '../src/data/projects'
 import { demoRpc, demoState } from '../src/demoServer'
-import { errorKind } from '../src/server'
-import { addBoardReply, createBoardPost, getBoardPost, listBoard } from '../src/board'
+import { errorKind, ServerError } from '../src/server'
+import { addBoardReply, boardMessage, createBoardPost, getBoardPost, listBoard } from '../src/board'
 import { DEVICE_KEY } from '../src/boardDevice'
 import { findProjects, problemProjects } from '../src/problems'
 import { emptyProgress, matesOf, type Progress } from '../src/store'
@@ -116,7 +116,7 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
     for (let i = 0; i < 120; i++) answer(other, mine, i)
     demoRpc(s, 'anon_board_admin_reply', { p_request_id: 'op', p_post_id: mine, p_body: 'OPERATOR_ANSWER' }, { admin: true, signedIn: true })
     const n = sent.length
-    await assert.rejects(addBoardReply({ id: mine, is_private: false }, '공개 글에 이어 쓰기', 'r2'), /새 문의/)
+    await assert.rejects(addBoardReply({ id: mine, is_private: false }, '공개 글에 이어 쓰기', 'r2'), /새로 작성/)
     assert.equal(sent.length, n, '공개 글에는 아무것도 보내지 않음')
     const list = await listBoard(0)
     assert.deepEqual(list.posts.map((p) => p.id).sort(), [...ids, mine].sort(), '내 문의만')
@@ -130,13 +130,14 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   } finally {
     Object.assign(g, old)
   }
+  for (const f of ['src/components/InquiryBoard.tsx', 'src/components/DataCard.tsx', 'src/components/Home.tsx', 'src/components/Notices.tsx', 'src/board.ts']) assert.ok(!/홈의 문의|내 문의(?!와)|새 문의를/.test(read(f).replace(/\/\/.*|\/\*[\s\S]*?\*\//g, '')), `${f}: 옛 안내가 남음`)
   // 서버로 보내는 곳은 board.ts 하나
   assert.equal((read('src/board.ts').match(/p_private/g) ?? []).length, 1)
   assert.ok(read('src/board.ts').includes('p_private: true'))
   assert.ok(!('color' in newDraft()) && !('is_private' in newDraft()))
   assert.match(read('supabase/anon-board.sql'), /color in \('lemon'/, '서버가 받는 색')
   for (const f of ['src/components/InquiryBoard.tsx', 'src/admin/AdminPosts.tsx']) assert.ok(!/메모|note-|\.color/.test(read(f)), `${f}: 메모지 모양과 말이 남음`)
-  assert.ok(!/게시판|닉네임|nickname|신고|비공개/.test(read('src/components/InquiryBoard.tsx')), '게시판 때의 말이 화면에 남음')
+  assert.ok(!/게시판|닉네임|nickname|신고(?! 및 피드백)|비공개/.test(read('src/components/InquiryBoard.tsx')), '게시판 때의 말이 화면에 남음')
   console.log('OK 보내는 문의는 모두 비공개, 화면에는 내 문의와 운영자 답변만')
 }
 
@@ -211,6 +212,56 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   assert.throws(() => { for (let i = 0; i < 61; i++) create(i.toString(16).padStart(64, '0')) }, (e: Error) => e.message === 'rate_all', '기기를 바꿔 가며 써도 전체 제한에 걸림')
   assert.deepEqual([errorKind({ code: 'PT429', message: 'rate_all' }), errorKind({ code: 'PGRST202', message: '' }), errorKind({ code: 'P0002', message: '' }), errorKind({ code: '22023', message: 'bad_nickname' })], ['rate_all', 'unready', 'missing', 'input'])
   console.log('OK 가짜 서버: 비공개·본인 삭제·신고·운영자 권한·횟수 제한(실제 SQL 실행 검사는 아님)')
+}
+
+// ── 문의 차단: 가짜 서버와 SQL 구성 ──
+{
+  const s = demoState()
+  const [A, B] = ['a', 'b'].map((x) => x.repeat(64))
+  const admin = { admin: true, signedIn: true }
+  let n = 0
+  const create = (d: string, request = `k${++n}`) => demoRpc(s, 'anon_board_create', { p_device: d, p_request_id: request, p_nickname: BOARD_NICKNAME, p_category: 'etc', p_color: 'lemon', p_title: '제목', p_body: '본문', p_private: true, p_context: null }) as string
+  const reply = (d: string, id: string) => demoRpc(s, 'anon_board_reply', { p_device: d, p_request_id: `k${++n}`, p_post_id: id, p_nickname: BOARD_NICKNAME, p_body: '이어 씀' })
+  const adm = (name: string, a: Record<string, unknown>, who = admin) => demoRpc(s, 'anon_board_admin_' + name, a, who)
+  const blocked = (e: unknown) => errorKind(e as { code: string }) === 'blocked'
+  const mine = create(A, 'first')
+  const other = create(B)
+  for (const who of [{ admin: false, signedIn: false }, { admin: false, signedIn: true }])
+    for (const [name, a] of [['block', { p_post_id: mine }], ['unblock', { p_block_id: 'x' }], ['block_of', { p_post_id: mine }], ['blocks', { p_offset: 0 }]] as const) assert.throws(() => adm(name, a, who), (e: unknown) => (e as { code: string }).code === '42501', name)
+  assert.equal(adm('block_of', { p_post_id: mine }), null)
+  const id = adm('block', { p_post_id: mine })
+  assert.deepEqual([adm('block', { p_post_id: mine }), adm('block_of', { p_post_id: mine }), adm('block_of', { p_post_id: other })], [id, id, null], '두 번 차단해도 하나, 다른 기기는 그대로')
+  assert.throws(() => create(A), blocked)
+  assert.throws(() => reply(A, mine), blocked)
+  assert.equal(create(A, 'first'), mine, '이미 받은 문의를 다시 보내면 예전 번호')
+  assert.ok(demoRpc(s, 'anon_board_get', { p_device: A, p_post_id: mine, p_offset: 0 }), '보낸 문의와 답변은 계속 봄')
+  reply(B, other)
+  assert.ok(!/[0-9a-f]{64}|device|hash/.test(JSON.stringify(adm('blocks', { p_offset: 0 }))), '목록에 기기 값 없음')
+  adm('unblock', { p_block_id: id })
+  assert.ok(create(A))
+  assert.ok(!boardMessage(new ServerError('blocked')).includes('차단'), '사용자 안내는 부드럽게')
+  assert.notEqual(boardMessage(new ServerError('blocked')), boardMessage(new ServerError('other')))
+
+  const text = (f: string) => read(`supabase/${f}.sql`).replace(/\r\n/g, '\n').replace(/--.*/g, '')
+  const [sql, undo] = [text('device-block'), text('device-block-undo')]
+  const names = [...sql.matchAll(/create or replace function public\.(\w+)/g)].map((m) => m[1])
+  assert.equal(names.length, 5)
+  const older = ['board', 'board-replies', 'notices', 'anon-board', 'private-inquiry', 'old-board-close', 'schema'].map(text).join('\n')
+  for (const x of [...names, 'anon_board_blocks', 'anon_board_posts_block', 'anon_board_replies_block']) assert.ok(!new RegExp(`\\b${x}\\b`).test(older), `${x}: 이미 있는 이름을 바꿈`)
+  for (const f of sql.split(/(?=create or replace function )/).slice(1)) {
+    const name = f.match(/public\.(\w+)/)![1]
+    assert.ok(f.includes("set search_path = ''"), name)
+    if (name.includes('_admin_')) assert.match(f, /begin\s+if not public\.board_is_admin\(\) then raise exception 'admin only' using errcode = '42501'/, `${name}: 맨 먼저 관리자 확인`)
+    assert.ok(undo.includes(`public.${name}(`), `${name}: 되돌리기에 있음`)
+  }
+  assert.ok(sql.includes('alter table public.anon_board_blocks enable row level security;') && sql.includes('revoke all on public.anon_board_blocks from public, anon, authenticated;'))
+  assert.equal((sql.match(/\bgrant /g) ?? []).length, 1)
+  assert.ok(/grant execute on function [^;]*to authenticated;/.test(sql) && !/grant[^;]*block_check/.test(sql))
+  assert.deepEqual([...sql.matchAll(/\b(?:insert into|delete from|update|truncate|drop \w+) (public\.\w+)/g)].map((m) => m[1]), ['public.anon_board_blocks', 'public.anon_board_blocks'], '차단 목록만 고침')
+  assert.ok(!/drop table|delete|truncate|update /.test(undo), '되돌려도 표와 글은 남음')
+  const api = read('src/admin/api.ts')
+  for (const x of names.filter((y) => y.includes('_admin_'))) assert.ok(api.includes(`'${x}'`), x)
+  console.log('OK 문의 차단: 가짜 서버와 SQL 구성(파일만 읽고 서버에는 접속하지 않음)')
 }
 
 // ── 새 SQL 구성 ──

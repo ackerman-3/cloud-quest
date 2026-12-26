@@ -29,6 +29,7 @@
    npx tsx scripts/test-old-mates.ts
    npx tsx scripts/test-app-bundle.ts
    npx tsx scripts/check-answers.ts
+   npx tsx scripts/check-privacy.ts
    ```
 3. 화면을 확인합니다.
    - 미리보기 빌드: `SINGLE=1 VITE_DEMO_SERVER=1 npx vite build` (가짜 서버 포함. 운영자 페이지까지 보려면 `SINGLE=1` 없이 빌드)
@@ -249,3 +250,9 @@
 
 ## 39. 새 기능 말풍선 없앰 (2026-12-26)
 - 자세한 내용은 AI-GUIDE.md 48절. 화면만 바뀌었고 저장 기록, SQL, 아이폰 앱은 바꾸지 않음. 38절 다음의 로컬 커밋이고 아직 어디에도 올리지 않음.
+
+## 40. 앱 정보, 문의 차단 (2026-12-26)
+- 자세한 내용은 AI-GUIDE.md 49절. 학습 기록의 형식과 저장 키는 바꾸지 않음. 38·39절과 함께 테스트 페이지에 올리는 것까지 승인됨. 실제 앱, TestFlight, SQL 실행은 승인에 없음.
+- 실제 앱에 올리기 전에 할 일: 소유자가 `src/data/privacy.ts` `OWNER_BLANKS`의 빈칸 7개를 정해 채우기. 비어 있으면 배포가 멈춤.
+- 그 밖에 남은 일: 차단 SQL 실행(SERVER-SETUP.md "문의 차단"), 아이폰 앱이 `CQ_APP.version`을 알려 주게 고치기.
+- 실제 아이폰에서 확인할 것: 기록 탭의 앱 정보 시트를 끌어서 닫기, 뒤로 갔을 때 누른 줄로 돌아오는지, VoiceOver로 "기록, 새 공지" 읽기.

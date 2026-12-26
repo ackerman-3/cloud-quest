@@ -135,6 +135,20 @@ export function Cheer({ persona }: { persona: string }) {
   return text ? <p className="g-say"><Sentences text={text} /></p> : null
 }
 
+/** 카드나 시트 속 메뉴 한 줄(제목, 설명, 오른쪽 화살표). tag는 화살표 앞의 이름표 */
+export function Row({ id, title, sub, tag, danger, onClick }: { id?: string; title: string; sub?: string; tag?: string; danger?: boolean; onClick: () => void }) {
+  return (
+    <button type="button" id={id} className={`g-row ${danger ? 'dt-danger' : ''}`} onClick={onClick}>
+      <span className="g-row-text">
+        <b>{title}</b>
+        {sub && <small>{sub}</small>}
+      </span>
+      {tag && <em className="g-tag op">{tag}</em>}
+      <Icon name="right" size={18} className="g-chev" />
+    </button>
+  )
+}
+
 /** 네모 칸 속 얼굴 */
 export const Face = ({ cfg, className = '' }: { cfg: Look & { name?: string }; className?: string }) => (
   <span className={`g-face ${className}`} aria-hidden="true">

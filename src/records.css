@@ -93,3 +93,15 @@
 .dt-auto input, .ad-pin input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 
 @media (prefers-reduced-motion: reduce) { .tl-badge.fresh .tb, .aw-one .tb { animation: none; } }
+
+/* 앱 정보: 이용 방법과 개인정보 처리방침 글 */
+.ai-doc { font-size: 15px; line-height: 1.6; }
+.ai-doc h3 { margin: 20px 0 6px; font-size: 16px; font-weight: 800; line-height: 1.4; }
+.ai-doc > h3:first-child, .ai-doc > section:first-child h3 { margin-top: 0; }
+.ai-doc p { margin: 0 0 6px; }
+.ai-doc :is(ol, ul) { display: grid; gap: 5px; margin: 0; padding-left: 20px; }
+.ai-doc dl { margin: 6px 0 0; }
+.ai-doc dl > div { padding: 8px 0; border-top: 1px solid var(--rule); }
+.ai-doc dt { font-weight: 700; }
+.ai-doc dd { margin: 0; color: var(--sub); }
+.ai-blank { padding: 1px 7px; border-radius: var(--r-tag); background: #fff1cf; color: #6f4a00; font-style: normal; font-weight: 700; }

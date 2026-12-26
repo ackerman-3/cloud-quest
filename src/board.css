@@ -1,15 +1,16 @@
-/* 문의: "내 문의"와 "공지" 탭. 버튼·탭·카드·입력 칸은 kit.css. .ib-comment·.ib-body·.ib-pages 등은 운영자 페이지도 함께 쓴다 */
+/* 문제 신고 및 피드백, 공지. 버튼·카드·입력 칸은 kit.css. .ib-comment·.ib-body·.ib-pages 등은 운영자 페이지도 함께 쓴다 */
 .inquiry-board { min-height: 100vh; padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
-.ib-sections { margin: 17px var(--gut) 0; }
 .ib-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px var(--gut) 0; }
 .bad-note > small { display: block; }
 .bad-note p { margin: 0; }
 .bad-note .ghost { margin-top: 8px; }
 
-/* 내 문의 탭 위쪽: 중요 공지 줄, 안내와 문의하기 */
-.ib-pinned { margin: 0; padding: 0; border: solid var(--soft-d); border-width: 1px 0; list-style: none; }
-.ib-pinned li + li { border-top: 1px solid var(--soft-d); }
-.ib-pinned .g-row { gap: 9px; min-height: 46px; padding: 6px 2px; }
+/* 홈의 안 읽은 중요 공지 */
+.ib-pinned { padding-block: 2px; list-style: none; }
+.ib-pinned li + li { border-top: 1px solid var(--rule); }
+.ib-pinned .g-row { gap: 9px; min-height: 46px; padding: 6px 0; }
+
+/* 위쪽 안내와 작성하기 */
 .ib-intro { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .ib-intro > div { min-width: 0; }
 .ib-intro h2 { font-size: 17px; font-weight: 800; line-height: 1.35; letter-spacing: -0.03em; }
@@ -46,7 +47,7 @@
 .ib-login h2 { margin: 16px 0 8px; font-size: 20px; }
 .ib-login p { margin: 0 0 20px; color: var(--sub); line-height: 1.6; }
 
-/* 문의하기·문의 보기 */
+/* 작성하기·보낸 내용 보기 */
 .ib-compose, .ib-detail, .ib-comments, .nt-list { width: 100%; max-width: 760px; margin-inline: auto; }
 .ib-compose { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 .ib-compose fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -101,7 +102,7 @@
 .g-tag.op { background: var(--accent); color: #fff; font-weight: 700; }
 .ib-comment-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 16px; }
 
-/* 공지 탭 */
+/* 공지 */
 .nt-list .card { padding: 0; }
 .nt-row { display: grid; grid-template-columns: minmax(0, 1fr) 20px; align-items: center; gap: 4px 10px; width: 100%; padding: 13px 14px; border-radius: var(--r-panel); text-align: left; }
 .nt-tags { display: flex; grid-column: 1 / -1; align-items: center; gap: 6px; }

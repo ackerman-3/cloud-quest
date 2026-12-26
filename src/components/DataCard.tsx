@@ -1,11 +1,11 @@
-// 기록 탭 맨 아래 "데이터": 백업하기, 불러오기, iCloud 백업(아이폰 앱에서만), 기록 초기화
+// 기록 탭의 "데이터": 백업하기, 불러오기, iCloud 백업(아이폰 앱에서만), 기록 초기화
 import { useEffect, useRef, useState } from 'react'
 import { GOLD } from '../data/rewards'
 import { inExpoApp, IS_APP, shareBackupInApp } from '../env'
 import { allowLessBackup, hasICloud, icloudAuto, icloudError, icloudHeld, icloudInfo, icloudLoad, icloudSave, setICloudAuto } from '../icloud'
 import { exportJson, goldBalance, ownedTitles, readBackup, today, type Progress } from '../store'
 import { ConfirmDialog } from './ConfirmDialog'
-import { Icon } from './Kit'
+import { Row } from './Kit'
 import { Sheet } from './Sheet'
 import '../records.css'
 
@@ -14,18 +14,6 @@ type Msg = { text: string; bad?: boolean }
 const fmtAt = (t: number) => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 const stamp = (p: Progress): Progress => ({ ...p, lastBackup: Date.now() })
 const fmtDay = (t: number) => today(new Date(t)).slice(5).replace('-', '.')
-
-function Row({ title, sub, danger, onClick }: { title: string; sub?: string; danger?: boolean; onClick: () => void }) {
-  return (
-    <button type="button" className={`g-row ${danger ? 'dt-danger' : ''}`} onClick={onClick}>
-      <span className="g-row-text">
-        <b>{title}</b>
-        {sub && <small>{sub}</small>}
-      </span>
-      <Icon name="right" size={18} className="g-chev" />
-    </button>
-  )
-}
 
 export function DataCard({ progress, setProgress, onRestore, onReset }: { progress: Progress; setProgress: (p: Progress) => void; onRestore: (p: Progress) => void; onReset: () => void }) {
   const [open, setOpen] = useState<Open | null>(null)
@@ -188,7 +176,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
                 <Row title="파일로 저장" sub="다른 기기에서도 불러올 수 있어요" onClick={() => void download(close)} />
                 <Row title="내용 복사" onClick={() => void copy(close)} />
               </div>
-              <p className="dt-about">보낸 문의는 백업에 들어가지 않아요.</p>
+              <p className="dt-about">운영자에게 보낸 내용은 백업에 들어가지 않아요.</p>
               {note}
             </>
           )}
@@ -282,7 +270,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
                 <li>동료 꾸미기, 팀워크, 대화와 선물 기록</li>
                 <li>진행 중인 프로젝트</li>
               </ul>
-              <p className="dt-about">하루 목표, 처음 쓴 날, 보낸 문의는 그대로예요.</p>
+              <p className="dt-about">하루 목표, 처음 쓴 날, 운영자에게 보낸 내용은 그대로예요.</p>
               {autoOn && <p className="bad-note">iCloud 자동 백업이 켜져 있어서 iCloud 백업도 잠시 뒤 빈 기록으로 바뀌어요. 남겨 두려면 먼저 자동 백업을 꺼 주세요.</p>}
               <div className="g-btns">
                 <button className="danger" onClick={() => setAsk({ kind: 'reset' })}>
