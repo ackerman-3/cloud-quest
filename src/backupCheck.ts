@@ -27,7 +27,7 @@ function dayStart(date: string) {
   const t = /^\d{4}-\d{2}-\d{2}$/.test(date) ? Date.parse(`${date}T00:00:00Z`) : NaN
   return !Number.isNaN(t) && new Date(t).toISOString().startsWith(date) ? t : null
 }
-const dayOk = (date: string, now: number) => {
+export const dayOk = (date: string, now: number) => {
   const t = dayStart(date)
   return t !== null && date >= FIRST_DAY && t <= now + AHEAD
 }
@@ -104,6 +104,15 @@ export function cleanBackup(p: Progress, now = Date.now()): { p: Progress; odd: 
       const cost = PRICES.get(x.item)
       return cost === undefined ? null : { ...x, cost }
     })
+  }
+  // 처음 쓴 날이 이상하면 비워 두고 store.ts가 다시 채운다. 지우면 예전 사용자로 잘못 표시된다
+  if (p.firstDay != null && !(typeof p.firstDay === 'string' && dayOk(p.firstDay, now))) {
+    out.firstDay = ''
+    odd++
+  }
+  if (p.early != null && p.early !== true) {
+    delete out.early
+    odd++
   }
   return { p: out, odd }
 }

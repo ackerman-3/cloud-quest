@@ -5,7 +5,7 @@
 - 트렌디하고 창의적인 앱 개발 전문가로서 제안하되, 근거 없는 내용은 단정하지 않는다.
 - **git push는 사용자가 그때그때 승인한 것만 한다.** 색, 문구, 화면 모양, 작은 기능은 승인받으면 바로 실제 앱(cloud-quest의 main)에 올린다. 학습 기록 저장 방식, 서버 연결, 큰 기능은 테스트 페이지(cloud-quest-test의 main) → 사용자가 휴대폰으로 확인 → 같은 커밋을 실제 앱 순서로 올린다. 테스트 페이지, 실제 앱, TestFlight는 각각 따로 승인받는다(2026-12-24). 이번 작업에서 바꾼 파일만 커밋하고 `git add -A`는 쓰지 않는다. 강제 push는 테스트 저장소에만 쓴다. bat 파일은 사용자가 직접 올릴 때 쓴다.
 - 파일은 지우지 않고 `unused/`로 옮긴다. Supabase secret/service_role 키는 어디에도 넣지 않는다.
-- 작업을 마치면 HANDOFF.md의 검사(`npx tsc -b`, `npm run lint`, `npx tsx scripts/test-old-data.ts`, `npx tsx scripts/test-board.ts`, `npx tsx scripts/test-titles.ts`, `npx tsx scripts/test-backup.ts`, `npx tsx scripts/test-old-mates.ts`, `npx tsx scripts/check-answers.ts`)를 돌린다.
+- 작업을 마치면 HANDOFF.md의 검사(`npx tsc -b`, `npm run lint`, `npx tsx scripts/test-old-data.ts`, `npx tsx scripts/test-board.ts`, `npx tsx scripts/test-titles.ts`, `npx tsx scripts/test-backup.ts`, `npx tsx scripts/test-extras.ts`, `npx tsx scripts/test-old-mates.ts`, `npx tsx scripts/check-answers.ts`)를 돌린다.
 - 기획 결정이 새로 정해지면 아래 "기획 결정"에 한 줄로 추가한다.
 
 ## 상세 지침 (자동으로 함께 읽힘)
@@ -71,6 +71,7 @@
 - 운영자 문의(2026-12-26, 게시판을 대체): 홈의 "문의" 안에 "내 문의"·"공지" 탭. 사용자끼리는 글, 답글, 닉네임이 보이지 않고 이 기기에서 보낸 문의와 운영자 답변만 봄. 문의는 늘 비공개로 보내고 닉네임, 공개 선택, 검색, 신고는 없음. 문제 고르기, 분류, 삭제, 이어서 쓰기는 유지. 예전 공개 글은 지우지 않고 쓴 기기와 운영자에게만 보임.
 - 백업 불러오기 검사(2026-12-26): 앱이 만들 수 없는 값이 있어도 전체를 거절하지 않고 그 기록만 빼거나 고친 뒤 확인 창에 개수를 알려 줌. 형식이 깨진 백업은 예전처럼 거절. 앱을 켤 때 읽는 기기 기록에는 적용하지 않음.
 - 화면을 담은 아이폰 앱(2026-12-26): 아이폰 앱은 인터넷 주소를 열지 않고 앱 안에 담은 화면을 엶. 웹만 올려서는 앱이 바뀌지 않고, 앱도 다시 담아 올려야 함. 기록 칸은 지우지 않고 앱 안에 사본을 따로 둠. 기록이 갑자기 비거나 줄면 iCloud 자동 백업은 멈춤(직접 초기화하거나 불러온 때는 예외).
+- 새 사용자에게 숨긴 머리와 소품(2026-12-26): 첫 버전은 무료. 머리 15개와 소품 4개(귀걸이·목걸이·헤드셋·머그컵)는 새 사용자의 고르기 목록과 랜덤에 나오지 않음. 예전부터 쓰던 사람은 모두 계속 고를 수 있고, 초기화해도 유지됨. 입고 있는 모습은 누구에게서도 바꾸지 않음. 잠금 표시, 가격, "곧 나와요"는 넣지 않음. 목록은 `src/data/extras.ts` 한 곳.
 
 ## 진행 중
 - TestFlight 올리기: Expo 앱(`C:\Users\김소현\cloud-quest-ios`, 번들 ID `com.planetxsoft.cloudquest`)으로 웹 앱을 그대로 열어 올림(2026-12-18). 2026-12-18 첫 빌드를 EAS로 만들어 App Store Connect에 업로드 성공(실제 아이폰 설치·동작은 아직 확인 안 함). Expo 프로젝트는 조직 sh-app으로 옮겨 씀. 인증서·프로파일·푸시 키는 새로 만들어도 되지만 기존 인증서 폐기(Revoke)는 절대 하지 않음(팀 담당자 확인).

@@ -53,9 +53,9 @@ interface PanelProps {
   onChange: (l: Look) => void
 }
 
-export function HairPanel({ look, gender, onChange }: PanelProps & { gender: Gender }) {
+export function HairPanel({ look, gender, can, onChange }: PanelProps & { gender: Gender; can: (hair: string) => boolean }) {
   // 고른 성별의 머리를 먼저 보여 주고, 나머지도 이어서 고를 수 있다
-  const hairs = [...HAIRS].sort((a, b) => Number(b.gender === gender) - Number(a.gender === gender))
+  const hairs = HAIRS.filter((h) => can(h.id)).sort((a, b) => Number(b.gender === gender) - Number(a.gender === gender))
   return (
   <>
     <div className="me-row">

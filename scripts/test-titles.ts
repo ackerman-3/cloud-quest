@@ -86,6 +86,7 @@ console.log('OK 칭호 28개 조건 경계값')
 assert.ok(ids.length >= 30 && hard.length > 8 && paid.length >= 5, '프로젝트·가구 수가 조건보다 많음')
 const every: Progress = {
   ...base(),
+  firstDay: day(0),
   completions: [c(ids[0], 0, 2), ...ids.map((id) => c(id, 1, 3, { review: id === ids[0] })), ...Array.from({ length: 30 }, (_, d) => c(ids[0], d + 2, 3, { review: true }))],
   attendance: Array.from({ length: 30 }, (_, d) => day(d)),
   talks: SEAT_IDS.map((s) => ({ ts: noon(0).getTime(), to: s, date: day(0) })),

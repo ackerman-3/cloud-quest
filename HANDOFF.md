@@ -25,6 +25,7 @@
    npx tsx scripts/test-board.ts
    npx tsx scripts/test-titles.ts
    npx tsx scripts/test-backup.ts
+   npx tsx scripts/test-extras.ts
    npx tsx scripts/test-old-mates.ts
    npx tsx scripts/test-app-bundle.ts
    npx tsx scripts/check-answers.ts
@@ -241,3 +242,7 @@
 ## 37. 화면을 담은 아이폰 앱 (2026-12-26)
 - 자세한 내용은 AI-GUIDE.md 46절과 cloud-quest-ios의 README.md. 로컬 커밋만 했고 아직 어디에도 올리지 않음. SQL은 바꾸지 않음.
 - 순서(각각 따로 승인): 웹을 실제 앱에 올리기 → 아이폰 폴더에서 `npm run bundle-web`으로 다시 담기 → 검사 → TestFlight → 실제 아이폰에서 기록이 이어지는지 확인 → App Store 심사.
+
+## 38. 새 사용자에게 숨긴 머리와 소품 (2026-12-26)
+- 자세한 내용은 AI-GUIDE.md 47절. 기록에 값 두 개가 더해지고 저장 키, SQL, 아이폰 앱 코드는 바꾸지 않음. 로컬 커밋만 했고 아직 어디에도 올리지 않음.
+- 학습 기록 저장이 바뀌므로 테스트 페이지 → 휴대폰 확인 → 실제 앱 순서. 그 뒤 아이폰 앱에 다시 담아야 앱에도 적용됨.

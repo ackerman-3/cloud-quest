@@ -11,7 +11,7 @@ import type { Completion, Progress } from '../src/store'
 const at = (d: string, h = 12) => new Date(`${d}T${String(h).padStart(2, '0')}:00:00`).getTime()
 const ids = [1, 2, 3].flatMap((lv) => PROJECTS.filter((p) => p.level === lv).slice(0, 3).map((p) => p.id))
 const done = (projectId: string, date: string, stars = 3, x: Partial<Completion> = {}, h = 12): Completion => ({ projectId, date, ts: at(date, h), stars, peeked: false, counted: true, review: false, ...x })
-const base = (x: Partial<Progress> = {}): Progress => ({ ...S.emptyProgress(), ...x })
+const base = (x: Partial<Progress> = {}): Progress => ({ ...S.emptyProgress(), firstDay: '2026-11-18', ...x })
 const read = (p: unknown) => {
   const r = S.readBackup(JSON.stringify({ app: 'cloud-quest', progress: p }))
   assert.ok('p' in r, JSON.stringify(r))
