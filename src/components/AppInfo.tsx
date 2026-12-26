@@ -1,6 +1,6 @@
 // 기록 탭 맨 아래 "앱 정보": 문제 신고 및 피드백, 이용 방법, 개인정보 처리방침, 버전
 import { Fragment, useState, type ReactNode } from 'react'
-import { OWNER_BLANKS, privacySections, type BlankId } from '../data/privacy'
+import { OWNER_BLANKS, PRIVACY_DATE, privacySections, type BlankId } from '../data/privacy'
 import { LEVELS } from '../data/projects'
 import { ATTEND_GOLD, GOLD, LEVEL_GOLD, STAR_BONUS } from '../data/rewards'
 import { appVersion, inBundledApp, inExpoApp, IS_APP } from '../env'
@@ -110,7 +110,28 @@ function Privacy() {
       {privacySections(inBundledApp() ? 'app' : 'web').map((s) => (
         <section key={s.title}>
           <h3>{s.title}</h3>
-          {s.text?.map((t) => <p key={t}>{fill(t)}</p>)}
+          {s.text?.map((t) => <p key={t}>{t}</p>)}
+          {s.pairs && (
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">수집하는 정보</th>
+                  <th scope="col">이용 목적</th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.pairs.map(([name, detail, why]) => (
+                  <tr key={name}>
+                    <th scope="row">
+                      {name}
+                      <small>{detail}</small>
+                    </th>
+                    <td>{why}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
           {!!s.list?.length && (
             <dl>
               {s.list.map(([k, t]) => (
@@ -123,6 +144,7 @@ function Privacy() {
           )}
         </section>
       ))}
+      <p className="ai-date">{fill(PRIVACY_DATE)}</p>
     </div>
   )
 }

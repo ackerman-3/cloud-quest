@@ -104,4 +104,10 @@
 .ai-doc dl > div { padding: 8px 0; border-top: 1px solid var(--rule); }
 .ai-doc dt { font-weight: 700; }
 .ai-doc dd { margin: 0; color: var(--sub); }
+.ai-doc table { width: 100%; margin-top: 8px; border-collapse: collapse; table-layout: fixed; text-align: left; }
+.ai-doc :is(th, td) { padding: 8px 0; border-top: 1px solid var(--rule); vertical-align: top; }
+.ai-doc th:first-child { width: 56%; padding-right: 14px; font-weight: 700; }
+.ai-doc thead th { padding-top: 0; border-top: 0; color: var(--sub); font-size: 13px; font-weight: 700; }
+.ai-doc th small { display: block; color: var(--sub); font-size: 13px; font-weight: 400; line-height: 1.5; }
+.ai-doc .ai-date { margin-top: 20px; color: var(--sub); }
 .ai-blank { padding: 1px 7px; border-radius: var(--r-tag); background: #fff1cf; color: #6f4a00; font-style: normal; font-weight: 700; }
