@@ -5,7 +5,7 @@
  * must: 비어 있으면 "정하는 중"으로 보이고 실제 앱 배포가 멈춘다(scripts/check-privacy.ts).
  * later: 비어 있으면 그 줄이 화면에 나오지 않고, 검사는 App Store 심사 전 할 일로 알리기만 한다. 값을 적으면 다시 보인다. */
 export const OWNER_BLANKS = {
-  effectiveDate: { label: '시행일', value: '', need: 'must' },
+  effectiveDate: { label: '시행일', value: '2026년 12월 26일', need: 'must' },
   operator: { label: '운영자 이름', value: '', need: 'later' },
   officer: { label: '개인정보 보호책임자', value: '', need: 'later' },
   email: { label: '연락받을 이메일', value: '', need: 'later' },
