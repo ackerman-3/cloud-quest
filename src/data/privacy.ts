@@ -6,8 +6,6 @@
  * later: 비어 있으면 그 줄이 화면에 나오지 않고, 검사는 App Store 심사 전 할 일로 알리기만 한다. 값을 적으면 다시 보인다. */
 export const OWNER_BLANKS = {
   effectiveDate: { label: '시행일', value: '', need: 'must' },
-  serverRegion: { label: '서버가 있는 지역', value: '', need: 'must' },
-  overseas: { label: '국외에서 처리되는 정보와 국가', value: '', need: 'must' },
   operator: { label: '운영자 이름', value: '', need: 'later' },
   officer: { label: '개인정보 보호책임자', value: '', need: 'later' },
   email: { label: '연락받을 이메일', value: '', need: 'later' },
@@ -57,8 +55,16 @@ export const PRIVACY: PrivacySection[] = [
       ['Supabase', '문의와 공지 저장. 1번과 3번의 정보와 접속 기록을 처리해요.'],
       ['GitHub', '웹 버전의 화면 전달. 접속 기록을 처리해요. 아이폰 앱은 화면이 앱 안에 있어요.'],
       ['Apple', '사용자가 쓰는 경우 iCloud 백업 저장.'],
-      ['서버 지역', '{serverRegion}'],
-      ['국외 처리', '{overseas}'],
+    ],
+  },
+  {
+    // 출처(2026-12-26에 읽음): supabase.com/legal/customer-resources/data-processing-addendum 6.1, 하위 처리업체 목록(2026-10-12), docs.github.com의 개인정보 보호정책과 GitHub Pages 안내, apple.com/legal/privacy/kr
+    title: '서버 지역과 국외 처리',
+    text: ['문의와 공지, 3번의 정보는 대한민국 서울에 있는 서버에 저장해요. 다만 아래 정보는 해외에서 처리될 수 있어요.'],
+    list: [
+      ['Supabase', '접속 기록 같은 시스템 기록. 서울이 아닌 곳에서도 처리될 수 있어요. Supabase와 협력 업체는 미국, 싱가포르, 헝가리 회사예요.'],
+      ['GitHub', '웹 버전을 열 때의 IP 주소. 보안을 위해 기록하고, 미국을 비롯해 GitHub와 협력 업체가 있는 나라에서 처리될 수 있어요.'],
+      ['Apple', 'iCloud 백업을 쓸 때의 백업 내용. 미국을 비롯한 해외 서버에 저장될 수 있어요.'],
     ],
   },
   {

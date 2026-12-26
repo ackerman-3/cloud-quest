@@ -35,7 +35,7 @@ jobs:
       - run: npx tsx scripts/test-board.ts
       - run: npx tsx scripts/test-app-bundle.ts
       - run: npx tsx scripts/check-answers.ts
-      # 개인정보 처리방침의 꼭 필요한 빈칸(시행일, 서버 지역, 국외 처리)이 남아 있으면 실제 앱 저장소에서는 여기서 멈춘다(테스트 저장소는 알리기만 함)
+      # 개인정보 처리방침의 꼭 필요한 빈칸(시행일)이 남아 있으면 실제 앱 저장소에서는 여기서 멈춘다(테스트 저장소는 알리기만 함)
       - run: npx tsx scripts/check-privacy.ts
       - run: npm run build
       - uses: actions/upload-pages-artifact@v3
