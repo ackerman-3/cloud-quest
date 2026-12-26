@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { Quiz, SceneName } from '../types'
 import { useChars } from './chars'
 import { Icon } from './Kit'
@@ -48,8 +48,15 @@ export function QuizView({
   const asker = useChars()[quiz.who]
   const correct = quiz.options.find((o) => o.id === quiz.answer)!
 
+  // 아이패드에서는 제출이 있던 자리에 다음·다시 풀기가 온다. 두 번 눌러도 해설이 바로 넘어가지 않게 잠깐 막는다
+  const sentAt = useRef(0)
+  const settled = (go: () => void) => () => {
+    if (Date.now() - sentAt.current >= 400) go()
+  }
+
   const submit = () => {
     if (!pick) return
+    sentAt.current = Date.now()
     setTries((t) => t + 1)
     setPhase(pick === quiz.answer ? 'right' : 'wrong')
     if (pick === quiz.answer) onSolved()
@@ -140,7 +147,7 @@ export function QuizView({
               >
                 정답·해설 보기
               </button>
-              <button className="primary" onClick={retry}>
+              <button className="primary" onClick={settled(retry)}>
                 다시 풀기
               </button>
             </div>
@@ -157,7 +164,7 @@ export function QuizView({
             </details>
             <div className="row-end">
               {reportButton}
-              <button className="primary" onClick={onDone}>
+              <button className="primary" onClick={settled(onDone)}>
                 다음
                 <Icon name="right" size={16} />
               </button>

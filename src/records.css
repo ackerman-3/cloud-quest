@@ -99,6 +99,7 @@
 .ai-doc h3 { margin: 20px 0 6px; font-size: 16px; font-weight: 800; line-height: 1.4; }
 .ai-doc > h3:first-child, .ai-doc > section:first-child h3 { margin-top: 0; }
 .ai-doc p { margin: 0 0 6px; }
+.ai-doc.ai-aws p { margin-bottom: 14px; }
 .ai-doc :is(ol, ul) { display: grid; gap: 5px; margin: 0; padding-left: 20px; }
 .ai-doc dl { margin: 6px 0 0; }
 .ai-doc dl > div { padding: 8px 0; border-top: 1px solid var(--rule); }

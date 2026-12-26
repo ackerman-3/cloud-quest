@@ -1,0 +1,98 @@
+/* ── 아이패드 화면 채우기(2026-12-26) ──
+   아이패드에서만 쓴다: 손가락으로 쓰고 가로와 세로가 모두 700px 이상인 화면. 휴대폰, 옆으로 펼친 아이폰, PC, 좁게 나눈 화면은 예전 배치 그대로다.
+   새 화면에서 태블릿 크기를 따로 정할 때도 이 파일에만 적는다(폭과 상태바 자리는 screens.css) */
+@media (min-width: 700px) and (min-height: 700px) and (pointer: coarse) {
+  :root { --t-body: 18px; --t-lead: 20px; --t-small: 15px; }
+
+  /* 대화·퀴즈: 남는 높이는 장면이 채우고, 글이 길면 장면이 줄어든다. 인물 키도 장면 높이를 따른다 */
+  .stage, .quiz-wrap .stage { flex: 1 0 auto; height: auto; min-height: 40vh; }
+  .quiz-wrap .stage { min-height: 24vh; }
+  .actor { height: 56%; }
+  .cast.n3 .actor { height: 40%; }
+  .quiz-wrap .actor { height: 76%; }
+  .actor-sprite, .quiz-wrap .actor-sprite { max-width: none; height: 100%; }
+  .stage-place { font-size: var(--t-small); }
+
+  .dialog, .quiz-card { padding: 22px 24px; }
+  .speaker { gap: 8px; }
+  .speaker b { font-size: var(--t-lead); }
+  .speaker span, .dialog-foot { font-size: var(--t-small); }
+  .dialog p { margin: 10px 0 18px; font-size: var(--t-lead); }
+
+  .quiz-q { margin: 10px 0 18px; font-size: var(--t-lead); }
+  .options { gap: 12px; }
+  .opt { align-items: center; gap: 14px; min-height: 64px; padding: 14px 18px; font-size: var(--t-body); }
+  .opt-key { width: 32px; height: 32px; font-size: 16px; }
+  .opt-mark { font-size: 16px; }
+  .quiz-btns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; margin-top: 18px; }
+  .quiz-btns button, .feedback .row-end button:not(.quiz-report) { min-height: 54px; font-size: 17px; }
+  .feedback .row-end button:not(.quiz-report) { --px: 24px; }
+  .feedback { margin-top: 20px; padding-top: 16px; font-size: var(--t-body); }
+  .feedback > b { font-size: var(--t-lead); }
+  .feedback ul { font-size: 16px; }
+  .quiz-report { font-size: var(--t-small); }
+
+  /* 구성도: 아이콘을 칸 가운데에 두고, 줄 수(--rows, Canvas.tsx)에 맞춰 크기를 정한다. 줄이 많을수록 작아진다 */
+  .designer .canvas {
+    --ic: clamp(40px, calc((100vh - 620px) / var(--rows, 5) * 0.38), 60px);
+    display: flex;
+    flex-direction: column;
+    padding: 14px;
+  }
+  .designer > .canvas-scroll > .canvas { min-height: calc(100vh - 600px); }
+  .designer .canvas > .box, .designer .box-children.col > .box { flex: var(--rows, 1) 0 auto; }
+  .designer .box { display: flex; flex-direction: column; }
+  .designer .box-children { flex: 1; gap: 8px; }
+  .designer .box-label { font-size: 14px; }
+  .designer .box-nodes { flex: 1; justify-content: center; align-content: center; min-height: calc(var(--ic) + 30px); }
+  .designer .canvas .node { width: calc(var(--ic) * 2.4); }
+  .designer .canvas .node .svc-icon { width: var(--ic) !important; height: var(--ic) !important; }
+  .designer .canvas .node .svc-icon.emoji { font-size: calc(var(--ic) * 0.78) !important; }
+  .designer .canvas .node-label { max-width: 100%; font-size: calc(8px + var(--ic) * 0.12); -webkit-line-clamp: 4; }
+  /* 놓을 자리(+)는 칸 오른쪽 위에 두어, 서비스를 놓아도 아이콘이 가운데에서 밀리지 않는다 */
+  .designer .box-nodes:has(> .node) > .drop-hint { position: absolute; top: 5px; right: 5px; z-index: 4; background: #fff; }
+  .designer .drop-hint { font-size: 13px; }
+  .designer .node-x { right: calc(50% - var(--ic) * 0.62); }
+
+  /* 재생 중에는 요구사항 카드와 배치 안내를 접어, 구성도가 머리글과 결과 칸 사이를 채운다 */
+  .designer.simming > :is(.brief, .d-help) { display: none; }
+  .designer.simming > .canvas-scroll > .canvas { --ic: clamp(40px, calc((100vh - 440px) / var(--rows, 5) * 0.34), 64px); min-height: calc(100vh - 440px); }
+
+  .sim-meters { margin-bottom: 16px; }
+  .sim-meters small { font-size: 14px; }
+  .sim-meters b { font-size: 22px; }
+  .sim-now { gap: 16px; padding: 18px; }
+  .sim-ico { width: 40px; font-size: 32px; }
+  .sim-now b, .sim-results b { font-size: 18px; }
+  .sim-now p, .sim-results p { font-size: 16px; }
+
+  /* 홈: 크리스마스 장식을 켰을 때만 트리와 겹치지 않게 오른쪽 동료를 조금 안쪽에 세운다 */
+  .lobby-xmas ~ .lobby-mate:last-child { left: 63% !important; }
+
+  /* 사무실: 카드가 하단 메뉴까지 채우고 그림도 함께 커진다 */
+  .office { display: flex; flex-direction: column; min-height: calc(100vh - 96px); }
+  .o-actions { flex: 1 0 auto; gap: 16px; padding-block: 18px; }
+  .o-actions:has(.o-reco) { grid-template-rows: auto minmax(auto, 1fr) auto minmax(auto, 1.5fr) auto; }
+  .o-main button { gap: 8px; font-size: 17px; }
+  .o-main button > :is(svg, img) { width: clamp(44px, 5vh, 72px); height: clamp(44px, 5vh, 72px); }
+  h2.o-sub.o-sub { font-size: 18px; }
+  .o-reco button { align-content: center; gap: 8px; }
+  .o-reco-art { height: clamp(52px, 6.5vh, 96px); }
+  .o-reco b { font-size: 16px; }
+}
+
+/* 세로로 긴 아이패드는 글자를 한 단계 더 키운다 */
+@media (min-width: 800px) and (min-height: 1100px) and (pointer: coarse) {
+  :root { --t-body: 20px; --t-lead: 23px; --t-small: 16px; }
+  .opt { min-height: 76px; }
+}
+
+/* 두 칸으로 나눈 홈·기록: 짧은 카드의 줄이 옆 카드 높이까지 고르게 벌어진다 */
+@media (min-width: 840px) and (min-height: 700px) and (pointer: coarse) {
+  .home > :is(.quests, .log-card) { display: flex; flex-direction: column; }
+  :is(.quests, .log-card) > .g-rows { flex: 1; display: flex; flex-direction: column; }
+  :is(.quests, .log-card) > .g-rows > li { flex: 1; }
+  .quests .g-row-text, .log-card .h-title { font-size: 16px; }
+  .history > .h-wide { display: flex; }
+  .log-card .h-less { display: none; }
+}

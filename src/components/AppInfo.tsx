@@ -1,4 +1,4 @@
-// 기록 탭 맨 아래 "앱 정보": 문제 신고 및 피드백, 이용 방법, 개인정보 처리방침, 버전
+// 기록 탭 맨 아래 "앱 정보": 문제 신고 및 피드백, 이용 방법, 개인정보 처리방침, AWS 아이콘 및 상표 안내, 버전
 import { Fragment, useState, type ReactNode } from 'react'
 import { OWNER_BLANKS, PRIVACY_DATE, privacySections, type BlankId } from '../data/privacy'
 import { LEVELS } from '../data/projects'
@@ -15,8 +15,16 @@ import '../board.css'
 /** 앱에서는 앱이 알려 준 버전만 보여 준다(모르면 줄을 숨김). 웹에는 앱 버전이 없으므로 화면을 만든 날을 보여 준다 */
 const version = () => (inExpoApp() || IS_APP ? appVersion() : today(BUILT_AT).replaceAll('-', '.'))
 
+/** 소유자가 정한 글(2026-12-26). 한 글자도 바꾸지 않는다. 주소는 누를 수 없는 글자로 둔다 */
+const AWS_NOTICE = [
+  '본 서비스는 클라우드 아키텍처 학습을 목적으로 제작된 독립적인 교육용 서비스입니다.',
+  'AWS 서비스 아이콘은 AWS 공식 Architecture Icons를 사용하며, 관련 저작권 및 상표권은 Amazon Web Services, Inc. 또는 그 계열사에 있습니다.',
+  '본 서비스는 AWS의 공식 서비스가 아니며, AWS의 제휴, 후원 또는 승인을 받지 않았습니다.',
+  'Icon Source: https://aws.amazon.com/architecture/icons/',
+]
+
 export function AppInfo({ onBoard }: { onBoard: () => void }) {
-  const [open, setOpen] = useState<'guide' | 'privacy' | null>(null)
+  const [open, setOpen] = useState<'guide' | 'privacy' | 'aws' | null>(null)
   const v = version()
   return (
     <>
@@ -28,6 +36,7 @@ export function AppInfo({ onBoard }: { onBoard: () => void }) {
           <Row id="ai-ask" title="문제 신고 및 피드백" onClick={onBoard} />
           <Row title="이용 방법" onClick={() => setOpen('guide')} />
           <Row title="개인정보 처리방침" onClick={() => setOpen('privacy')} />
+          <Row title="AWS 아이콘 및 상표 안내" onClick={() => setOpen('aws')} />
           {v && (
             <div className="g-row">
               <b className="g-row-text">버전</b>
@@ -44,6 +53,13 @@ export function AppInfo({ onBoard }: { onBoard: () => void }) {
       {open === 'privacy' && (
         <Sheet title="개인정보 처리방침" onClose={() => setOpen(null)}>
           <Privacy />
+        </Sheet>
+      )}
+      {open === 'aws' && (
+        <Sheet title="AWS 아이콘 및 상표 안내" onClose={() => setOpen(null)}>
+          <div className="ai-doc ai-aws">
+            {AWS_NOTICE.map((t) => <p key={t}>{t}</p>)}
+          </div>
         </Sheet>
       )}
     </>

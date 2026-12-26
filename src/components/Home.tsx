@@ -51,7 +51,8 @@ import {
 } from '../store'
 
 /** 최근 완료: 접으면 3건, 더 보기로 8건까지 */
-const RECENT = { short: 3, more: 8 }
+/** 최근 완료: 처음 보이는 수, 두 칸으로 나눈 아이패드에서 보이는 수(tablet.css .h-wide), 더 보기 */
+const RECENT = { short: 3, wide: 5, more: 8 }
 
 function Calendar({ p }: { p: Progress }) {
   const days = studyDays(p)
@@ -552,18 +553,19 @@ export function Home({
         <div className="card-head">
           <h2>최근 완료</h2>
           {recent.length > RECENT.short && (
-            <button className="ghost small" aria-expanded={moreRecent} onClick={() => setMoreRecent((v) => !v)}>
+            <button className={`ghost small ${recent.length > RECENT.wide ? '' : 'h-less'}`} aria-expanded={moreRecent} onClick={() => setMoreRecent((v) => !v)}>
               {moreRecent ? '접기' : '더 보기'}
             </button>
           )}
         </div>
         {recent.length === 0 && <p className="muted">아직 완료한 프로젝트가 없어요.</p>}
         <ul className="g-rows history">
-          {recent.slice(0, moreRecent ? RECENT.more : RECENT.short).map(({ ts, c, x }) => {
+          {recent.slice(0, moreRecent ? RECENT.more : RECENT.wide).map(({ ts, c, x }, i) => {
+            const wide = !moreRecent && i >= RECENT.short ? 'h-wide' : undefined
             const p = PROJECTS.find((y) => y.id === (c ?? x)!.projectId)
             if (x)
               return (
-                <li key={ts}>
+                <li key={ts} className={wide}>
                   <span className="h-date">{x.date.slice(5).replace('-', '.')}</span>
                   <span className="h-title">{p?.title}</span>
                   <span className="g-tag">{x.kind === 'quiz' ? '퀴즈만' : '구성도만'}</span>
@@ -573,7 +575,7 @@ export function Home({
               )
             const cc = c!
             return (
-              <li key={ts}>
+              <li key={ts} className={wide}>
                 <span className="h-date">{cc.date.slice(5).replace('-', '.')}</span>
                 <span className="h-title">{p?.title}</span>
                 <Stars n={cc.stars} />

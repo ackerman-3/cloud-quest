@@ -965,6 +965,10 @@ button.note-chip {
 .log-card {
   padding-bottom: 6px;
 }
+/* 두 칸으로 나눈 아이패드에서만 보이는 4·5번째 기록(tablet.css) */
+.history > .h-wide {
+  display: none;
+}
 .h-date {
   width: 40px;
   color: var(--sub);

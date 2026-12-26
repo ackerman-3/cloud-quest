@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import type { Box, Design, DesignSpec, PNode } from '../types'
 import { CAT_COLOR, svc } from '../data/services'
 import { allEdges, allNodes, isLoose, looseZone, type Grade } from '../engine'
@@ -39,6 +39,13 @@ export function SvcIcon({ id, size = 26 }: { id: string; size?: number }) {
       {glyph || s.short}
     </span>
   )
+}
+
+/** 상자 안에서 서비스가 위아래로 놓이는 줄 수. 아이패드에서 아이콘 크기와 칸 높이를 정할 때 쓴다(tablet.css) */
+function rowsOf(b: Box, spec: DesignSpec): number {
+  const own = b.zone || spec.fixed.some((n) => n.zone === b.id) ? 1 : 0
+  const kids = (b.children ?? []).map((c) => rowsOf(c, spec))
+  return own + (b.dir === 'row' ? Math.max(0, ...kids) : kids.reduce((x, y) => x + y, 0))
 }
 
 interface Props {
@@ -183,6 +190,7 @@ export function Canvas(p: Props) {
       <div
         key={b.id}
         className={cls}
+        style={{ '--rows': Math.max(1, rowsOf(b, p.spec)) } as CSSProperties}
         data-zone={isZone ? b.id : undefined}
         data-box={b.id}
         onClick={isZone && p.onZoneTap ? () => p.onZoneTap!(b.id) : undefined}
@@ -209,7 +217,7 @@ export function Canvas(p: Props) {
   }
 
   return (
-    <div className={`canvas mode-${p.mode}`} ref={wrap}>
+    <div className={`canvas mode-${p.mode}`} style={{ '--rows': Math.max(1, rowsOf(p.spec.layout, p.spec)) } as CSSProperties} ref={wrap}>
       {renderBox(p.spec.layout)}
       <svg className="edges">
         <defs>
