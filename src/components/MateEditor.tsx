@@ -147,7 +147,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
             <p className="me-say">
               <small>{persona.label} 말투</small>“{friend(m.persona).greet[1]}”
             </p>
-            <p className="o-hint2">성격을 바꾸면 사무실 대화와 프로젝트 대화의 말투, 좋아하는 선물이 바뀌어요. 팀워크는 그대로예요.</p>
+            <p className="o-hint2">성격을 바꾸면 말투와 좋아하는 선물이 바뀌어요. 팀워크는 그대로예요.</p>
           </>
         )}
 
@@ -175,7 +175,7 @@ export function MateEditor({ progress, initialSeat, onClose, onSave }: { progres
 
         {tab === 'prop' && (
           <div className="me-row">
-            <h4>소품 (여러 개 고를 수 있어요)</h4>
+            <h4>소품 (여러 개 가능)</h4>
             <div className="me-chips">
               {PROPS.filter((x) => !FACE_PROPS.includes(x.id)).map((x) => (
                 <button key={x.id} className={x.on(l) ? 'on' : ''} aria-pressed={x.on(l)} onClick={() => setLook({ ...l, ...(x.on(l) ? x.off : x.set) })}>

@@ -10,6 +10,7 @@ html.office-warm {
   --soft: #f6e9d9;
   --soft-d: #e3cbad;
   --pick: #e3cbad;
+  --sel: #f1dfc6;
   --line: #eadbc8;
   --rule: #f0e5d7;
   --field: #a08062;
@@ -21,7 +22,6 @@ html.office-warm {
   --meter: #ecdcc9;
   --off: #ebe3da;
   --off-ink: #6a5b54;
-  --home: #f3dfc6;
   --veil: rgba(51, 35, 46, 0.5);
   --tag-ink: #5b4636;
 }

@@ -1553,7 +1553,7 @@ const p10: Project = {
       ],
     },
     answerNote: [
-      '사용자 → CloudFront(WAF 연결) → IGW → ALB → EC2 → RDS. WAF–CloudFront 선은 웹 ACL 연결을 뜻해요.',
+      '사용자 → CloudFront(WAF 연결) → IGW → ALB → EC2 → RDS. WAF와 CloudFront를 이은 선은 웹 ACL 연결을 뜻해요.',
       'ALB 보안 그룹은 CloudFront 관리형 접두사 목록만 허용하도록 해 CloudFront를 우회한 직접 접속을 막을 수 있어요.',
       'EC2 → VPC 엔드포인트 → S3 경로는 인터넷과 NAT를 거치지 않아요.',
     ],
@@ -1753,7 +1753,7 @@ const p11: Project = {
     answerNote: [
       'Route 53 장애 조치 라우팅: 서울 ALB가 기본, 도쿄 ALB가 보조예요.',
       'RDS 리전 간 읽기 복제본은 비동기 복제라 보통 지연이 짧아요. 장애 시 복제본을 승격(promote)해 쓰기 가능한 DB로 바꿉니다. Aurora Global Database를 쓰면 전환이 더 빨라요.',
-      'S3–S3 연결은 리전 간 복제(CRR) 규칙이에요. 버전 관리가 켜져 있어야 해요.',
+      'S3끼리의 연결은 리전 간 복제(CRR) 규칙이에요. 버전 관리가 켜져 있어야 해요.',
       '각 리전 안의 Multi-AZ 구성은 그림에서 생략했어요.',
     ],
   },

@@ -109,7 +109,7 @@ const e1: Project = {
       ],
     },
     answerNote: [
-      '손님 → Route 53(별칭 레코드) → CloudFront → S3. ACM–CloudFront 선은 인증서 연결을 뜻해요.',
+      '손님 → Route 53(별칭 레코드) → CloudFront → S3. ACM과 CloudFront를 이은 선은 인증서 연결을 뜻해요.',
       'S3는 퍼블릭 액세스를 막고 CloudFront OAC로만 읽게 합니다.',
       'WAF는 공격 차단용이라 이번 요구사항에는 필수가 아니에요.',
     ],
@@ -812,7 +812,7 @@ const n4: Project = {
         ['a3', 'a4'],
       ],
     },
-    answerNote: ['사용자 → Cognito(로그인, 토큰 발급), 사용자 → API Gateway(토큰 포함 요청). API Gateway–Cognito 선은 권한 부여자 설정이에요.'],
+    answerNote: ['사용자 → Cognito(로그인, 토큰 발급), 사용자 → API Gateway(토큰 포함 요청). API Gateway와 Cognito를 이은 선은 권한 부여자 설정이에요.'],
   },
   scenarios: [
     {
@@ -997,10 +997,10 @@ const h2: Project = {
       scene: 'office',
       quiz: {
         who: 'senior',
-        prompt: 'VPC A–B, B–C가 피어링돼 있어요. A에서 C로 통신할 수 있을까요?',
+        prompt: 'VPC A와 B, B와 C가 피어링돼 있어요. A에서 C로 통신할 수 있을까요?',
         options: [
           { id: 'a', text: '가능하다. B를 거쳐 자동으로 라우팅된다', why: 'VPC 피어링은 전이 라우팅을 지원하지 않아요.' },
-          { id: 'b', text: '불가능하다. A–C를 직접 피어링하거나 Transit Gateway 같은 허브가 필요하다', why: '' },
+          { id: 'b', text: '불가능하다. A와 C를 직접 피어링하거나 Transit Gateway 같은 허브가 필요하다', why: '' },
           { id: 'c', text: '라우팅 테이블에 B를 넣으면 가능하다', why: '피어링 연결을 다음 홉으로 거쳐 다른 피어링으로 넘어가는 건 허용되지 않아요.' },
           { id: 'd', text: '같은 리전이면 가능하다', why: '리전과 관계없이 전이 라우팅은 안 돼요.' },
         ],

@@ -80,7 +80,7 @@ export function TitleCard({ p }: { p: Progress }) {
         </button>
       ) : (
         <p className="tl-next">
-          <b>칭호 {all.length}개를 모두 모았어요. 정말 대단해요!</b>
+          <b>칭호 {all.length}개를 모두 모았어요!</b>
         </p>
       )}
       {book && <TitleBook all={all} isFresh={isFresh} start={book.id} onClose={() => setBook(null)} />}

@@ -66,7 +66,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
     setFrom(null)
     setConnect(false)
     setArmed(null)
-    say('정답 구성으로 배치했어요. 시뮬레이션으로 확인해 보세요.')
+    say('정답 구성으로 배치했어요.')
   }
 
   const nodeName = (id: string) => {
@@ -268,15 +268,15 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
       <div className="d-help">
         {connect
           ? from
-            ? `"${nodeName(from)}"과 연결할 대상을 누르세요. 이미 연결된 대상을 누르면 연결이 끊어지고, × 를 누르면 서비스가 삭제돼요.`
-            : '연결하기: 출발할 곳을 누르세요. 이어 둔 선을 누르면 연결을 끊을 수 있어요.'
+            ? `"${nodeName(from)}"과 연결할 대상을 누르세요. 이미 연결된 대상을 누르면 끊어져요.`
+            : '출발할 곳을 누르세요. 선을 누르면 연결을 끊을 수 있어요.'
           : armed
             ? `"${svc(armed).name}"을(를) 놓을 영역을 누르세요.`
             : selEdge
-            ? '연결 끊기나 × 를 누르면 연결이 끊어져요. 빈 곳을 누르면 선택이 풀려요.'
+            ? '×를 누르면 연결이 끊어져요.'
             : selNode
-            ? '× 를 누르면 삭제돼요. 빈 곳을 누르면 선택이 풀려요.'
-            : '서비스를 끌어다 놓거나, 누른 뒤 영역을 누르세요. 배치한 아이콘을 한 번 더 누르면 × 로 삭제할 수 있어요.'}
+            ? '×를 누르면 삭제돼요.'
+            : '서비스를 끌어다 놓거나, 누른 뒤 영역을 누르세요.'}
       </div>
 
       {grade && (
@@ -297,9 +297,9 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
           {grade.wrongCount + grade.missingCount > 0 && (
             <>
               <p className="grade-legend">
-                <span className="lg wrong" /> 빨간색: 정답에 없는 배치·연결 (눌러서 × 삭제)
+                <span className="lg wrong" /> 빨간색: 정답에 없는 배치·연결
                 <br />
-                <span className="lg miss" /> 빨간 점선: 정답에 있는데 빠진 서비스·연결
+                <span className="lg miss" /> 빨간 점선: 빠진 서비스·연결
               </p>
               {grade.missingEdges.some((m) => !m.ids) && (
                 <ul className="grade-list">
@@ -490,7 +490,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
               <div className="sim-actions">
                 {allOk ? (
                   <>
-                    <p className="sim-verdict good">모든 시나리오를 통과했어요! 고객에게 제안하러 가요.</p>
+                    <p className="sim-verdict good">모든 시나리오를 통과했어요!</p>
                     <button className="ghost" onClick={() => setSim(null)}>
                       설계 더 보기
                     </button>
@@ -501,7 +501,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
                   </>
                 ) : (
                   <>
-                    <p className="sim-verdict">실패한 시나리오의 설명을 참고해 설계를 고쳐 보세요.</p>
+                    <p className="sim-verdict">실패한 시나리오를 보고 설계를 고쳐 보세요.</p>
                     <button className="ghost" onClick={openAnswer}>
                       정답 보기
                     </button>
@@ -646,9 +646,9 @@ function Brief({ items }: { items: string[] }) {
 
 function AnswerDiff({ diff }: { diff: ReturnType<typeof diffWithAnswer> }) {
   const groups: [string, string[]][] = [
-    ['정답에 있는데 내 설계에 없는 서비스', diff.missingNodes],
+    ['빠진 서비스', diff.missingNodes],
     ['내 설계에만 있는 서비스', diff.extraNodes],
-    ['정답에 있는데 빠진 연결', diff.missingEdges],
+    ['빠진 연결', diff.missingEdges],
     ['내 설계에만 있는 연결', diff.extraEdges],
   ]
   const any = groups.some(([, l]) => l.length > 0)
@@ -671,7 +671,7 @@ function AnswerDiff({ diff }: { diff: ReturnType<typeof diffWithAnswer> }) {
             </div>
           ))
       )}
-      <small>같은 서비스라도 놓인 영역(가용 영역·서브넷)이 다르면 다른 배치로 봐요. 정답과 달라도 모든 시나리오를 통과하면 완료돼요.</small>
+      <small>놓인 영역이 다르면 다른 배치로 봐요. 정답과 달라도 시나리오를 모두 통과하면 완료돼요.</small>
     </div>
   )
 }

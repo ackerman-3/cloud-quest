@@ -276,7 +276,7 @@ export function Office({
     setMode('main')
     setFx(null)
     setPop(gained ? { text: `팀워크 +${gained}`, key: Date.now() } : null)
-    if (!gained) say('오늘 이야기하기 팀워크는 이미 받았어요. 대화는 계속 들을 수 있어요.')
+    if (!gained) say('오늘 이야기 팀워크는 이미 받았어요.')
     afterGain(next)
     toTop()
   }
@@ -380,7 +380,7 @@ export function Office({
     const kids = Object.values(layout).some((p) => p.host === id)
     commit(id, null)
     setPick(null)
-    say(kids ? `${itemName(id)}과(와) 그 위 소품을 사무실에서 뺐어요. 보관함에서 다시 꺼낼 수 있어요.` : `${itemName(id)}을(를) 사무실에서 뺐어요. 보관함에서 다시 꺼낼 수 있어요.`)
+    say(kids ? `${itemName(id)}과(와) 그 위 소품을 보관함에 넣었어요.` : `${itemName(id)}을(를) 보관함에 넣었어요.`)
   }
   const flipItem = (id: string) => {
     const p = base[id]
@@ -557,11 +557,11 @@ export function Office({
   })
   const stored = (k: typeof inv) => ownedIds.filter((id) => !layout[id] && (k === 'floor' ? kindOf(id) === 'floor' || kindOf(id) === 'rug' : kindOf(id) === k)).length
   const HINT: Record<string, string> = {
-    floor: '꾹 누른 채로 끌어서 옮겨요. 다른 가구나 동료와 겹치는 곳에는 놓을 수 없어요.',
-    rug: '꾹 누른 채로 끌어서 옮겨요. 러그는 가구 밑에도 깔 수 있어요.',
-    wall: '꾹 누른 채로 끌어서 왼쪽·오른쪽 벽 어디든 걸어요. 창문 위에는 걸 수 없어요.',
-    small: '꾹 누른 채로 끌어서 책상·선반 위 빈자리에 올려요.',
-    mate: '꾹 누른 채로 끌어서 서 있을 자리를 옮겨요. ↔로 보는 방향을 바꿔요.',
+    floor: '꾹 눌러 끌어서 옮겨요.',
+    rug: '꾹 눌러 끌어서 옮겨요. 가구 밑에도 깔 수 있어요.',
+    wall: '꾹 눌러 끌어서 옮겨요. 창문 위에는 걸 수 없어요.',
+    small: '꾹 눌러 끌어서 책상·선반 위에 올려요.',
+    mate: '꾹 눌러 끌어서 옮겨요.',
   }
   const decorPanel = (
     <section className="card o-actions o-decor">
@@ -610,7 +610,7 @@ export function Office({
       ) : (
         <>
           <p className="o-decor-help">
-            <b>꾸미기 중</b> · 물건을 <b>꾹 누르면</b> 들어 올려져요. 그대로 끌어서 놓고, 짧게 누르면 돌리기·삭제를 할 수 있어요.
+            물건을 <b>꾹 눌러 끌면</b> 옮겨지고, 짧게 누르면 돌리거나 삭제할 수 있어요.
           </p>
           <div className="g-tabs in">
             {(
@@ -636,7 +636,7 @@ export function Office({
                 </button>
               </li>
             ))}
-            {invIds.length === 0 && <li className="o-none">{inv === 'small' ? '아직 소품이 없어요.' : '아직 보유한 물건이 없어요. 상점에서 둘러보세요.'}</li>}
+            {invIds.length === 0 && <li className="o-none">{inv === 'small' ? '아직 소품이 없어요.' : '아직 보유한 물건이 없어요.'}</li>}
           </ul>
           <button className="ghost" onClick={() => setShop('furniture')}>
             아이템 상점 열기
@@ -648,7 +648,7 @@ export function Office({
 
   return (
     <div className="office g-page">
-      <TopBar title="사무실" sub="동료와 함께 성장하는 공간">
+      <TopBar title="사무실">
         <CoinChip n={balance} />
       </TopBar>
 
@@ -720,7 +720,7 @@ export function Office({
 
       {decor && (
         <div className="o-decor-bar out">
-          <span>{trial ? '구매 전 미리보기 · 끌어서 자리를 정해 보세요' : pick ? `${nameOf(pick)} · 꾹 눌러 끌어서 옮겨요` : '물건을 꾹 눌러 옮기거나 아래에서 꺼내요'}</span>
+          <span>{trial ? '구매 전 미리보기' : pick ? nameOf(pick) : '꾸미기 중'}</span>
           <button className="primary small" onClick={endDecor}>
             꾸미기 끝
           </button>
@@ -783,7 +783,6 @@ export function Office({
               <b>
                 기념품 {earned.size}/{MEMENTOS.length}
               </b>
-              <small>프로젝트 성과와 공동 목표로 받아요</small>
             </span>
             <Icon name="right" size={18} className="g-chev" />
           </button>
@@ -897,7 +896,7 @@ export function Office({
                 </ul>
                 <p className="o-hint2">팀워크 단계: {BONDS.map((b) => `${b.name} ${b.min}`).join(' · ')}</p>
                 <p className="o-hint2">
-                  팀워크 올리기: 이야기하기(동료별 하루 1번 +{TALK_POINTS}) · 함께한 프로젝트 완료(+{PROJECT_POINTS}) · 선물하기(가격 10G당 1, 좋아하는 것은 추가 보너스)
+                  팀워크 올리기: 이야기 하루 1번 +{TALK_POINTS} · 프로젝트 완료 +{PROJECT_POINTS} · 선물 10{GOLD}당 +1
                   <br />
                   {(() => {
                     const x = teamworkParts(progress, sel)
@@ -960,7 +959,7 @@ export function Office({
               ))}
             {shop === 'memento' && (
               <>
-                <p className="muted o-note">기념품은 살 수 없어요. 프로젝트 성과와 세 동료가 함께 이루는 공동 목표로 받고, 꾸미기에서 선반 위에 전시해요.</p>
+                <p className="muted o-note">프로젝트 성과와 공동 목표로 받아요. 살 수는 없어요.</p>
                 <ul className="o-pick">
                   {MEMENTOS.map((m) => {
                     const got = earned.has(m.id)
@@ -1012,7 +1011,7 @@ export function Office({
               <div className="o-buy done">
                 <div>
                   <b>{bought.name}을(를) 샀어요!</b>
-                  <small>보관함에 넣어 뒀어요. 꾸미기에서 언제든 꺼내 놓을 수 있어요.</small>
+                  <small>보관함에 넣어 뒀어요.</small>
                 </div>
                 <button className="primary" onClick={() => (setBought(null), setShop(null), startDecor(), takeOut(bought.id))}>
                   바로 배치하기

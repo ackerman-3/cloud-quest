@@ -1294,12 +1294,22 @@ button:is(.step-back, .skip-talk) {
   color: var(--accent-t);
   font: 800 13px/1 var(--font-title);
 }
-.opt .g-icon {
-  margin-top: 3px;
+.opt-mark {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent-t);
+  font: 700 13px/24px var(--font-title);
+}
+.opt:is(.correct, .wrong) .opt-mark {
+  color: inherit;
 }
 .opt.picked {
-  background: var(--soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  background: var(--sel);
+}
+.opt.picked .opt-text {
+  font-weight: 600;
 }
 .opt:is(.picked, .correct, .wrong) .opt-key {
   box-shadow: none;
@@ -1310,7 +1320,6 @@ button:is(.step-back, .skip-talk) {
 }
 .opt.correct {
   background: var(--good-bg);
-  box-shadow: inset 0 0 0 1.5px var(--good);
   color: #0f5c39;
 }
 .opt.correct .opt-key {
@@ -1319,7 +1328,6 @@ button:is(.step-back, .skip-talk) {
 }
 .opt.wrong {
   background: var(--alert-bg);
-  box-shadow: inset 0 0 0 1.5px var(--alert);
   color: #8f2a24;
 }
 .opt.wrong .opt-key {
@@ -1371,8 +1379,21 @@ button:is(.step-back, .skip-talk) {
   font-size: 13px;
   line-height: 1.6;
 }
-.feedback li {
-  margin-bottom: 6px;
+.feedback .opt-whys {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.opt-whys > li > * {
+  display: block;
+}
+.opt-whys b {
+  font-weight: 700;
+}
+.opt-whys span {
+  margin-top: 2px;
+  color: var(--sub);
 }
 .feedback summary {
   min-height: 44px;
@@ -1568,9 +1589,9 @@ button.d-back {
   -webkit-user-select: none;
   cursor: grab;
 }
-.pal-card.on {
-  background: var(--soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+/* 체크는 이름을 가리지 않게 그림 모서리에 */
+.pal-card {
+  --ck-x: 132px;
 }
 .pal-text {
   min-width: 0;
@@ -2215,11 +2236,6 @@ h2.o-sub.o-sub {
 .g-price.poor {
   color: var(--sub);
 }
-.o-tile.on,
-.o-snack.on {
-  background: var(--soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
 .o-tile .g-tag {
   padding-inline: 6px;
   background: var(--face);
@@ -2422,7 +2438,8 @@ h2.o-sub.o-sub {
   animation: o-popup 1.6s ease-out forwards;
 }
 .o-sheet button.ghost[aria-pressed='true'] {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  --f: var(--sel);
+  --h: 0px;
 }
 .o-h3 {
   margin: 4px 0 -10px;
@@ -2723,7 +2740,7 @@ h2.o-sub.o-sub {
 .o-buy-btns.one {
   grid-template-columns: 1fr;
 }
-/* 동료 꾸미기: 고른 것은 강조색 선 하나와 체크 원으로 */
+/* 동료 꾸미기 */
 .me-sheet {
   align-content: start;
   height: 90dvh;
@@ -2815,8 +2832,11 @@ h2.o-sub.o-sub {
   grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
 }
 :is(.me-personas, .me-hairs, .me-chips) button {
-  position: relative;
   background: var(--well);
+}
+.me-chips button {
+  --ck-x: -4px;
+  --ck-y: -5px;
 }
 .me-personas button {
   display: flex;
@@ -2864,24 +2884,6 @@ h2.o-sub.o-sub {
   width: 60px;
   height: auto;
 }
-:is(.me-personas, .me-hairs, .me-chips) button.on {
-  background: var(--soft);
-  box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-:is(.me-personas, .me-hairs) button.on::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  top: 8px;
-  width: 18px;
-  height: 18px;
-  border-radius: 50%;
-  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.2l2.2 2.2 4.6-4.9' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat;
-}
-.me-hairs button.on::after {
-  right: 4px;
-  top: 4px;
-}
 .me-say {
   margin: 0;
   padding: 10px 14px;
@@ -2921,8 +2923,10 @@ h2.o-sub.o-sub {
   position: absolute;
   inset: -4px;
 }
-.me-swatches button.on {
-  box-shadow: 0 0 0 2px var(--face), 0 0 0 3.5px var(--accent);
+.me-swatches button.on::before {
+  --ck-x: 9px;
+  --ck-y: 9px;
+  box-shadow: 0 0 0 2px var(--face);
 }
 .me-chips {
   display: flex;

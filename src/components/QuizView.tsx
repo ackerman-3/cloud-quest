@@ -6,6 +6,22 @@ import { BackButton, Stage } from './Talk'
 
 type Phase = 'ask' | 'wrong' | 'right' | 'peek'
 
+/** 정답이 아닌 선택지와 그 이유. 선택지는 굵게, 이유는 다음 줄에 */
+function OtherOptions({ quiz }: { quiz: Quiz }) {
+  return (
+    <ul className="opt-whys">
+      {quiz.options
+        .filter((o) => o.id !== quiz.answer)
+        .map((o) => (
+          <li key={o.id}>
+            <b>{o.text}</b>
+            <span>{o.why}</span>
+          </li>
+        ))}
+    </ul>
+  )
+}
+
 export function QuizView({
   scene,
   quiz,
@@ -79,7 +95,12 @@ export function QuizView({
                 >
                   <span className="opt-key">{'ABCD'[i]}</span>
                   <span className="opt-text">{o.text}</span>
-                  {state && <Icon name={state === 'correct' ? 'check' : 'close'} size={18} width={3} />}
+                  {(state || pick === o.id) && (
+                    <em className="opt-mark">
+                      {state && (state === 'correct' ? '정답' : '오답')}
+                      <Icon name={state === 'wrong' ? 'close' : 'check'} size={18} width={3} />
+                    </em>
+                  )}
                 </button>
               )
             })}
@@ -95,7 +116,7 @@ export function QuizView({
                 setPhase('peek')
               }}
             >
-              모르겠어요 · 정답과 해설 보기
+              정답·해설 보기
             </button>
             <button className="go" disabled={!pick} onClick={submit}>
               제출
@@ -117,7 +138,7 @@ export function QuizView({
                   setPhase('peek')
                 }}
               >
-                건너뛰고 정답·해설 보기
+                정답·해설 보기
               </button>
               <button className="primary" onClick={retry}>
                 다시 풀기
@@ -132,15 +153,7 @@ export function QuizView({
             <p>{quiz.explain}</p>
             <details>
               <summary>다른 선택지는 왜 아닐까?</summary>
-              <ul>
-                {quiz.options
-                  .filter((o) => o.id !== quiz.answer)
-                  .map((o) => (
-                    <li key={o.id}>
-                      <b>{o.text}</b> — {o.why}
-                    </li>
-                  ))}
-              </ul>
+              <OtherOptions quiz={quiz} />
             </details>
             <div className="row-end">
               {reportButton}
@@ -156,19 +169,11 @@ export function QuizView({
           <div className="feedback peek">
             <b>정답: {correct.text}</b>
             <p>{quiz.explain}</p>
-            <ul>
-              {quiz.options
-                .filter((o) => o.id !== quiz.answer)
-                .map((o) => (
-                  <li key={o.id}>
-                    <b>{o.text}</b> — {o.why}
-                  </li>
-                ))}
-            </ul>
+            <OtherOptions quiz={quiz} />
             <div className="row-end">
               {reportButton}
               <button className="primary" onClick={retry}>
-                원래 문제로 돌아가 다시 풀기
+                다시 풀기
               </button>
             </div>
           </div>

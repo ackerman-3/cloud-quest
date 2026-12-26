@@ -169,7 +169,6 @@ export function NoteView({
                 )
               })}
             </ul>
-            <p className="muted tiny-note">항목을 누르면 자세한 설명이 펼쳐져요</p>
           </div>
         )
       case 'compare':
@@ -214,7 +213,7 @@ export function NoteView({
                 </li>
               ))}
             </ol>
-            <p className="muted tiny-note">단계를 누르면 구성도에서 그 서비스와 연결선이 파랗게 표시돼요</p>
+            <p className="muted tiny-note">단계를 누르면 구성도에 표시돼요</p>
           </div>
         )
       case 'keywords':

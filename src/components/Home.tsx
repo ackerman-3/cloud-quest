@@ -315,7 +315,7 @@ export function Home({
             {newNotices > 0 && <em className="g-num" aria-hidden="true">{newNotices > 9 ? '9+' : newNotices}</em>}
           </button>
           {lobby.map((m) => (
-            <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={onGift} aria-label={`${mateChars[m.id].name} — 사무실로 가기`}>
+            <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={onGift} aria-label={`${mateChars[m.id].name}, 사무실로 가기`}>
               <Sprite cfg={mateChars[m.id]} flip={m.flip} className="lobby-sprite" />
             </button>
           ))}
@@ -430,7 +430,7 @@ export function Home({
           <p className="card locked-note">
             <PixelArt name="i_lock" className="pj-lock" />
             <span>
-              {LEVELS[tab - 2].diff} 프로젝트를 {LEVELS[tab - 1].need}건 완료하면 "{LEVELS[tab - 1].name}"로 승급해 열려요.
+              {LEVELS[tab - 2].diff} 프로젝트를 {LEVELS[tab - 1].need}건 완료하면 열려요.
             </span>
           </p>
         )}
@@ -574,7 +574,7 @@ export function Home({
             </button>
           )}
         </div>
-        {recent.length === 0 && <p className="muted">아직 완료한 프로젝트가 없어요. 신입 프로젝트부터 시작해 보세요.</p>}
+        {recent.length === 0 && <p className="muted">아직 완료한 프로젝트가 없어요.</p>}
         <ul className="g-rows history">
           {recent.slice(0, moreRecent ? RECENT.more : RECENT.short).map(({ ts, c, x }) => {
             const p = PROJECTS.find((y) => y.id === (c ?? x)!.projectId)
@@ -617,7 +617,7 @@ export function Home({
           setTab(1)
         }}
       />
-      <footer className="foot">학습용 시나리오이며 실제 서비스 가격·할당량은 AWS 문서를 확인하세요.</footer>
+      <footer className="foot">실제 가격과 할당량은 AWS 문서에서 확인하세요.</footer>
         </>
       )}
     </div>

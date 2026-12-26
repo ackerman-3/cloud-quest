@@ -13,6 +13,7 @@
   --soft: #e6eeff;
   --soft-d: #c8d7f9;
   --pick: #d3e0fc;
+  --sel: #dbe6fd;
   --line: #dce6fb;
   --rule: #e6ecfa;
   --field: #7b8fba;
@@ -26,6 +27,7 @@
   --off-ink: #5a6782;
   --home: #c0d3fb;
   --home-on: #6f97ee;
+  --home-warm: #f3dfc6;
   --veil: rgba(24, 38, 82, 0.5);
   --tag-ink: #45547a;
   --go: #ffd54a;
@@ -641,6 +643,25 @@ textarea.g-input {
   color: #8f2a24;
 }
 
+/* 고른 것(2026-12-26): 테두리 없이 옅은 바탕(--sel)과 체크 원. 체크 자리는 --ck-x, --ck-y로 옮긴다 */
+:is(.ib-who button, .o-tile, .o-snack, .pal-card, .me-personas button, .me-hairs button, .me-chips button) {
+  position: relative;
+}
+:is(.ib-who button, .o-tile, .o-snack, .pal-card, .me-personas button, .me-hairs button, .me-chips button).on {
+  background: var(--sel);
+}
+:is(.ib-who button, .o-tile, .o-snack, .pal-card, .me-personas button, .me-hairs button, .me-chips button).on::after,
+.me-swatches button.on::before {
+  content: '';
+  position: absolute;
+  right: var(--ck-x, 6px);
+  top: var(--ck-y, 6px);
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.6 6.2l2.2 2.2 4.6-4.9' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / 11px no-repeat;
+}
+
 /* ── 떠 있는 알림 ── */
 .toast {
   position: fixed;
@@ -734,14 +755,33 @@ textarea.g-input {
   width: 52px;
   height: 52px;
   margin: -20px 0 4px;
+  position: relative;
   border-radius: 50%;
   background: var(--home);
   box-shadow: 0 0 0 3px var(--face);
 }
-.bottom-nav > button.bn-center.on .bn-icon {
+/* 홈 동그라미의 색은 바꿔 칠하지 않는다. 메뉴 위로 나온 부분은 아이폰이 다시 칠하지 않고 남길 때가 있어 두 색으로 갈라져 보였다.
+   색마다 한 겹씩 미리 칠해 두고(기본 .bn-icon, 홈 ::before, 사무실 ::after) 투명도만 한 번에 바꾼다 */
+.bn-center .bn-icon::before,
+.bn-center .bn-icon::after {
+  content: '';
+  position: absolute;
+  inset: -0.5px;
+  border-radius: 50%;
   background: var(--home-on);
+  opacity: 0;
+  will-change: opacity;
+}
+.bn-center .bn-icon::after {
+  background: var(--home-warm);
+}
+.bn-center.on .bn-icon::before,
+html.office-warm .bn-center .bn-icon::after {
+  opacity: 1;
 }
 .bn-center .bn-icon img {
+  position: relative;
+  z-index: 1;
   width: 38px;
   height: 38px;
 }
@@ -864,7 +904,7 @@ textarea.g-input {
   z-index: 200;
   display: grid;
   place-items: center;
-  padding: 12px;
+  padding: calc(12px + var(--sat)) 12px 12px;
   background: var(--veil);
 }
 .modal-body {

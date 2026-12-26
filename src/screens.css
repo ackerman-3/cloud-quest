@@ -16,12 +16,13 @@ html { touch-action: pan-x pan-y; }
   input, select, textarea { font-size: 16px !important; }
 }
 
-/* 상태바 자리를 머리글과 같은 색으로 채운다. 아이폰 듀오처럼 시계·카메라가 옆에 오는 화면에서는 그 옆 자리도 채운다 */
+/* 상태바 자리를 머리글과 같은 색으로 채운다. 아이폰 듀오처럼 시계·카메라가 옆에 오는 화면에서는 그 옆 자리도 채운다.
+   머리글(30)보다는 위, 창의 어두운 배경(38 이상)보다는 아래에 두어 창이 열리면 상태바 자리도 함께 어두워진다 */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
-  z-index: 1000;
+  z-index: 35;
   border: 0 solid var(--bar);
   border-width: var(--sat) env(safe-area-inset-right, 0px) 0 env(safe-area-inset-left, 0px);
   pointer-events: none;

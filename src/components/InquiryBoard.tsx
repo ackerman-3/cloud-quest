@@ -212,7 +212,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
         </button>
       </div>
       <small id="ib-nick-note" className={badNick ? 'bad' : ''} role={badNick ? 'alert' : undefined}>
-        {badNick ?? '실명이나 연락처는 쓰지 마세요. 다른 사람과 닉네임이 같을 수 있어요.'}
+        {badNick ?? '실명이나 연락처 같은 개인정보는 쓰지 마세요.'}
       </small>
     </div>
   )
@@ -228,7 +228,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
               void refreshNotices()
               if (section === 'ask') setRefresh((n) => n + 1)
             }}
-            aria-label="새로고침"
+            aria-label="다시 불러오기"
             disabled={section === 'ask' && !now}
           >
             <Icon name="refresh" size={22} />
@@ -290,7 +290,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
               <section className="ib-intro">
                 <div>
                   <h2>무엇이든 편하게 남겨 주세요</h2>
-                  <p>익명으로 문의와 의견을 나눠 보세요.</p>
+                  <p>글은 익명으로 올라가요.</p>
                 </div>
                 <button type="button" className="primary" onClick={() => go('compose')}>
                   글쓰기
@@ -349,7 +349,6 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
                 <div className="ib-empty">
                   <PostIcon id={tab === 'all' ? 'question' : tab} />
                   <b>{search || mine || tab !== 'all' ? '조건에 맞는 글이 없어요' : '아직 글이 없어요'}</b>
-                  <p>{search || mine || tab !== 'all' ? '분류나 검색어를 바꿔 보세요.' : '궁금한 점이나 의견을 처음으로 남겨 보세요.'}</p>
                 </div>
               )}
               {!!now?.list?.posts.length && (
@@ -391,18 +390,17 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
               )}
               <p className="ib-privacy lock">
                 <PixelArt name="i_lock" />
-                <span>비공개 글은 쓴 기기와 운영자에게만 보여요. 기기를 바꾸거나 앱을 지우면 다시 볼 수 없어요.</span>
+                <span>비공개 글은 기기를 바꾸거나 앱을 지우면 다시 볼 수 없어요.</span>
               </p>
             </>
           ))}
 
         {view === 'compose' && (
           <form className="card ib-compose" onSubmit={submitPost}>
-            <h2>{report ? '어떤 점이 궁금한가요?' : '어떤 이야기를 남길까요?'}</h2>
             {nickBar}
             {draft.context ? (
               <div className="ib-context">
-                <small>문제 문의에 함께 보내는 정보</small>
+                <small>함께 보내는 정보</small>
                 <b>{draft.context}</b>
               </div>
             ) : (
@@ -420,7 +418,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
             )}
             <label className="ib-field">
               제목
-              <input className="g-input" required maxLength={TITLE_MAX} placeholder="한눈에 알 수 있는 제목" value={draft.title} disabled={working} onChange={(e) => edit({ ...draft, title: e.target.value })} />
+              <input className="g-input" required maxLength={TITLE_MAX} value={draft.title} disabled={working} onChange={(e) => edit({ ...draft, title: e.target.value })} />
               <small>
                 {boardLength(draft.title)}/{TITLE_MAX}
               </small>
@@ -445,10 +443,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
                 </button>
               </div>
             </fieldset>
-            <p className="ib-privacy">
-              글에도 이름, 연락처 같은 개인정보는 적지 마세요.
-              {draft.is_private && ' 비공개 글은 이 기기에서만 다시 볼 수 있고, 기기를 바꾸거나 앱을 지우면 볼 수 없어요.'}
-            </p>
+            {draft.is_private && <p className="ib-privacy">비공개 글은 기기를 바꾸거나 앱을 지우면 다시 볼 수 없어요.</p>}
             <div className="ib-actions">
               <button type="button" className="ghost" disabled={working} onClick={back}>
                 취소
@@ -552,7 +547,7 @@ export function InquiryBoard({ onBack, onWriting, report = null }: { onBack: () 
                   {nickBar}
                   <label className="ib-field">
                     답글 쓰기
-                    <textarea className="g-input" rows={3} required maxLength={REPLY_MAX} value={reply} disabled={working} onChange={(e) => setReply(e.target.value)} placeholder="개인정보는 적지 마세요" />
+                    <textarea className="g-input" rows={3} required maxLength={REPLY_MAX} value={reply} disabled={working} onChange={(e) => setReply(e.target.value)} placeholder="답글을 적어 주세요" />
                     <small>{boardLength(reply)}/1,500</small>
                   </label>
                   <div className="ib-actions">

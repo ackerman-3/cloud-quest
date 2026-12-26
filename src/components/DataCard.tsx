@@ -87,7 +87,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
       a.download = name
       a.click()
       setTimeout(() => URL.revokeObjectURL(a.href), 2000)
-      good('백업 파일을 내려받았어요. 아이폰은 "파일" 앱의 다운로드 폴더에 저장돼요.')
+      good('백업 파일을 저장했어요. 다운로드 폴더에 있어요.')
     }
     backedUp()
     close()
@@ -119,7 +119,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
     }
     setIc({ at: r.at ?? Date.now() })
     backedUp()
-    good('iCloud에 백업했어요. 같은 Apple ID로 로그인한 아이폰에서 불러올 수 있어요.')
+    good('iCloud에 백업했어요.')
     return true
   }
   const icLoad = async () => {
@@ -134,7 +134,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
     if (on && !(await icSave())) return
     setICloudAuto(on)
     setIcAuto(on)
-    good(on ? '자동 백업을 켰어요. 기록이 바뀌면 잠시 뒤 iCloud에 저장돼요.' : '자동 백업을 껐어요.')
+    good(on ? '자동 백업을 켰어요.' : '자동 백업을 껐어요.')
   }
 
   const days = progress.lastBackup ? Math.max(0, Math.floor((now - progress.lastBackup) / 86400000)) : null
@@ -153,11 +153,11 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
           <h2>데이터</h2>
           <small className={late ? 'g-tag dt-late' : 'muted'}>{when}</small>
         </div>
-        <p className="dt-about">{autoOn ? '기록이 바뀌면 iCloud에 자동으로 백업돼요.' : '기록은 이 기기에만 저장돼요. 기기를 바꾸거나 앱을 지우기 전에 백업해 주세요.'}</p>
+        {!autoOn && <p className="dt-about">기록은 이 기기에만 저장돼요. 기기를 바꾸거나 앱을 지우기 전에 백업해 주세요.</p>}
         <div className="dt-rows">
-          <Row title="백업하기" sub="파일로 저장하거나 내용 복사" onClick={() => show('save')} />
-          <Row title="불러오기" sub="백업 파일이나 복사한 내용으로 복원" onClick={() => show('load')} />
-          {icloudOn && <Row title="iCloud 백업" sub="백업, 불러오기, 자동 백업" onClick={() => show('icloud')} />}
+          <Row title="백업하기" onClick={() => show('save')} />
+          <Row title="불러오기" onClick={() => show('load')} />
+          {icloudOn && <Row title="iCloud 백업" onClick={() => show('icloud')} />}
           <Row title="기록 초기화" danger onClick={() => show('reset')} />
         </div>
         {!open && note}
@@ -185,8 +185,8 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
           {(close) => (
             <>
               <div className="dt-rows">
-                <Row title="파일로 저장" sub="보관해 두면 다른 기기에서도 불러올 수 있어요" onClick={() => void download(close)} />
-                <Row title="내용 복사" sub="메모 앱 등에 붙여 넣어 보관해요" onClick={() => void copy(close)} />
+                <Row title="파일로 저장" sub="다른 기기에서도 불러올 수 있어요" onClick={() => void download(close)} />
+                <Row title="내용 복사" onClick={() => void copy(close)} />
               </div>
               <p className="dt-about">게시판에 쓴 글은 백업에 들어가지 않아요.</p>
               {note}
@@ -236,7 +236,6 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
               </div>
             </form>
           )}
-          <p className="dt-about">Safari와 홈 화면 앱의 기록은 따로예요. 한쪽에서 백업해 다른 쪽에서 불러오면 옮길 수 있어요.</p>
           {open === 'load' && note}
         </Sheet>
       )}
@@ -263,7 +262,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
             <input type="checkbox" checked={icAuto} disabled={icWait} onChange={(e) => (e.target.checked && icAt ? setAsk({ kind: 'auto' }) : void toggleAuto(e.target.checked))} />
             기록이 바뀌면 iCloud에 자동으로 백업
           </label>
-          <p className="dt-about">앱을 지웠다 다시 깔거나 새 아이폰으로 바꿔도 같은 Apple ID면 불러올 수 있어요.</p>
+          <p className="dt-about">앱을 다시 깔거나 기기를 바꿔도 같은 Apple ID면 불러올 수 있어요.</p>
           {note}
         </Sheet>
       )}

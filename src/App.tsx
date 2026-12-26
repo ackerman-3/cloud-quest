@@ -17,7 +17,7 @@ import { Study } from './components/Study'
 import { InquiryBoard } from './components/InquiryBoard'
 import { refreshNotices, useNotices } from './notices'
 import { castProject } from './data/cast'
-import { ATTEND_GOLD, GOLD, PRACTICE_RATE } from './data/rewards'
+import { ATTEND_GOLD, GOLD } from './data/rewards'
 import { PROJECTS, LEVELS } from './data/projects'
 import { TitleAward } from './components/TitleAward'
 import { addAwards, canShowAwards } from './titleAward'
@@ -257,7 +257,7 @@ export default function App() {
         <div className="card result-card">
           <small className="kick">{kindName} 다시 하기 완료</small>
           <h1>{project.title}</h1>
-          {view.x.peeked && <p className="muted">해설을 참고했어요. 보상은 절반만 받아요.</p>}
+          {view.x.peeked && <p className="muted">해설을 참고해 보상은 절반이에요.</p>}
           <div className="g-sum">
             <GoldCell gold={g + t} have={goldBalance(progress)} />
           </div>
@@ -266,10 +266,8 @@ export default function App() {
               다시 하기 {g}{GOLD} · 칭호 {t}{GOLD}
             </p>
           )}
-          {g === 0 && <p className="muted">오늘 이미 이 프로젝트의 {kindName}를 다시 해서 골드는 지급되지 않았어요.</p>}
-          <p className="muted">
-            다시 하기는 오늘 완료 수·별점·승급에는 반영되지 않아요. 보상은 프로젝트 기본 골드의 {Math.round(PRACTICE_RATE[view.x.kind] * 100)}%예요.
-          </p>
+          {g === 0 && <p className="muted">오늘은 이미 골드를 받았어요.</p>}
+          <p className="muted">완료 수·별점·승급에는 반영되지 않아요.</p>
           <button className="primary" onClick={() => practice(project.id, view.x.kind)}>
             한 번 더 하기
           </button>
@@ -353,7 +351,7 @@ export default function App() {
           <small className="kick">프로젝트 완료</small>
           <h1>{project.title}</h1>
           <Stars n={view.c.stars} className="big" />
-          {view.c.peeked && <p className="muted">해설을 참고해 완료했어요. 다음에는 스스로 풀어 별 3개에 도전해 보세요.</p>}
+          {view.c.peeked && <p className="muted">해설을 참고했어요. 다음엔 별 3개에 도전해 보세요.</p>}
           {(() => {
             const g = completionGold(view.c)
             const t = titleGold(view.newTitles)
@@ -371,9 +369,8 @@ export default function App() {
                     {view.c.review ? '복습' : '프로젝트'} {won(g)}{GOLD} · 칭호 {t}{GOLD}
                   </p>
                 )}
-                {view.c.counted && view.c.review && <p className="muted">다른 날 다시 완료해 복습으로 기록했어요.</p>}
-                {!view.c.counted && <p className="muted">오늘 이미 완료한 프로젝트라 완료 수에는 더하지 않았어요.</p>}
-                {g === 0 && <p className="muted">오늘 이미 받은 프로젝트라 완료 골드는 지급되지 않았어요.</p>}
+                {view.c.counted && view.c.review && <p className="muted">복습으로 기록했어요.</p>}
+                {!view.c.counted && <p className="muted">오늘 이미 완료해서 완료 수와 골드는 그대로예요.</p>}
               </>
             )
           })()}

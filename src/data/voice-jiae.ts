@@ -41,7 +41,7 @@ export const VOICE_JIAE: Record<string, string> = {
   'insure-migration/2/q': '3TB를 옮기는 동안에도 원본에 계속 쓰기가 일어나. 중단을 최소화하는 DMS 작업 유형은?',
   'insure-migration/4/1': '전환 전에 DMS 데이터 검증으로 행 단위 비교를 돌려 둔 게 효과 있었어. 나이스!',
   'group-tgw/0/1': 'VPC가 n개면 피어링은 최대 n(n-1)/2개야. 게다가 피어링은 전이 라우팅이 안 돼.',
-  'group-tgw/2/q': 'VPC A–B, B–C가 피어링돼 있어. A에서 C로 통신할 수 있을까?',
+  'group-tgw/2/q': 'VPC A와 B, B와 C가 피어링돼 있어. A에서 C로 통신할 수 있을까?',
   'delivery-container/0/1': '이미지는 이미 Docker로 만들고 있다니까, 컨테이너 오케스트레이션으로 가면 돼.',
   'delivery-container/2/q': '컨테이너를 돌릴 서버(EC2)의 패치·용량 관리까지 AWS에 맡기려면 ECS의 어떤 시작 유형을 쓸까?',
   'delivery-container/5/1': '다음 단계로 CPU 사용률에 맞춘 ECS 서비스 Auto Scaling도 걸어 둬.',
