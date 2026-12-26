@@ -19,10 +19,11 @@ const { markTitlesSeen, startTitlesSeen, TITLES_SEEN_KEY, unseenTitles } = await
 const { addAwards, canShowAwards } = await import('../src/titleAward')
 type Progress = import('../src/store').Progress
 
-const day = (n: number) => S.today(new Date(2026, 0, 1 + n))
+const noon = (n: number) => new Date(2026, 10, 20 + n, 12) // 앱을 공개한 뒤의 날짜여야 백업으로 불러올 수 있다
+const day = (n: number) => S.today(noon(n))
 const base = (): Progress => S.emptyProgress()
 let ts = 0
-const c = (id: string, n: number, stars = 2, x: object = {}) => ({ projectId: id, date: day(n), ts: ++ts, stars, peeked: false, counted: true, review: false, ...x })
+const c = (id: string, n: number, stars = 2, x: object = {}) => ({ projectId: id, date: day(n), ts: noon(n).getTime() + ++ts, stars, peeked: false, counted: true, review: false, ...x })
 const has = (p: Progress, id: string) => S.ownedTitles(p).has(id)
 /** 바로 앞까지는 없고 딱 채우면 생기는지 */
 const edge = (id: string, need: number, make: (n: number) => Progress) => {
@@ -85,9 +86,9 @@ console.log('OK 칭호 28개 조건 경계값')
 assert.ok(ids.length >= 30 && hard.length > 8 && paid.length >= 5, '프로젝트·가구 수가 조건보다 많음')
 const every: Progress = {
   ...base(),
-  completions: [c(ids[0], 0, 2), ...ids.map((id) => c(id, 1, 3)), ...Array.from({ length: 30 }, (_, d) => c(ids[0], d + 2, 3, { review: true }))],
+  completions: [c(ids[0], 0, 2), ...ids.map((id) => c(id, 1, 3, { review: id === ids[0] })), ...Array.from({ length: 30 }, (_, d) => c(ids[0], d + 2, 3, { review: true }))],
   attendance: Array.from({ length: 30 }, (_, d) => day(d)),
-  talks: SEAT_IDS.map((s) => ({ ts: 1, to: s, date: day(0) })),
+  talks: SEAT_IDS.map((s) => ({ ts: noon(0).getTime(), to: s, date: day(0) })),
   gifts: SEAT_IDS.flatMap((s) => GIFTS.map((g) => ({ ts: 1, to: s, item: g.id, cost: g.price, points: g.points }))),
   purchases: paid.slice(0, 5).map((f) => ({ ts: 1, item: f.id, cost: f.price })),
 }
@@ -173,7 +174,7 @@ console.log('OK 칭호 획득 창 조건')
   const old = S.importJson(JSON.stringify(first))!
   assert.deepEqual([old.completions, old.dailyGoal, S.ownedTitles(old).has('design-1')], [first.completions, 3, true])
   // 예전 인물 id로 남은 대화 기록도 자리로 센다
-  assert.ok(has(S.importJson(JSON.stringify({ ...first, talks: ['jake', 'jiae', 'yeager'].map((to) => ({ ts: 1, to, date: day(0) })) }))!, 'team-1'))
+  assert.ok(has(S.importJson(JSON.stringify({ ...first, talks: ['jake', 'jiae', 'yeager'].map((to) => ({ ts: noon(0).getTime(), to, date: day(0) })) }))!, 'team-1'))
   const why = (t: string) => {
     const r = S.readBackup(t)
     assert.ok('why' in r, t.slice(0, 40))

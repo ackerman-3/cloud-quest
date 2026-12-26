@@ -47,10 +47,10 @@ const OTHER = test ? '' : 'test:' // 같은 출처를 쓰는 다른 페이지
 const progress = JSON.stringify({
   version: 1,
   completions: [
-    { projectId: 'flower', date: '2026-12-01', ts: 1764547200000, stars: 3, peeked: false, counted: true, review: false },
-    { projectId: 'flower', date: '2026-12-05', ts: 1764892800000, stars: 2, peeked: true, counted: true, review: true },
+    { projectId: 'flower', date: '2026-12-01', ts: 1796083200000, stars: 3, peeked: false, counted: true, review: false },
+    { projectId: 'flower', date: '2026-12-05', ts: 1796428800000, stars: 2, peeked: true, counted: true, review: true },
   ],
-  dailyGoal: 2, attendance: ['2026-12-01', '2026-12-05'], purchases: [{ item: 'shelf_basic', ts: 1764892900000, cost: 0 }],
+  dailyGoal: 2, attendance: ['2026-12-01', '2026-12-05'], purchases: [{ item: 'shelf_wood', ts: 1796428900000, cost: 300 }],
   gifts: [], talks: [], practices: [], seenEpisodes: ['lead-1'], team: ['lead', 'senior', 'peer'],
 })
 const { PROJECTS } = await import('../src/data/projects')
