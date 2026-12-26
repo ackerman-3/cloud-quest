@@ -614,3 +614,11 @@ scripts/check-answers.ts  정답 자동 점검
 - 테스트 페이지는 웹이라 GitHub 줄이 보인다. 앱에서 보이는 글은 `npm run build:app`의 화면에 `CQ_APP.bundled`를 넣어 확인한다.
 - **서버의 예전 자료를 지우기 전에는 실제 앱에 올리지 않는다**(SERVER-SETUP.md "할 일: 예전 자료"). 이 순서는 배포 검사가 막아 주지 않는다. 시행일이 비어 있는 동안만 배포가 멈춘다.
 - 검사: check-privacy.ts(앱에 웹과 없앤 기능 이야기가 없는지, 앱이 다루는 정보가 남아 있는지).
+
+## 53. 예전 자료를 지우는 SQL (2026-12-26, 초안. 실제 서버에서 실행하지 않음)
+- 파일: `supabase/old-data-delete.sql`(삭제, 되돌릴 수 없음), `old-data-check.sql`(개수만 보기, 삭제 전과 뒤에 모두 씀). 순서, 확인 창, 남는 것은 SERVER-SETUP.md "예전 자료 지우기".
+- 지우는 것: 운영자가 아닌 계정과 표 8개(`profiles`, `progress`, `board_posts`, `board_comments`, `direct_messages`, `dm_read_cursors`, `dm_push_subscriptions`, `dm_push_sent`)의 모든 줄. 남기는 것: 운영자 계정 2개, `board_admins`, `anon_board_…`, `notices`, 모든 구조.
+- 삭제 SQL은 한 트랜잭션이다. 운영자 2명, 표마다 2026-12-26에 센 개수 이하, 그 뒤에 생긴 계정 없음, 모르는 외래 키와 삭제 트리거 없음을 먼저 보고, 지운 뒤에는 public의 나머지 표 전부(개수와 내용)와 운영자 계정이 그대로인지 본다. 하나라도 다르면 모두 취소된다. **멈췄을 때 숫자를 올려서 넘기지 말고 왜 늘었는지 먼저 본다.**
+- 삭제 뒤 검사는 새로 만들지 않고 이미 있는 `supabase/tests/`의 검사 SQL 네 개를 쓴다. 스스로 만든 자료로 검사하고 되돌리므로 예전 자료가 없어도 된다.
+- 삭제 뒤에는 `profiles`로 운영자를 찾는 `notices.sql`, `board-admin.sql`, `board-admin-sooo2.sql`을 다시 실행하지 않는다.
+- 검사: test-board.ts "예전 자료 지우기". PGlite(저장소 밖 임시 폴더)에서 예전 로그인 기능을 닫은 상태와 닫지 않은 상태 둘 다로, 센 개수와 같은 가짜 자료를 넣어 삭제, 다시 실행, 멈춰야 하는 경우 9가지, 지운 뒤 확인이 취소하는 경우 2가지, 닫기와 되돌리기와 검사 SQL까지 확인. auth 쪽 표는 흉내 낸 것이다. **실제 서버와 Supabase의 진짜 auth 표에서는 확인하지 않음.**

@@ -342,6 +342,21 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   for (const f of ['src/admin/api.ts', 'src/board.ts', 'src/server.ts']) for (const n of loginNames) assert.ok(!read(f).includes(`'${n}'`), `${f}: 닫을 ${n}을 씀`)
   for (const f of ['old-login-close', 'old-login-close-undo', 'old-login-check']) assert.ok(!/\b(drop (?!table public\.direct_messages')|truncate|delete from|insert into|create |alter (?!publication supabase_realtime ))/i.test(login(f)), `${f}: 표나 자료를 건드림`)
   console.log('OK 예전 로그인 기능 닫기 SQL 구성(파일만 읽고 서버에는 접속하지 않음)')
+
+  // 예전 자료 지우기: 되돌릴 수 없으므로 지울 표가 정해진 8개뿐이고, 남길 표는 이름도 지우는 쪽에 없어야 한다
+  const [purge, count] = [login('old-data-delete'), login('old-data-check')]
+  const gone = ['board_comments', 'board_posts', 'direct_messages', 'dm_push_sent', 'dm_push_subscriptions', 'dm_read_cursors', 'profiles', 'progress']
+  const limits = JSON.parse(purge.match(/v_max constant jsonb := '([^']+)'/)![1])
+  const order = [...purge.match(/v_order constant text\[\] := array\[([^\]]+)\]/)![1].matchAll(/'(\w+)'/g)].map((m) => m[1])
+  assert.deepEqual([Object.keys(limits).sort(), [...order].sort()], [gone, gone], '지울 표와 개수 제한이 정해진 8개')
+  assert.deepEqual(gone.map((t) => limits[t]), [7, 3, 2, 2, 6, 17, 12, 12], '2026-12-26에 센 개수')
+  assert.deepEqual([...purge.matchAll(/delete from (\S+)([^;]*);/g)].map((m) => m[1] + m[2]), ["public.%I', v_name)", 'auth.users where id = any(v_old) and id <> all(v_admins)'], '지우는 문장은 두 개뿐')
+  assert.ok(purge.trimStart().startsWith('begin;') && purge.match(/\bcommit;/g)?.length === 1, '한 트랜잭션')
+  assert.ok(!/\b(drop|truncate|alter|create|grant|revoke|insert into|update)\s/i.test(purge), '표 구조와 권한은 건드리지 않음')
+  assert.ok(!/\b(drop|truncate|delete|alter|create|grant|revoke|insert|update)\s/i.test(count), '보기 SQL은 아무것도 바꾸지 않음')
+  for (const f of [purge, count]) assert.ok(!/nickname|username|email|status_msg|\bbody\b|\btitle\b/i.test(f), '개인 정보와 내용은 읽지 않음')
+  for (const t of [...gone, 'board_admins', 'notices']) assert.ok(count.includes(`from public.${t})`), `보기 SQL이 ${t}을 셈`)
+  console.log('OK 예전 자료 지우기 SQL 구성(파일만 읽고 서버에는 접속하지 않음)')
 }
 
 // ── 사용자 앱과 운영자 페이지 분리 ──
