@@ -323,6 +323,27 @@ console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
   for (const f of ['src/admin/api.ts', 'src/board.ts', 'src/notices.ts']) for (const n of closed) assert.ok(!read(f).includes(`'${n}'`), `${f}: 닫을 함수 ${n}을 씀`)
   for (const f of ['old-board-close', 'old-board-close-undo', 'old-board-check']) assert.ok(!/\b(drop (?!policy)|truncate|delete from|update |insert into|alter )/i.test(bare(`supabase/${f}.sql`)), `${f}: 표나 글을 건드림`)
   console.log('OK 옛 게시판 닫기 SQL 구성(파일만 읽고 서버에는 접속하지 않음)')
+
+  // 예전 로그인 기능 닫기: 닫는 것과 여는 것이 같아야 되돌렸을 때 처음과 같다. 지금 쓰는 함수는 건드리지 않는다
+  const login = (f: string) => bare(`supabase/${f}.sql`).replace(/\r\n/g, '\n')
+  const [shut, reopen] = [login('old-login-close'), login('old-login-close-undo')]
+  const expected = [...shut.matchAll(/^ {4}'((?:table|column|function) [^']+)',?$/gm)].map((m) => m[1]).sort()
+  const opened: string[] = []
+  for (const [, what, targets, roles] of reopen.matchAll(/grant ([\s\S]*?) on (?:function\s)?([\s\S]*?)\s+to ([\w, ]+);/g))
+    for (const role of roles.split(', '))
+      for (const [, name, args] of targets.matchAll(/public\.(\w+)(\([^)]*\))?/g))
+        if (what === 'execute') opened.push(`function ${name}${args.replace('timestamptz', 'timestamp with time zone')} ${role} EXECUTE`)
+        else for (const [, verb, cols] of what.matchAll(/(\w+)(?: \(([^)]*)\))?(?:, |$)/g))
+          for (const c of cols?.split(', ') ?? ['']) opened.push(`${c ? 'column' : 'table'} ${name}${c && '.' + c} ${role} ${verb.toUpperCase()}`)
+  assert.equal(expected.length, 30)
+  assert.deepEqual(opened.sort(), expected, '되돌리기가 거둔 권한만 정확히 다시 줌')
+  const revoked = [...shut.slice(shut.indexOf('revoke execute')).matchAll(/public\.(\w+)/g)].map((m) => m[1])
+  const loginNames = [...new Set(expected.map((x) => x.split(/[ .(]/)[1]))].sort()
+  assert.deepEqual([...new Set(revoked)].sort(), loginNames, '예상 목록과 거두는 목록이 같음')
+  assert.ok(loginNames.every((n) => !/^(board_|anon_board_|notice_)/.test(n)), '운영자 로그인, 문의, 공지는 닫지 않음')
+  for (const f of ['src/admin/api.ts', 'src/board.ts', 'src/notices.ts', 'src/server.ts']) for (const n of loginNames) assert.ok(!read(f).includes(`'${n}'`), `${f}: 닫을 ${n}을 씀`)
+  for (const f of ['old-login-close', 'old-login-close-undo', 'old-login-check']) assert.ok(!/\b(drop (?!table public\.direct_messages')|truncate|delete from|insert into|create |alter (?!publication supabase_realtime ))/i.test(login(f)), `${f}: 표나 자료를 건드림`)
+  console.log('OK 예전 로그인 기능 닫기 SQL 구성(파일만 읽고 서버에는 접속하지 않음)')
 }
 
 // ── 사용자 앱과 운영자 페이지 분리 ──

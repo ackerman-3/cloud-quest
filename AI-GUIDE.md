@@ -589,3 +589,12 @@ scripts/check-answers.ts  정답 자동 점검
   - SQL이 없는 서버에서는 함수가 없다는 답(`unready`)이 와서 운영자 페이지의 차단 버튼은 눌리지 않고 안내가 나온다. 미리보기에서는 `cloud-quest-demo-mode`를 `no-block`으로 두면 볼 수 있다.
   - 한계: 앱을 지우고 다시 깔면 새 기기로 보인다. 차단 여부는 보내기를 눌렀을 때 알 수 있다.
 - 검사: `test-board.ts` "문의 차단", `test-app-bundle.ts` "버전", `check-privacy.ts`. SQL은 PGlite(저장소 밖 임시 폴더)에서 두 닫기 SQL이 적용된 상태로 시작해 적용, 재실행, 되돌리기, 다시 적용과 기존 권한 검사 두 개까지 확인. **실제 아이폰, VoiceOver는 확인하지 않음.**
+
+## 50. 예전 로그인 기능 닫기 SQL (2026-12-26, 초안. 실제 서버에서 실행하지 않음)
+- 로그인을 없앤 뒤에도 예전 계정이 서버를 직접 부르면 쓸 수 있는 것(랭킹, 기록 동기화, 프로필, 1:1 메시지)을 닫는다. 함수 8개, 표 5개, 권한 30개. 앱, 운영자 페이지, 아이폰 저장소에는 쓰는 곳이 없다. 가입 함수 `signup`은 `profiles`를 service_role로 쓰므로 영향이 없다.
+- 파일: `supabase/old-login-close.sql`, `old-login-close-undo.sql`, `old-login-check.sql`(보기만), `tests/old-login-close-access.sql`. 순서와 SQL 밖에 남은 것은 SERVER-SETUP.md "예전 로그인 기능 닫기".
+- 닫는 SQL은 지금 권한이 목록 30줄과 다르면 아무것도 바꾸지 않고 멈춘다. 목록에 없는 권한을 거두면 되돌리기로 되살릴 수 없기 때문이다.
+- 운영자 로그인은 `board_meta` → `board_is_admin` → 표 `board_admins`만 보고 `profiles`에는 기대지 않는다.
+- `direct_messages`를 실시간 발행에서 뺀다. 삭제 알림에는 읽기 조건(RLS)이 적용되지 않는다(Supabase 문서).
+- 검사 SQL에 임시 표를 만들지 않는다. Supabase가 보안 규칙 경고 창을 띄운다. 번호는 `set_config(…, true)`에 적는다.
+- 검사: test-board.ts "예전 로그인 기능 닫기". PGlite(저장소 밖 임시 폴더)에서 오늘 실행한 SQL 세 개가 적용된 상태로 적용, 재실행, 되돌리기, 다시 적용, 운영자 로그인, 문의, 답변, 차단, 공지를 확인. **실제 서버와 pg_cron 예약 작업은 확인하지 않음.**
