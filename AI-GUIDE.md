@@ -363,7 +363,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 공지사항: 홈 라운지 왼쪽 위 종 모양 버튼 → App view `notices` → `components/Notices.tsx`. 안 본 공지 수를 빨간 숫자로 표시(본 공지 id는 이 기기 `cloud-quest-notices-seen-v1`).
   - 서버: `supabase/notices.sql`(테이블 `notices`, 함수 `notice_list`·`notice_save`·`notice_delete`). 읽기는 로그인 전에도 가능, 쓰기는 `board_is_admin()`이 확인. 같은 파일이 로그인 아이디 `sooo`를 관리자로 등록.
   - 앱: `src/notices.ts`(불러오기·등록), `src/data/notices.ts`(입력 검사), `cloud.ts` `callNoticeRpc`. 검사는 test-board.ts. 미리보기(데모 서버)에서는 아이디가 `sooo`인 계정이 관리자.
-  - CSS 주의: `.lobby-notice`는 하단 메뉴 위 말풍선(`bn-notice`)이 쓰는 이름이고, 홈 공지 버튼은 `.lobby-news`.
+  - 홈 공지 버튼(`.lobby-news`)은 2026-12-24에, 하단 메뉴 위 말풍선(`.bn-notice`)은 2026-12-26에 없앰(48절).
 - 사무실 탭만 갈색: `src/office-warm.css`. Office.tsx가 열려 있는 동안 `html.office-warm`을 붙임. 크기는 그대로 두고 색만 바꿈. 사무실 화면의 색을 고칠 때는 이 파일도 함께 볼 것.
 
 ## 27. Expo 아이폰 앱 (2026-12-18) — 25절보다 우선
@@ -562,3 +562,15 @@ scripts/check-answers.ts  정답 자동 점검
 - 8f7d605가 적던 `early`(예전 사용자 표시)는 뺐다. 처음 쓴 날만으로 알아볼 수 있기 때문이다. 테스트 페이지의 기록과 백업에는 남아 있을 수 있지만 읽지 않고 지우지도 않는다. **`early`라는 이름을 다른 뜻으로 다시 쓰지 않는다.**
 - 한계: 날짜는 기기에만 있어 백업 글을 고치거나 기기 시계를 바꾸면 달라진다. 앱을 지우거나 백업 없이 새 기기에서 시작하면 그날이 처음 쓴 날이 된다.
 - 검사: `npx tsx scripts/test-first-day.ts`(GitHub Actions에도 연결).
+
+## 48. 새 기능 말풍선 없앰, 테두리 있는 말풍선의 꼬리 (2026-12-26)
+- 하단 메뉴 위에 뜨던 "이제 동료를 직접 꾸밀 수 있어요!" 말풍선과 그 코드(`.bn-notice`)를 없앴다. 닫은 기기에 남은 값 `cloud-quest-notice-mates-2026-12`는 읽지도 지우지도 않는다. 원래 기기에만 있고 백업에는 없는 값이다.
+- 꼬리 오류의 원인: 몸통의 테두리는 `box-shadow`(둘레 1px, 아래 3px)인데 꼬리는 테두리 없는 흰 삼각형이었다. 꼬리가 아래 테두리를 덮어 끊고, 나머지는 뒤의 흰 카드에 묻혀 작은 흰 조각만 보였다.
+- 지금 꼬리가 있는 말풍선은 격려 한마디 `.g-say`(프로젝트·학습·기록 탭)뿐이다. 몸통에 테두리가 없고 색 있는 그림 위에 있어 흰 삼각형 하나로 충분하다.
+- 테두리가 있는 말풍선을 다시 만들 때는 꼬리를 두 겹으로 그린다. 테두리 색의 큰 삼각형(`::before`)을 먼저, 바탕색의 작은 삼각형(`::after`)을 그 위에 놓고 둘 다 몸통 아래 끝에 붙인다. 크롬과 WebKit에서 확인한 모양:
+```css
+.말풍선 { position: relative; background: var(--face); box-shadow: 0 0 0 1px var(--soft-d), 0 3px 0 var(--soft-d); }
+.말풍선::before, .말풍선::after { content: ''; position: absolute; top: 100%; left: 78%; translate: -50% 0; border: solid transparent; border-bottom: 0; }
+.말풍선::before { border-width: 12px; border-bottom: 0; border-top-color: var(--soft-d); }
+.말풍선::after { border-width: 8px; border-bottom: 0; border-top-color: var(--face); }
+```

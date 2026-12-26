@@ -3,7 +3,7 @@ import { Home } from './components/Home'
 import { Play } from './components/Play'
 import { Sprite } from './components/Sprite'
 import { Office } from './components/Office'
-import { Coin, Icon, Stars, won } from './components/Kit'
+import { Coin, Stars, won } from './components/Kit'
 import officeImg from './assets/office.webp'
 // 하단 메뉴 아이콘: scripts/nav-icons.ts가 만든 그림
 import navHome from './assets/nav/home.png'
@@ -24,7 +24,7 @@ import { addAwards, canShowAwards } from './titleAward'
 import { startTitlesSeen } from './titlesSeen'
 import { CHARS } from './data/characters'
 import { charsOf } from './data/mates'
-import { KEY_PREFIX, noteReset } from './env'
+import { noteReset } from './env'
 import { problemProjects } from './problems'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
 import { allowLessBackup, hasICloud, icloudAuto, icloudAutoSave } from './icloud'
@@ -115,24 +115,6 @@ export default function App() {
     void retireMessageWorker()
   }, [])
   const [notice, setNotice] = useState<string | null>(null)
-  // 새 기능 공지(사무실 꾸미기 개편): 아래 메뉴 '사무실' 위에 말풍선으로 띄운다. 닫거나 누르면 이 기기에서는 다시 안 보임
-  // 공지 내용을 바꿀 때는 키도 바꿔서, 예전 공지를 닫은 사람에게도 보이게 한다
-  const NOTICE_KEY = KEY_PREFIX + 'cloud-quest-notice-mates-2026-12'
-  const [newsOpen, setNewsOpen] = useState(() => {
-    try {
-      return localStorage.getItem(NOTICE_KEY) !== '1'
-    } catch {
-      return true
-    }
-  })
-  const closeNotice = () => {
-    setNewsOpen(false)
-    try {
-      localStorage.setItem(NOTICE_KEY, '1')
-    } catch {
-      /* noop */
-    }
-  }
   const [tab, setTab] = useState<Tab>('home')
   const goTab = (t: Tab) => {
     setTab(t)
@@ -436,25 +418,6 @@ export default function App() {
         />
       )}
       <nav className="bottom-nav">
-        {newsOpen && tab !== 'office' && (
-          <div className="bn-notice" role="status">
-            <button
-              type="button"
-              className="lobby-notice-body"
-              onClick={() => {
-                closeNotice()
-                goTab('office')
-              }}
-            >
-              <em className="g-tag new">NEW</em>
-              <b>이제 동료를 직접 꾸밀 수 있어요!</b>
-              <small>성격·머리·옷을 골라 보세요</small>
-            </button>
-            <button type="button" className="lobby-notice-close" onClick={closeNotice} aria-label="공지 닫기">
-              <Icon name="close" size={16} />
-            </button>
-          </div>
-        )}
         {(
           [
             ['projects', navProjects, '프로젝트'],
