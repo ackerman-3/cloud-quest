@@ -188,7 +188,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
                 <Row title="파일로 저장" sub="다른 기기에서도 불러올 수 있어요" onClick={() => void download(close)} />
                 <Row title="내용 복사" onClick={() => void copy(close)} />
               </div>
-              <p className="dt-about">게시판에 쓴 글은 백업에 들어가지 않아요.</p>
+              <p className="dt-about">보낸 문의는 백업에 들어가지 않아요.</p>
               {note}
             </>
           )}
@@ -281,7 +281,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
                 <li>동료 꾸미기, 팀워크, 대화와 선물 기록</li>
                 <li>진행 중인 프로젝트</li>
               </ul>
-              <p className="dt-about">하루 목표와 게시판에 쓴 글은 그대로예요.</p>
+              <p className="dt-about">하루 목표와 보낸 문의는 그대로예요.</p>
               {autoOn && <p className="bad-note">iCloud 자동 백업이 켜져 있어서 iCloud 백업도 잠시 뒤 빈 기록으로 바뀌어요. 남겨 두려면 먼저 자동 백업을 꺼 주세요.</p>}
               <div className="g-btns">
                 <button className="danger" onClick={() => setAsk({ kind: 'reset' })}>

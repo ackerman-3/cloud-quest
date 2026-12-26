@@ -158,7 +158,7 @@ function RankRewards({ progress, onOpen }: { progress: Progress; onOpen: () => v
   )
 }
 
-/** 홈 게시판 버튼 그림: 로고처럼 겹친 카드 */
+/** 홈 문의 버튼 그림: 로고처럼 겹친 카드 */
 function BoardArt() {
   return (
     <svg viewBox="0 0 32 32" aria-hidden="true">
@@ -309,9 +309,9 @@ export function Home({
               </i>
             </div>
           </div>
-          <button type="button" className="ghost lobby-board" onClick={onBoard} aria-label={newNotices > 0 ? `게시판, 새 공지 ${newNotices}개` : '게시판'}>
+          <button type="button" className="ghost lobby-board" onClick={onBoard} aria-label={newNotices > 0 ? `문의, 새 공지 ${newNotices}개` : '문의'}>
             <BoardArt />
-            <b>게시판</b>
+            <b>문의</b>
             {newNotices > 0 && <em className="g-num" aria-hidden="true">{newNotices > 9 ? '9+' : newNotices}</em>}
           </button>
           {lobby.map((m) => (

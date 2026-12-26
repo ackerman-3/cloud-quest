@@ -193,7 +193,7 @@ export default function App() {
     document.addEventListener('visibilitychange', onVis)
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
-  const [writing, setWriting] = useState(false) // 게시판에 글을 쓰는 중
+  const [writing, setWriting] = useState(false) // 문의를 쓰는 중
   const awardOn = canShowAwards(awards, { playing: view.v === 'play', writing: view.v === 'board' && writing })
   const award = awardOn && <TitleAward ids={awards} onClose={() => setAwards([])} />
   // 알림은 메뉴가 있는 화면에만 뜬다. 문제를 풀던 중이면 나온 뒤에, 칭호 창이 떠 있으면 닫은 뒤에 보여 준다
@@ -211,7 +211,7 @@ export default function App() {
     return () => clearTimeout(t)
   }, [notice, noticeOn])
 
-  // 기록과 게시판은 위쪽에 제목이 있어 아래 메뉴 위에 띄운다
+  // 기록과 문의는 위쪽에 제목이 있어 아래 메뉴 위에 띄운다
   const toast = notice && noticeOn && <div className={`toast top-toast ${tab === 'records' || view.v === 'board' ? 'low' : ''}`}>{notice}</div>
 
   /** drop: 버려도 된다고 답한 진행 중 프로젝트. 그사이 다른 프로젝트로 바뀌었으면 다시 묻는다 */

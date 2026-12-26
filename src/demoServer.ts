@@ -1,9 +1,8 @@
-// 미리보기·검사 전용 가짜 서버 — 실제 Supabase 없이 게시판·공지·운영자 페이지를 체험하기 위한 것.
+// 미리보기·검사 전용 가짜 서버 — 실제 Supabase 없이 문의·공지·운영자 페이지를 체험하기 위한 것.
 // VITE_DEMO_SERVER=1 로 빌드할 때만 켜진다. 데이터는 이 브라우저의 localStorage에만 저장된다.
 // 규칙은 supabase/anon-board.sql을 따라 흉내 낸 것이라, 여기서 통과해도 실제 SQL이 확인된 것은 아니다.
 import type { BoardKind } from './data/board'
 import { validatePost, validateReply } from './data/board'
-import { isNickname } from './data/nicknames'
 import type { Notice } from './data/notices'
 import { API_URL } from './data/server'
 
@@ -20,6 +19,8 @@ export interface DemoState { posts: Post[]; replies: Reply[]; reports: Report[];
 const fail = (code: string, message = code) => Object.assign(new Error(message), { code })
 /** 실제 서버가 받는 색(anon-board.sql). 예전에 여러 색으로 쓴 글도 흉내 낸다 */
 const COLORS = ['lemon', 'rose', 'lilac', 'mint', 'sky', 'peach']
+/** anon-board.sql의 anon_board_nickname_ok에서 모양만 흉내 낸 것 */
+const isNickname = (s: string) => s.length <= 12 && s.length >= 2 && /^[가-힣A-Za-z0-9]+( [가-힣A-Za-z0-9]+)*$/.test(s) && !/운영자|관리자|admin/i.test(s.replaceAll(' ', ''))
 const at = (n: number) => new Date(Date.UTC(2026, 11, 23, 0, 0, n)).toISOString()
 
 export function demoState(): DemoState {
@@ -37,7 +38,7 @@ export function demoState(): DemoState {
     ],
     reports: [],
     events: [],
-    notices: [{ id: 'demo-n1', title: '게시판에 공지가 생겼어요', body: '이제 새 소식을 여기에서 알려 드려요.\n\n이 글은 미리보기용 예시예요.', pinned: true, created_at: '2026-12-18T00:00:00Z', updated_at: null }],
+    notices: [{ id: 'demo-n1', title: '새 소식을 알려 드려요', body: '이제 새 소식을 여기에서 알려 드려요.\n\n이 글은 미리보기용 예시예요.', pinned: true, created_at: '2026-12-18T00:00:00Z', updated_at: null }],
   }
 }
 
@@ -119,14 +120,14 @@ export function demoRpc(s: DemoState, name: string, a: Record<string, unknown>, 
       const d = device(true)!
       if (!isNickname(str('p_nickname').trim())) throw fail('22023', 'bad_nickname')
       if (!COLORS.includes(str('p_color'))) throw fail('22023')
-      const v = check(() => validatePost({ title: str('p_title'), body: str('p_body'), category: a.p_category as never, is_private: a.p_private as boolean, context: null }))
+      const v = check(() => validatePost({ title: str('p_title'), body: str('p_body'), category: a.p_category as never, context: null }))
       const old = s.posts.find((p) => p.device === d && p.request === a.p_request_id)
       if (old) {
         if (old.title === v.title && old.body === v.body) return old.id
         throw fail('22023')
       }
       count('post', d)
-      const p: Post = { id: id(), device: d, request: str('p_request_id'), nickname: str('p_nickname').trim(), title: v.title, body: v.body, category: v.category, color: str('p_color'), is_private: v.is_private, context: (a.p_context as string) ?? null, status: 'open', hidden: false, created_at: new Date(now).toISOString() }
+      const p: Post = { id: id(), device: d, request: str('p_request_id'), nickname: str('p_nickname').trim(), title: v.title, body: v.body, category: v.category, color: str('p_color'), is_private: !!a.p_private, context: (a.p_context as string) ?? null, status: 'open', hidden: false, created_at: new Date(now).toISOString() }
       s.posts.push(p)
       return p.id
     }
@@ -216,7 +217,7 @@ export function demoRpc(s: DemoState, name: string, a: Record<string, unknown>, 
   throw fail('PGRST202', name)
 }
 
-const KEY = 'cloud-quest-demo-server-v5'
+const KEY = 'cloud-quest-demo-server-v6'
 const json = (status: number, body: unknown) => new Response(body === undefined ? null : JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 async function handle(url: URL, init: RequestInit, headers: Headers): Promise<Response> {

@@ -39,7 +39,7 @@ Object.assign(globalThis, {
 const { KEY_PREFIX } = await import('../src/env')
 const { forgetOldLogin } = await import('../src/oldAccount')
 const { exportJson, importJson, loadProgress, loadSession, saveProgress } = await import('../src/store')
-const { DEVICE_KEY, ensureDeviceKey, boardNickname, NICKNAME_KEY } = await import('../src/boardDevice')
+const { DEVICE_KEY, ensureDeviceKey } = await import('../src/boardDevice')
 assert.equal(KEY_PREFIX, test ? 'test:' : '')
 const P = KEY_PREFIX
 const OTHER = test ? '' : 'test:' // 같은 출처를 쓰는 다른 페이지
@@ -97,12 +97,12 @@ for (const [name, old] of Object.entries(cases)) {
   assert.deepEqual(importJson(exportJson(p)), before, `${name}: 백업·복원`)
 }
 
-// 게시판 비밀 값은 백업에 들어가지 않는다
+// 문의 비밀 값은 백업에 들어가지 않는다
 const device = ensureDeviceKey()
 assert.match(device, /^[0-9a-f]{64}$/)
 assert.equal(ensureDeviceKey(), device, '기기 값은 한 번만 만든다')
-assert.equal(boardNickname(), boardNickname())
-assert.ok(storage.has(DEVICE_KEY) && storage.has(NICKNAME_KEY) && DEVICE_KEY.startsWith(P))
+assert.equal(DEVICE_KEY, P + 'cloud-quest-board-device-v1', '키 이름이 그대로여야 예전에 쓴 글을 내 문의에서 볼 수 있음')
+assert.ok(storage.has(DEVICE_KEY))
 const backup = exportJson(loadProgress())
-assert.ok(!backup.includes(device) && !backup.includes('board') && !backup.includes(boardNickname()))
-console.log(`OK ${page}: 옛 기기 ${Object.keys(cases).length}가지 상황에서 기록 그대로, 백업에 게시판 비밀 값 없음`)
+assert.ok(!backup.includes(device) && !backup.includes('board'))
+console.log(`OK ${page}: 옛 기기 ${Object.keys(cases).length}가지 상황에서 기록 그대로, 백업에 문의 비밀 값 없음`)

@@ -1,4 +1,4 @@
-// 게시판의 "공지" 탭과, "문의" 탭 맨 위의 중요 공지 줄. 읽기만 하고 쓰기·수정·삭제는 운영자 페이지에서 한다
+// 문의 화면의 "공지" 탭과, "내 문의" 탭 맨 위의 중요 공지 줄. 읽기만 하고 쓰기·수정·삭제는 운영자 페이지에서 한다
 import { useEffect, useState } from 'react'
 import type { Notice } from '../data/notices'
 import { markNoticesSeen, refreshNotices, useNotices } from '../notices'
@@ -67,7 +67,7 @@ export function NoticeList({ start }: { start: string | null }) {
   )
 }
 
-/** 문의 탭의 중요 공지: 글마다 한 줄. 여기서 보이는 것만으로는 본 것으로 치지 않는다 */
+/** 내 문의 탭의 중요 공지: 글마다 한 줄. 여기서 보이는 것만으로는 본 것으로 치지 않는다 */
 export function PinnedNotices({ notices, onOpen }: { notices: Notice[] | null; onOpen: (id: string) => void }) {
   const pinned = notices?.filter((n) => n.pinned) ?? []
   if (!pinned.length) return null

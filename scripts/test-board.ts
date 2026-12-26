@@ -1,20 +1,20 @@
-// 익명 게시판·공지·운영자 페이지 검사(입력, 가짜 서버의 권한, SQL 구성, 사용자 앱에 로그인 코드가 없는지)
+// 운영자 문의·공지·운영자 페이지 검사(입력, 가짜 서버의 권한, SQL 구성, 사용자 앱에 로그인 코드가 없는지)
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { unseenCount, validateNotice } from '../src/data/notices'
-import { BOARD_CATEGORIES, boardLength, CONTEXT_MAX, designContext, newDraft, quizContext, validatePost, validateReply, type PostDraft } from '../src/data/board'
-import { ADJ, cleanNickname, isNickname, NICKNAME_BLOCKED, NICKNAME_SHAPE, nicknameError, NOUN, randomNickname } from '../src/data/nicknames'
+import { BOARD_CATEGORIES, BOARD_NICKNAME, boardLength, CONTEXT_MAX, designContext, newDraft, quizContext, validatePost, validateReply, type PostDraft } from '../src/data/board'
 import { PROJECTS } from '../src/data/projects'
 import { demoRpc, demoState } from '../src/demoServer'
 import { errorKind } from '../src/server'
-import { createBoardPost } from '../src/board'
+import { addBoardReply, createBoardPost, getBoardPost, listBoard } from '../src/board'
+import { DEVICE_KEY } from '../src/boardDevice'
 import { findProjects, problemProjects } from '../src/problems'
 import { emptyProgress, matesOf, type Progress } from '../src/store'
 
 const read = (f: string) => readFileSync(new URL('../' + f, import.meta.url), 'utf8')
 
 // ── 입력 ──
-const valid: PostDraft = { title: '새 기능 문의', body: '보고 싶은 기능이 있어요.\n두 번째 줄', category: 'etc', is_private: true, context: null }
+const valid: PostDraft = { title: '새 기능 문의', body: '보고 싶은 기능이 있어요.\n두 번째 줄', category: 'etc', context: null }
 assert.deepEqual(validatePost({ ...valid, title: '  새 기능 문의  ' }), valid)
 for (const title of ['', ' '.repeat(8), '가'.repeat(81), '제목\n줄바꿈', '\u0000']) assert.throws(() => validatePost({ ...valid, title }))
 for (const body of ['', '\n\t  ', '가'.repeat(3001), '본문\u0000']) assert.throws(() => validatePost({ ...valid, body }))
@@ -24,21 +24,10 @@ assert.throws(() => validatePost({ ...valid, category: 'admin' as PostDraft['cat
 assert.equal(validateReply('  답글\n입니다  '), '답글\n입니다')
 for (const bad of [' \n\t', '가'.repeat(1501)]) assert.throws(() => validateReply(bad))
 assert.equal(validateReply('<img src=x onerror=alert(1)>'), '<img src=x onerror=alert(1)>')
-assert.deepEqual([newDraft().is_private, newDraft().category, newDraft('x').category], [false, 'question', 'question'], '처음은 공개, 해설에서 열면 문제 문의')
+assert.deepEqual([newDraft().category, newDraft('x').category], ['question', 'question'], '해설에서 열면 문제 문의')
 assert.deepEqual(BOARD_CATEGORIES.map((c) => [c.id, c.label]), [['question', '문제 문의'], ['bug', '오류 제보'], ['etc', '기타']])
 for (const p of PROJECTS) assert.ok(boardLength(quizContext(p.title, 99)) <= CONTEXT_MAX, p.title)
-for (let i = 0; i < 300; i++) assert.ok(isNickname(randomNickname()))
-for (const x of ADJ) for (const y of NOUN) assert.equal(nicknameError(`${x} ${y}`), null, `${x} ${y}`)
-for (const good of ['판다', '졸린판다', 'sooo', 'Cloud 9', '가 나 다', '가'.repeat(12), ' 졸린 판다 ', '판다'.normalize('NFD')]) assert.equal(nicknameError(good), null, good)
-const reasons: [RegExp, string[]][] = [
-  [/2~12자/, ['', ' ', '가', ' 가 ', '가'.repeat(13)]],
-  [/한 칸씩/, ['졸린  판다']],
-  [/한글, 영문, 숫자/, ['판다!', '판다😀', '졸린\n판다', '졸린\t판다', '졸린\u200b판다', '졸린\u00a0판다', '\u3164\u3164', '\u202e판다', 'ＡＢ', 'ㅋㅋ', 'аdmin', '판다\u0000']],
-  [/운영자로 오해/, ['운영자', '운 영 자', '졸린 관리자', '운영진', '공식 계정', 'Admin', 'a D m I n', 'OPERATOR1', 'StackTory', '나 stack tory']],
-]
-for (const [why, list] of reasons) for (const bad of list) assert.match(nicknameError(bad) ?? '', why, JSON.stringify(bad))
-assert.ok(!isNickname(' 졸린 판다') && !isNickname(null) && cleanNickname(' 졸린 판다 ') === '졸린 판다')
-console.log('OK 글·답글 입력, 자동 첨부 길이, 닉네임 규칙과 막는 이유')
+console.log('OK 문의·이어 쓰기 입력, 자동 첨부 길이')
 
 // ── 문제 고르기: 해설에서 보내는 것과 같은 형식, 잠긴 프로젝트와 풀기 전 문제는 숨김, 다른 분류에는 붙이지 않음 ──
 {
@@ -87,27 +76,68 @@ console.log('OK 글·답글 입력, 자동 첨부 길이, 닉네임 규칙과 �
   console.log('OK 문제 고르기: 형식, 숨김, 순서, 검색')
 }
 
-// ── 앱은 색을 고르지 않고 서버에 늘 'lemon'을 보낸다 ──
+// ── 보내는 것은 모두 비공개, 받는 것은 내 문의와 운영자 답변만 ──
 {
-  const real = globalThis.fetch
-  const sent: Record<string, unknown>[] = []
-  globalThis.fetch = (async (_: unknown, init?: RequestInit) => {
-    sent.push(JSON.parse(String(init?.body)))
-    return new Response(JSON.stringify('new-id'), { status: 200, headers: { 'content-type': 'application/json' } })
-  }) as typeof fetch
-  try {
-    assert.equal(await createBoardPost(valid, '졸린 판다', 'r1'), 'new-id')
-    // 예전 화면에서 색을 고른 채 남아 있던 초안도 같은 값으로 보낸다
-    await createBoardPost({ ...valid, color: 'rose' } as PostDraft, '졸린 판다', 'r2')
-  } finally {
-    globalThis.fetch = real
+  const g = globalThis as unknown as { localStorage: unknown; fetch: unknown }
+  const old = { localStorage: g.localStorage, fetch: g.fetch }
+  const [me, other] = ['1'.repeat(64), '2'.repeat(64)]
+  const kept = new Map([[DEVICE_KEY, me]])
+  g.localStorage = { getItem: (k: string) => kept.get(k) ?? null, setItem: (k: string, v: string) => void kept.set(k, v), removeItem: (k: string) => void kept.delete(k) }
+  const s = demoState()
+  const sent: [string, Record<string, unknown>][] = []
+  // 지금 서버처럼 공개 글을 누구에게나 주는 가짜 서버. 예전 앱에서 쓰던 공개 글도 있다
+  g.fetch = async (url: string, init: RequestInit) => {
+    const name = url.split('/rpc/')[1]
+    const body = JSON.parse(String(init.body))
+    sent.push([name, body])
+    s.events = []
+    return new Response(JSON.stringify(demoRpc(s, name, body)), { headers: { 'content-type': 'application/json' } })
   }
-  assert.deepEqual(sent.map((x) => x.p_color), ['lemon', 'lemon'])
-  assert.deepEqual([sent[0].p_title, sent[0].p_category, sent[0].p_private], ['새 기능 문의', 'etc', true])
-  assert.ok(!('color' in newDraft()))
+  const oldApp = (d: string, title: string) => demoRpc(s, 'anon_board_create', { p_device: d, p_request_id: title, p_nickname: '졸린 판다', p_category: 'etc', p_color: 'sky', p_title: title, p_body: title, p_private: false, p_context: null }) as string
+  const answer = (d: string, post: string, i: number) => {
+    s.events = []
+    demoRpc(s, 'anon_board_reply', { p_device: d, p_request_id: `${d}${i}`, p_post_id: post, p_nickname: '다른 사람', p_body: `OTHER_${i}` })
+  }
+  try {
+    // 보내기: 분류마다, 예전 화면에서 공개로 고르고 색과 함께 남아 있던 초안도
+    const ids: string[] = []
+    for (const [i, c] of BOARD_CATEGORIES.entries()) ids.push(await createBoardPost({ ...valid, category: c.id }, `n${i}`))
+    ids.push(await createBoardPost({ ...valid, is_private: false, color: 'rose' } as PostDraft, 'n9'))
+    const creates = sent.map(([, x]) => x)
+    assert.equal(creates.length, 4)
+    for (const x of creates) assert.deepEqual([x.p_private, x.p_color, x.p_nickname], [true, 'lemon', BOARD_NICKNAME], '늘 비공개, 정해진 색과 이름')
+    assert.ok(s.posts.filter((p) => ids.includes(p.id)).every((p) => p.is_private))
+    await addBoardReply({ id: ids[0], is_private: true }, '덧붙여요', 'r1')
+    assert.deepEqual([sent.at(-1)![0], sent.at(-1)![1].p_nickname], ['anon_board_reply', BOARD_NICKNAME])
+
+    // 예전 공개 글: 내 것은 보이고, 다른 사용자의 답글은 여러 쪽이어도 모두 빠지며, 이어 쓰기는 보내기 전에 막힌다
+    const mine = oldApp(me, 'MY_OLD')
+    const theirs = oldApp(other, 'OTHER_POST')
+    for (let i = 0; i < 120; i++) answer(other, mine, i)
+    demoRpc(s, 'anon_board_admin_reply', { p_request_id: 'op', p_post_id: mine, p_body: 'OPERATOR_ANSWER' }, { admin: true, signedIn: true })
+    const n = sent.length
+    await assert.rejects(addBoardReply({ id: mine, is_private: false }, '공개 글에 이어 쓰기', 'r2'), /새 문의/)
+    assert.equal(sent.length, n, '공개 글에는 아무것도 보내지 않음')
+    const list = await listBoard(0)
+    assert.deepEqual(list.posts.map((p) => p.id).sort(), [...ids, mine].sort(), '내 문의만')
+    const detail = await getBoardPost(mine)
+    assert.deepEqual(detail.replies.map((r) => r.body), ['OPERATOR_ANSWER'], '운영자 답변만')
+    assert.ok(!JSON.stringify([list, detail]).includes('OTHER_'))
+    await assert.rejects(getBoardPost(theirs), (e: Error) => e.message === 'missing', '남의 공개 글은 열 수 없음')
+    kept.clear()
+    assert.deepEqual((await listBoard(0)).posts, [], '보낸 적 없는 기기에는 아무 글도 없음')
+    assert.ok(sent.every(([name, x]) => (name === 'anon_board_list' ? x.p_mine === true : name !== 'anon_board_report')))
+  } finally {
+    Object.assign(g, old)
+  }
+  // 서버로 보내는 곳은 board.ts 하나
+  assert.equal((read('src/board.ts').match(/p_private/g) ?? []).length, 1)
+  assert.ok(read('src/board.ts').includes('p_private: true'))
+  assert.ok(!('color' in newDraft()) && !('is_private' in newDraft()))
   assert.match(read('supabase/anon-board.sql'), /color in \('lemon'/, '서버가 받는 색')
   for (const f of ['src/components/InquiryBoard.tsx', 'src/admin/AdminPosts.tsx']) assert.ok(!/메모|note-|\.color/.test(read(f)), `${f}: 메모지 모양과 말이 남음`)
-  console.log('OK 색 없이 글쓰기')
+  assert.ok(!/게시판|닉네임|nickname|신고|비공개/.test(read('src/components/InquiryBoard.tsx')), '게시판 때의 말이 화면에 남음')
+  console.log('OK 보내는 문의는 모두 비공개, 화면에는 내 문의와 운영자 답변만')
 }
 
 // ── 가짜 서버로 권한 확인 ──
@@ -179,7 +209,7 @@ console.log('OK 글·답글 입력, 자동 첨부 길이, 닉네임 규칙과 �
   create(A)
   assert.throws(() => create(A), code('PT429'), '한 기기는 10분에 3개')
   assert.throws(() => { for (let i = 0; i < 61; i++) create(i.toString(16).padStart(64, '0')) }, (e: Error) => e.message === 'rate_all', '기기를 바꿔 가며 써도 전체 제한에 걸림')
-  assert.deepEqual([errorKind({ code: 'PT429', message: 'rate_all' }), errorKind({ code: 'PGRST202', message: '' }), errorKind({ code: 'P0002', message: '' }), errorKind({ code: '22023', message: 'bad_nickname' })], ['rate_all', 'unready', 'missing', 'nickname'])
+  assert.deepEqual([errorKind({ code: 'PT429', message: 'rate_all' }), errorKind({ code: 'PGRST202', message: '' }), errorKind({ code: 'P0002', message: '' }), errorKind({ code: '22023', message: 'bad_nickname' })], ['rate_all', 'unready', 'missing', 'input'])
   console.log('OK 가짜 서버: 비공개·본인 삭제·신고·운영자 권한·횟수 제한(실제 SQL 실행 검사는 아님)')
 }
 
@@ -188,7 +218,8 @@ console.log('OK 글·답글 입력, 자동 첨부 길이, 닉네임 규칙과 �
   const sql = read('supabase/anon-board.sql')
   const code = sql.replace(/--.*/g, '')
   const rule = code.slice(code.indexOf('function public.anon_board_nickname_ok'), code.indexOf('function public.anon_board_lock'))
-  assert.deepEqual([...rule.matchAll(/~ '([^']+)'/g)].map((m) => m[1]), [NICKNAME_SHAPE.source, NICKNAME_BLOCKED.join('|')], '닉네임 규칙이 앱과 SQL에서 같음')
+  const [shape, blocked] = [...rule.matchAll(/~ '([^']+)'/g)].map((m) => new RegExp(m[1]))
+  assert.ok(shape.test(BOARD_NICKNAME) && !blocked.test(BOARD_NICKNAME), '앱이 보내는 이름을 서버가 받음')
   assert.ok(rule.includes('between 2 and 12') && (code.match(/not public\.anon_board_nickname_ok\(v_nick\)/g) ?? []).length === 2, '글과 답글 모두 서버가 확인')
   assert.ok(code.includes(`category in (${BOARD_CATEGORIES.map((c) => `'${c.id}'`).join(', ')})`) && code.includes(`('all', ${BOARD_CATEGORIES.map((c) => `'${c.id}'`).join(', ')})`), '분류 값이 앱과 SQL에서 같음')
   const fns = code.split(/(?=create or replace function )/).slice(1)
@@ -210,6 +241,24 @@ console.log('OK 글·답글 입력, 자동 첨부 길이, 닉네임 규칙과 �
   for (const m of code.matchAll(/\b(?:insert into|update|delete from|alter table|create table if not exists) (public\.\w+)/g)) assert.ok(m[1].startsWith('public.anon_board_'), `예전 표를 건드림: ${m[1]}`)
   assert.ok(!/service_role|sb_secret/.test(sql))
   console.log('OK 새 SQL 구성: 새 표만 다룸·고정 search_path·관리자 확인·실행 권한')
+}
+
+// ── 서버에서도 막는 SQL 초안과 되돌리기 ──
+{
+  const fns = (f: string) => new Map([...read(f).replace(/\r\n/g, '\n').matchAll(/create or replace function public\.(\w+)\([\s\S]*?\n\$\$;\n/g)].map((m) => [m[1], m[0]]))
+  const [base, next, undo] = ['anon-board', 'private-inquiry', 'private-inquiry-undo'].map((f) => fns(`supabase/${f}.sql`))
+  const names = ['anon_board_list', 'anon_board_get', 'anon_board_create', 'anon_board_reply']
+  assert.deepEqual([[...next.keys()], [...undo.keys()]], [names, names])
+  for (const n of names) {
+    assert.equal(undo.get(n), base.get(n), `${n}: 되돌리면 원래와 같음`)
+    assert.equal(next.get(n)!.split(' as $$')[0], base.get(n)!.split(' as $$')[0], `${n}: 이름과 받는 값이 같아야 예전 앱도 동작함`)
+    assert.ok(!/is_private\b(?!,)/.test(next.get(n)!.replace(/--.*/g, '').replace(/'is_private', v_post\.is_private/, '')), `${n}: 공개 글을 따로 다루는 조건이 남음`)
+  }
+  for (const f of ['private-inquiry', 'private-inquiry-undo']) {
+    const outside = [...fns(`supabase/${f}.sql`).values()].reduce((t, x) => t.replace(x, ''), read(`supabase/${f}.sql`).replace(/\r\n/g, '\n')).replace(/--.*/g, '')
+    assert.ok(!/\b(drop|truncate|delete|update|insert|alter)\b/i.test(outside), `${f}: 표나 글을 건드림`)
+  }
+  console.log('OK 운영자 문의 SQL 초안 구성(실제 서버에서는 실행하지 않음)')
 }
 
 // ── 사용자 앱과 운영자 페이지 분리 ──

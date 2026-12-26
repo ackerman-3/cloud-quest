@@ -1,4 +1,4 @@
-/* 화면별 모양. 색·버튼·카드·탭·머리글 같은 공통 부품은 kit.css, 게시판은 board.css, 기록·칭호는 records.css */
+/* 화면별 모양. 색·버튼·카드·탭·머리글 같은 공통 부품은 kit.css, 문의는 board.css, 기록·칭호는 records.css */
 /* 화면 틀: 카드 사이 12px, 좌우 14px */
 :where(.g-page > :is(.card, .g-tabs, .plist, .pager, #rank-rewards)) {
   margin: 12px var(--gut) 0;

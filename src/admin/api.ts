@@ -31,7 +31,6 @@ const MESSAGES: Record<ServerErrorKind, string> = {
   rate_all: '잠시 뒤에 다시 시도해 주세요.',
   missing: '이미 지워진 글이에요.',
   input: '글자 수와 내용을 확인해 주세요.',
-  nickname: '보낼 수 없는 내용이 있어요.',
   auth: '로그인이 끝났거나 운영자 권한이 없어요. 다시 로그인해 주세요.',
   other: '처리하지 못했어요. 잠시 뒤에 다시 시도해 주세요.',
 }

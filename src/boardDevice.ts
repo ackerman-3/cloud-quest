@@ -1,10 +1,8 @@
-// 게시판에서 "이 기기"를 알아보는 비밀 값과 닉네임. 이 기기에만 저장하고 백업 파일에는 넣지 않는다.
-// 비밀 값은 글을 쓰거나 신고할 때 처음 만든다. 서버는 이 값의 해시만 저장한다(supabase/anon-board.sql).
-import { isNickname, randomNickname } from './data/nicknames'
+// 문의에서 "이 기기"를 알아보는 비밀 값. 이 기기에만 저장하고 백업 파일에는 넣지 않는다.
+// 비밀 값은 문의를 보낼 때 처음 만든다. 서버는 이 값의 해시만 저장한다(supabase/anon-board.sql).
 import { KEY_PREFIX } from './env'
 
 export const DEVICE_KEY = KEY_PREFIX + 'cloud-quest-board-device-v1'
-export const NICKNAME_KEY = KEY_PREFIX + 'cloud-quest-board-nickname-v1'
 
 // 저장 공간을 못 쓰는 브라우저에서는 앱을 닫을 때까지만 기억한다
 const memory = new Map<string, string>()
@@ -37,13 +35,3 @@ export function ensureDeviceKey(): string {
   set(DEVICE_KEY, v)
   return v
 }
-
-/** 이 기기에서 쓰던 닉네임. 없거나 지금 규칙에 맞지 않으면 랜덤으로 새로 정한다 */
-export function boardNickname(): string {
-  const v = get(NICKNAME_KEY)
-  if (isNickname(v)) return v
-  const next = randomNickname()
-  saveNickname(next)
-  return next
-}
-export const saveNickname = (v: string) => set(NICKNAME_KEY, v)
