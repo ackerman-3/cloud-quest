@@ -1,5 +1,5 @@
 /* 문제 신고 및 피드백. 버튼·카드·입력 칸은 kit.css. .ib-comment·.ib-body·.ib-pages 등은 운영자 페이지도 함께 쓴다 */
-.inquiry-board { min-height: 100vh; padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
+.inquiry-board { min-height: var(--page-h); padding-bottom: calc(100px + env(safe-area-inset-bottom, 0px)); }
 .ib-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 12px var(--gut) 0; }
 .bad-note > small { display: block; }
 .bad-note p { margin: 0; }

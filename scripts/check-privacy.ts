@@ -25,18 +25,19 @@ for (const list of [empty, filled, web]) {
   assert.deepEqual(list.map((s) => s.title), titles.map((t, i) => `${i + 1}. ${t}`), '항목 다섯 개와 번호')
   assert.ok(list.every((s) => s.text?.length || s.list?.length), '빈 항목이 없어야 함')
 }
-// 서버에 남는 것(표 anon_board_posts, _replies, _events, _blocks)은 수집하는 정보와 보관 기간에 모두 있어야 한다
+// 서버에 남는 것(표 anon_board_posts, _replies, _events, _blocks)과 앱 업데이트(Expo)가 받는 것은 수집하는 정보와 보관 기간에 모두 있어야 한다
 const pairs = empty[0].pairs ?? []
-assert.deepEqual(pairs.map(([k]) => k), ['문의 내용', '기기 구분 값', '전송 및 차단 기록'], '수집하는 정보')
+assert.deepEqual(pairs.map(([k]) => k), ['문의 내용', '기기 구분 값', '전송 및 차단 기록', '업데이트 확인 정보'], '수집하는 정보')
 assert.ok(pairs.every((p) => p.every((t) => t.trim())), '정보마다 자세한 내용과 이용 목적이 있어야 함')
 const kept = (empty[1].list ?? []).map(([k]) => k).join(', ')
-for (const name of ['문의 내용', '기기 구분 값', '답변', '전송 기록', '차단 기록']) assert.ok(kept.includes(name), `보관 기간: ${name}`)
+for (const name of ['문의 내용', '기기 구분 값', '답변', '전송 기록', '차단 기록', '업데이트 확인 정보']) assert.ok(kept.includes(name), `보관 기간: ${name}`)
 // 기본 글은 아이폰 앱 기준이다. 앱과 웹이 다른 것은 GitHub 문장(웹에서만)과 기기 백업 문장(앱에서만)뿐이다
 const inApp = JSON.stringify(empty), onWeb = JSON.stringify(web)
 assert.ok(!/GitHub|웹 버전/.test(inApp), '앱 기준 글에 웹 이야기가 남음')
 const only = (a: typeof web, b: typeof web) => a.flatMap((s) => s.text ?? []).filter((t) => !b.some((s) => s.text?.includes(t)))
 assert.ok(only(web, empty).length === 1 && only(web, empty)[0].includes('GitHub'), '웹에서만 보이는 문장은 GitHub 하나')
 assert.ok(only(empty, web).length === 1 && only(empty, web)[0].includes('기기 백업'), '앱에서만 보이는 문장은 기기 백업 하나')
+for (const t of [inApp, onWeb]) assert.ok(t.includes('업데이트를 확인할 때') && t.includes('IP 주소가 Expo에 전달됩니다.'), '앱 업데이트(Expo) 안내는 앱과 웹에 모두')
 assert.ok(!/이전 (버전|게시판|계정)|닉네임|1:1|아이디|공지/.test(inApp + onWeb), '없앤 기능 이야기가 남음')
 assert.ok(!/회원 ?가입|로그인|요구하지/.test(inApp + onWeb), '하지 않는 일의 설명은 넣지 않음')
 for (const must of ['Supabase', '접속 기록', '국외', 'iCloud', '문제 신고 및 피드백']) assert.ok(inApp.includes(must), `꼭 있어야 하는 말: ${must}`)

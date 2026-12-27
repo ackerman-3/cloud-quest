@@ -990,7 +990,7 @@ button.note-chip {
 .play {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: var(--page-h);
 }
 .pg {
   display: block;
@@ -1806,7 +1806,7 @@ button.skip-anim {
 
 /* ── 결과 ── */
 .result {
-  min-height: 100vh;
+  min-height: var(--page-h);
   padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px));
 }
 .result-scene {

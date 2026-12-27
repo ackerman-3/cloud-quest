@@ -13,6 +13,8 @@ type Open = 'save' | 'load' | 'paste' | 'icloud' | 'reset'
 type Msg = { text: string; bad?: boolean }
 const fmtAt = (t: number) => new Date(t).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })
 const stamp = (p: Progress): Progress => ({ ...p, lastBackup: Date.now() })
+// 며칠 전인지는 24시간이 아니라 달력 날짜로 센다(어젯밤에 백업했으면 오늘 아침에도 1일 전)
+const daysAgo = (t: number, now: number) => Math.max(0, Math.round((new Date(now).setHours(0, 0, 0, 0) - new Date(t).setHours(0, 0, 0, 0)) / 86400000))
 const fmtDay = (t: number) => today(new Date(t)).slice(5).replace('-', '.')
 
 export function DataCard({ progress, setProgress, onRestore, onReset }: { progress: Progress; setProgress: (p: Progress) => void; onRestore: (p: Progress) => void; onReset: () => void }) {
@@ -125,7 +127,7 @@ export function DataCard({ progress, setProgress, onRestore, onReset }: { progre
     good(on ? '자동 백업을 켰어요.' : '자동 백업을 껐어요.')
   }
 
-  const days = progress.lastBackup ? Math.max(0, Math.floor((now - progress.lastBackup) / 86400000)) : null
+  const days = progress.lastBackup ? daysAgo(progress.lastBackup, now) : null
   const late = !autoOn && (days === null || days >= 7)
   const when = autoOn ? 'iCloud 자동 백업 켜짐' : progress.lastBackup ? `마지막 백업 ${fmtDay(progress.lastBackup)}${days ? ` · ${days}일 전` : ''}` : '아직 백업 안 함'
   const note = msg && (

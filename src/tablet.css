@@ -39,7 +39,7 @@
     flex-direction: column;
     padding: 14px;
   }
-  .designer > .canvas-scroll > .canvas { min-height: calc(100vh - 600px); }
+  .designer > .canvas-scroll > .canvas { min-height: calc(var(--page-h) - 600px); }
   .designer .canvas > .box, .designer .box-children.col > .box { flex: var(--rows, 1) 0 auto; }
   .designer .box { display: flex; flex-direction: column; }
   .designer .box-children { flex: 1; gap: 8px; }
@@ -56,7 +56,7 @@
 
   /* 재생 중에는 요구사항 카드와 배치 안내를 접어, 구성도가 머리글과 결과 칸 사이를 채운다 */
   .designer.simming > :is(.brief, .d-help) { display: none; }
-  .designer.simming > .canvas-scroll > .canvas { --ic: clamp(40px, calc((100vh - 440px) / var(--rows, 5) * 0.34), 64px); min-height: calc(100vh - 440px); }
+  .designer.simming > .canvas-scroll > .canvas { --ic: clamp(40px, calc((100vh - 440px) / var(--rows, 5) * 0.34), 64px); min-height: calc(var(--page-h) - 440px); }
 
   .sim-meters { margin-bottom: 16px; }
   .sim-meters small { font-size: 14px; }
@@ -70,7 +70,7 @@
   .lobby-xmas ~ .lobby-mate:last-child { left: 63% !important; }
 
   /* 사무실: 카드가 하단 메뉴까지 채우고 그림도 함께 커진다 */
-  .office { display: flex; flex-direction: column; min-height: calc(100vh - 96px); }
+  .office { display: flex; flex-direction: column; min-height: calc(var(--page-h) - 96px); }
   .o-actions { flex: 1 0 auto; gap: 16px; padding-block: 18px; }
   .o-actions:has(.o-reco) { grid-template-rows: auto minmax(auto, 1fr) auto minmax(auto, 1.5fr) auto; }
   .o-main button { gap: 8px; font-size: 17px; }
