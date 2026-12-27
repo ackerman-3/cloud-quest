@@ -1,5 +1,6 @@
 // 화면을 앱 안에 담은 아이폰 앱: 자동 새로고침 끄기, 초기화 알림, iCloud 자동 백업 보호
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 
 const storage = new Map<string, string>()
 const sent: Record<string, unknown>[] = []
@@ -59,6 +60,15 @@ Object.assign(globalThis, { CQ_APP: { version: '1.0.0' }, ReactNativeWebView: un
 assert.equal(appVersion(), null, '앱이 아니면 앱 버전이 없음')
 Object.assign(globalThis, { CQ_APP: { icloud: true, bundled: true }, ReactNativeWebView: rn })
 console.log('OK 버전은 앱이 알려 준 값만 보여 줌')
+
+// ── AWS 아이콘 안내: 소유자가 정한 글이 이용 방법 맨 아래에 있고 따로 있던 줄은 없음 ──
+{
+  const src = readFileSync(new URL('../src/components/AppInfo.tsx', import.meta.url), 'utf8')
+  assert.ok(src.includes('AWS 서비스 아이콘은 AWS 공식 Architecture Icons를 사용하며, 저작권과 상표권은 Amazon Web Services, Inc. 또는 그 계열사에 있습니다.'))
+  const guide = src.slice(src.indexOf('function Guide()'), src.indexOf('const fill'))
+  assert.ok(guide.indexOf('{AWS_NOTICE}') > guide.lastIndexOf('</ul>') && !src.includes('상표 안내'))
+  console.log('OK AWS 아이콘 안내')
+}
 
 const SECRET = 'ab'.repeat(32)
 storage.set(DEVICE_KEY, SECRET)
