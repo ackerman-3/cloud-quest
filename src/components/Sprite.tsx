@@ -24,6 +24,8 @@ function pathsOf(data: Uint32Array) {
 interface SpriteProps {
   cfg: Look & { name?: string }
   talking?: boolean
+  /** 웃을 때처럼 눈을 감고 있음 */
+  closed?: boolean
   className?: string
   flip?: boolean
   still?: boolean
@@ -33,7 +35,7 @@ interface SpriteProps {
 /** 얼굴만 네모나게 보이는 범위 */
 export const FACE_VIEW = '5 2 50 50'
 
-export function Sprite({ cfg, talking, className, flip, still, view }: SpriteProps) {
+export function Sprite({ cfg, talking, closed, className, flip, still, view }: SpriteProps) {
   const [blink, setBlink] = useState(false)
   const [mouthClosed, setMouthClosed] = useState(false)
 
@@ -53,7 +55,7 @@ export function Sprite({ cfg, talking, className, flip, still, view }: SpritePro
   }, [talking, still])
 
   const open = !!talking && !still && !mouthClosed
-  const closedEyes = blink && !still
+  const closedEyes = closed || (blink && !still)
   const paths = useMemo(() => pathsOf(drawAvatar(cfg, closedEyes, open).data), [cfg, closedEyes, open])
   return (
     <svg

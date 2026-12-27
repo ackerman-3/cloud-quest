@@ -192,6 +192,71 @@
   width: 58px;
   height: 92px;
 }
+/* 누르면 하는 몸짓. 좌우 뒤집기(transform)와 겹치지 않게 translate·rotate·scale만 쓴다. 버튼 자리는 움직이지 않는다 */
+.lobby-scene { --mate-h: 92px; }
+.lobby-sprite[class*=' lm-'] { transform-origin: 50% 100%; }
+.lm-nod { animation: lm-nod 1.05s ease-in-out; }
+.lm-sway { animation: lm-sway 1.05s ease-in-out; }
+.lm-hop { animation: lm-hop 1.05s cubic-bezier(0.3, 0, 0.4, 1); }
+@keyframes lm-nod {
+  0%, 48%, 100% { scale: 1; translate: 0; }
+  22%, 72% { scale: 1.05 0.92; translate: 0 1px; }
+}
+@keyframes lm-sway {
+  0%, 100% { rotate: 0deg; }
+  20%, 65% { rotate: -7deg; }
+  42%, 85% { rotate: 7deg; }
+}
+@keyframes lm-hop {
+  0%, 46%, 92%, 100% { translate: 0; scale: 1; }
+  8%, 54% { translate: 0; scale: 1.07 0.92; }
+  27% { translate: 0 -16px; scale: 0.97 1.04; }
+  72% { translate: 0 -10px; scale: 0.98 1.03; }
+}
+/* 동료의 한마디. 누를 때만 잠깐 나오고 누르기를 막지 않는다 */
+.lobby-say {
+  position: absolute;
+  z-index: 40;
+  width: max-content;
+  max-width: 200px;
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r-ctl);
+  background: var(--face);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  translate: -50% 0;
+  pointer-events: none;
+  animation: lobby-say 2.4s ease-out both;
+}
+.lobby-say::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  translate: -50% 0;
+  border: 6px solid transparent;
+  border-top: 8px solid var(--face);
+  border-bottom: 0;
+}
+@keyframes lobby-say {
+  0% { opacity: 0; scale: 0.9; }
+  7%, 88% { opacity: 1; scale: 1; }
+  100% { opacity: 0; scale: 1; }
+}
+.lobby-live { /* 화면 낭독기만 읽는 글 */
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lobby-sprite[class*=' lm-'], .lobby-say { animation: none !important; }
+}
 .mission {
   position: relative;
   display: grid;
@@ -379,6 +444,7 @@
 }
 @media (min-width: 700px) {
   .lobby-scene {
+    --mate-h: 114px;
     height: 420px;
   }
   .lobby-sprite {

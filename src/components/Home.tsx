@@ -7,7 +7,7 @@ import { noteForProject } from '../data/notes'
 import { LEVELS, PROJECTS } from '../data/projects'
 import { CHARS } from '../data/characters'
 import { charsOf, SEAT_IDS } from '../data/mates'
-import { Sprite } from './Sprite'
+import { LobbyMates } from './LobbyMates'
 import { ItemArt, PixelArt } from './Art'
 import { Check, Cheer, CoinChip, Face, Flame, Icon, Price, Stars, Strip, TopBar } from './Kit'
 import { TitleCard } from './Titles'
@@ -21,12 +21,6 @@ import { memento, MEMENTOS } from '../data/office'
 import { markTitlesSeen } from '../titlesSeen'
 
 const PAGE_SIZE = 5
-/** 홈 라운지 장면의 동료 위치(장면 너비 %, 바닥에서 높이 %) */
-const LOBBY_SEATS: { x: number; y: number; flip?: boolean }[] = [
-  { x: 50, y: 14 },
-  { x: 30, y: 21 },
-  { x: 70, y: 19, flip: true },
-]
 import {
   bestStars,
   earnedMementos,
@@ -234,7 +228,6 @@ export function Home({
   const xpPct = nextL ? Math.min(100, (doneProjects(progress, unlocked).length / nextL.need) * 100) : 100
   const mates = useMemo(() => matesOf(progress), [progress])
   const mateChars = useMemo(() => charsOf(mates), [mates])
-  const lobby = SEAT_IDS.map((id, i) => ({ id, ...LOBBY_SEATS[i] }))
   const talkedFriends = SEAT_IDS.filter((id) => talkedToday(progress, id)).length
   const quests: { label: string; count: string; done: boolean; go?: () => void }[] = [
     { label: '출석하기', count: progress.attendance?.includes(today()) ? '1/1' : '0/1', done: !!progress.attendance?.includes(today()) },
@@ -298,11 +291,7 @@ export function Home({
               </i>
             </div>
           </div>
-          {lobby.map((m) => (
-            <button key={m.id} className="lobby-mate" style={{ left: `${m.x}%`, bottom: `${m.y}%`, zIndex: 30 - Math.round(m.y) }} onClick={onGift} aria-label={`${mateChars[m.id].name}, 사무실로 가기`}>
-              <Sprite cfg={mateChars[m.id]} flip={m.flip} className="lobby-sprite" />
-            </button>
-          ))}
+          <LobbyMates chars={mateChars} mates={mates} />
         </div>
 
         <div className="card mission">

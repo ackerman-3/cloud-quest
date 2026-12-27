@@ -17,13 +17,33 @@ export const CHEERS: Record<string, string[]> = {
   sunwoo: ['와, 오늘도 왔네!', '우리 오늘도 힘내자!', '너 진짜 잘할 거야!'],
 }
 
-/** 성격마다 직전에 보여 준 문구. 저장하지 않으므로 앱을 껐다 켜면 처음부터 */
-const last = new Map<string, string>()
-
-/** 지금 성격의 문구 중 직전 것을 빼고 하나 고른다 */
-export function pickCheer(persona: string): string {
-  const pool = (CHEERS[persona] ?? []).filter((t) => t !== last.get(persona))
-  const t = pool[Math.floor(Math.random() * pool.length)] ?? ''
-  last.set(persona, t)
-  return t
+/** 홈에서 동료를 누르면 하는 한마디. 말풍선 한 줄에 들어가게 16자까지만 쓴다. 위의 규칙(이름, 개인 소재 없음)은 같다 */
+export const HOME_CHEERS: Record<string, string[]> = {
+  boan: ['왔어요? 천천히 시작해요.', '오늘도 믿고 맡길게요.', '하나씩 하면 충분해요.'],
+  lead: ['오늘도 와 줘서 고마워요.', '꾸준한 모습, 정말 멋져요.', '지금도 잘하고 있어요.'],
+  bahee: ['왔어? 무리하지 마.', '잘하고 있어. 계속 가.', '쉬엄쉬엄 해도 돼.'],
+  jake: ['기다렸어요! 시작할까요?', '오늘도 이겨 봐요!', '이 기세로 쭉 가요!'],
+  server: ['어서 와요. 반가워요.', '궁금하면 편하게 물어봐요.', '오늘은 뭘 그려 볼까요?'],
+  senior: ['왔어요? 반가워요.', '천천히 해도 괜찮아요.', '조용히 응원하고 있어요.'],
+  jiae: ['왔어? 뭐부터 해 볼까?', '일단 해 보자. 그게 빨라.', '오늘도 하나 만들어 보자!'],
+  jungwon: ['오셨네요. 역시 성실해요.', '오늘 할 것만 딱 하시죠.', '벌써 실력이 보이는데요?'],
+  coding: ['오늘도 하나 체크!', '왔구나! 같이 하자.', '하나씩 하면 돼!'],
+  peer: ['왔다! 오늘도 달리자!', '오늘 느낌 좋은데?', '신난다! 뭐부터 할까?'],
+  yeager: ['왔네. 바로 시작하자.', '고민될 땐 일단 하나.', '좋아, 오늘도 가자.'],
+  sunwoo: ['우와, 왔구나!', '와, 오늘도 대단한데?', '오늘도 잘할 수 있어!'],
 }
+
+/** 목록에서 직전 것을 빼고 하나 고르는 함수. 직전 문구는 저장하지 않으므로 앱을 껐다 켜면 처음부터 */
+const picker = (lines: Record<string, string[]>) => {
+  const last = new Map<string, string>()
+  return (persona: string): string => {
+    const pool = (lines[persona] ?? []).filter((t) => t !== last.get(persona))
+    const t = pool[Math.floor(Math.random() * pool.length)] ?? ''
+    last.set(persona, t)
+    return t
+  }
+}
+/** 지금 성격의 격려 한마디(프로젝트·학습·기록 탭) */
+export const pickCheer = picker(CHEERS)
+/** 지금 성격의 홈 한마디 */
+export const pickHomeCheer = picker(HOME_CHEERS)
