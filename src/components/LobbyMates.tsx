@@ -9,12 +9,12 @@ import { Sprite } from './Sprite'
 
 /**
  * 자리(장면 너비 %, 바닥에서 높이 %)와 몸짓. 팀장은 끄덕, 선배는 갸웃, 동기는 두 번 폴짝.
- * 표정은 있는 그림(눈 감기, 입, 미소)만 쓴다. gap은 머리와 말풍선 사이. 뛰는 동기와, 앞에 서서 옆 동료 머리에 걸리는 팀장은 더 띄운다
+ * 표정은 있는 그림(입, 미소)만 쓰고, 반응하는 동안에는 눈을 뜨고 깜빡이지도 않는다. gap은 머리와 말풍선 사이. 뛰는 동기와, 앞에 서서 옆 동료 머리에 걸리는 팀장은 더 띄운다
  */
-const SEATS: Record<SeatId, { x: number; y: number; flip?: boolean; move: string; closed?: boolean; talking?: boolean; gap: number }> = {
-  lead: { x: 50, y: 14, move: 'nod', closed: true, gap: 26 },
+const SEATS: Record<SeatId, { x: number; y: number; flip?: boolean; move: string; talking?: boolean; gap: number }> = {
+  lead: { x: 50, y: 14, move: 'nod', gap: 26 },
   senior: { x: 30, y: 21, move: 'sway', talking: true, gap: 10 },
-  peer: { x: 70, y: 19, flip: true, move: 'hop', closed: true, talking: true, gap: 32 },
+  peer: { x: 70, y: 19, flip: true, move: 'hop', talking: true, gap: 32 },
 }
 const MOVE_MS = 1100
 const SAY_MS = 2400 // index.css lobby-say와 같게
@@ -52,7 +52,7 @@ export function LobbyMates({ chars, mates }: { chars: Record<SeatId, Look & { na
         const on = active === id
         return (
           <button key={id} className="lobby-mate" style={{ left: `${s.x}%`, bottom: `${s.y}%`, zIndex: 30 - s.y }} onClick={() => tap(id)} aria-label={`${chars[id].name}에게 인사하기`}>
-            <Sprite key={on ? hit!.n : 0} cfg={on && smile ? smile : chars[id]} flip={s.flip} closed={on && s.closed} talking={on && s.talking} className={`lobby-sprite${on ? ` lm-${s.move}` : ''}`} />
+            <Sprite key={on ? hit!.n : 0} cfg={on && smile ? smile : chars[id]} flip={s.flip} awake={on} talking={on && s.talking} className={`lobby-sprite${on ? ` lm-${s.move}` : ''}`} />
           </button>
         )
       })}

@@ -306,6 +306,7 @@ console.log('OK 공동 기념품 4개')
   }
   const src = readFileSync(new URL('../src/components/LobbyMates.tsx', import.meta.url), 'utf8')
   assert.ok(!/from '\.\.\/store'|localStorage|onGift|onTab|earn\(/.test(src), '기록, 골드, 화면 이동과 이어지지 않음')
+  assert.ok(src.includes('awake={on}') && !src.includes('closed'), '반응하는 동안 눈을 감지 않음')
   console.log('OK 홈 동료 반응')
 }
 
