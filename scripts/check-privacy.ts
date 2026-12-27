@@ -37,6 +37,7 @@ assert.ok(!/GitHub|웹 버전/.test(inApp), '앱 기준 글에 웹 이야기가 
 const only = (a: typeof web, b: typeof web) => a.flatMap((s) => s.text ?? []).filter((t) => !b.some((s) => s.text?.includes(t)))
 assert.ok(only(web, empty).length === 1 && only(web, empty)[0].includes('GitHub'), '웹에서만 보이는 문장은 GitHub 하나')
 assert.ok(only(empty, web).length === 1 && only(empty, web)[0].includes('기기 백업'), '앱에서만 보이는 문장은 기기 백업 하나')
+for (const t of [inApp, onWeb]) assert.ok(t.includes('"문의로 수집한 정보는 대한민국 서울에 있는 Supabase 서버에 저장합니다.'), '서울의 Supabase에 저장하는 것은 문의로 수집한 정보뿐(업데이트 확인 정보는 Expo)')
 for (const t of [inApp, onWeb]) assert.ok(t.includes('업데이트를 확인할 때') && t.includes('IP 주소가 Expo에 전달됩니다.'), '앱 업데이트(Expo) 안내는 앱과 웹에 모두')
 assert.ok(!/이전 (버전|게시판|계정)|닉네임|1:1|아이디|공지/.test(inApp + onWeb), '없앤 기능 이야기가 남음')
 assert.ok(!/회원 ?가입|로그인|요구하지/.test(inApp + onWeb), '하지 않는 일의 설명은 넣지 않음')
