@@ -27,6 +27,7 @@ jobs:
       - run: npm run lint
       - run: npx tsx scripts/test-old-data.ts
       - run: npx tsx scripts/test-mates.ts
+      - run: npx tsx scripts/test-home-mates.ts
       - run: npx tsx scripts/test-old-mates.ts
       - run: npx tsx scripts/test-titles.ts
       - run: npx tsx scripts/test-backup.ts

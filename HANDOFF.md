@@ -27,6 +27,7 @@
    npx tsx scripts/test-backup.ts
    npx tsx scripts/test-first-day.ts
    npx tsx scripts/test-old-mates.ts
+   npx tsx scripts/test-home-mates.ts
    npx tsx scripts/test-app-bundle.ts
    npx tsx scripts/check-answers.ts
    npx tsx scripts/check-privacy.ts
@@ -307,3 +308,7 @@
 ## 51. 반응할 때 눈 뜨기, AWS 아이콘 안내 옮김 (2026-12-28)
 - 홈 동료는 반응하는 동안 눈을 감거나 깜빡이지 않음(AI-GUIDE.md 57절). AWS 안내는 줄여서 "이용 방법" 맨 아래로 옮김(55절). 저장 기록, SQL, 서버, 아이폰 앱 코드는 바꾸지 않음.
 - 50절의 77e1c67은 실제 앱에 올라가 있음. 소유자가 이 두 가지를 실제 앱에 한 번 올리는 것을 승인함. 아이폰 앱에 담는 일은 따로 작업함.
+
+## 52. 홈 동료의 문구, 몸짓, 표정 늘리기 (2026-12-28)
+- 자세한 내용은 AI-GUIDE.md 58절. 화면만 바뀌었고 저장 기록, SQL, 서버, 아이폰 앱 코드는 바꾸지 않음. 51절의 5be471e는 실제 앱에 올라가 있음. 소유자가 이 변경을 실제 앱(웹)에 한 번 올리는 것을 승인함. 아이폰 앱에 보내는 일(OTA)은 따로 승인받아야 함.
+- 실제 아이폰에서 확인할 것: 몸짓이 끊기거나 흐려지지 않는지, 표정이 작은 화면에서 보이는지, 동작 줄이기, VoiceOver.

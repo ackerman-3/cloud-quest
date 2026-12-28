@@ -63,6 +63,13 @@ function eyes(g: Raster, c: Look, blink: boolean) {
       g.rect(sx,33,'#ffdc92',1,3)
       g.rect(sx,34,'#fff8cc')
     }
+    if (c.sparkle) {
+      const sx = right ? 37 : 22
+      g.rect(sx-2,34,'#ffdc92',5)
+      g.rect(sx,32,'#ffdc92',1,5)
+      g.rect(sx-1,34,'#fff8cc',3)
+      g.rect(sx,33,'#fff8cc',1,3)
+    }
   }
 }
 
@@ -115,6 +122,10 @@ function face(g: Raster, c: Look, talk: boolean, partedFringe: boolean) {
   if (c.blush) {
     const cheek = mix(skin,'#ff656d',0.48)
     for (const x of [20,40]) g.fill(ring(x,38.5,1.85),cheek)
+  }
+  if (c.flush) {
+    const cheek = mix(skin,'#ff5566',0.66)
+    for (const x of [18,37]) g.map(x,37,['.ccc.','ccccc','.ccc.'],{ c:cheek })
   }
   if (c.tired) g.line('M20 37 L25 37 M35 37 L40 37',shade,1.5)
   const lip = c.lips ?? mix(rim,'#64182d',0.68)

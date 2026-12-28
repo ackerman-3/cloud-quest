@@ -1,9 +1,8 @@
 // 동료 3명(성격·외모·이름), 기존 기록 이어받기, 공동 기념품, 선물 검사
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import { ALTS, castProject, lineKey } from '../src/data/cast'
 import { CHARS } from '../src/data/characters'
-import { CHEERS, HOME_CHEERS, pickCheer, pickHomeCheer } from '../src/data/cheers'
+import { CHEERS, HOME_CHEERS, pickCheer } from '../src/data/cheers'
 import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIRS, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
 import { FURNITURE, MEMENTOS, recommendFurniture, rollDice } from '../src/data/office'
 import { ART } from '../src/data/officeArt'
@@ -285,29 +284,6 @@ console.log('OK 공동 기념품 4개')
     assert.equal(seen.size, 3, `${id} 문구가 모두 나옴`)
   }
   console.log('OK 격려 한마디')
-}
-
-// ── 홈에서 동료를 누르면: 성격마다 한 줄 문구 3개, 잇달아 같은 말 없음, 기록과 화면 이동을 건드리지 않음 ──
-{
-  assert.deepEqual(Object.keys(HOME_CHEERS).sort(), PERSONAS.map((x) => x.id).sort())
-  const every = Object.values(HOME_CHEERS).flat()
-  assert.equal(new Set([...every, ...Object.values(CHEERS).flat()]).size, 72, '다른 성격이나 다른 탭과 겹치는 문구 없음')
-  assert.ok(every.every((t) => t.length <= 16 && !/[—–]/.test(t)), '한 줄 길이')
-  for (const { id } of PERSONAS) {
-    assert.equal(HOME_CHEERS[id].length, 3, id)
-    const seen = new Set<string>()
-    let prev = ''
-    for (let i = 0; i < 100; i++) {
-      const t = pickHomeCheer(id)
-      assert.ok(HOME_CHEERS[id].includes(t) && t !== prev, id)
-      seen.add((prev = t))
-    }
-    assert.equal(seen.size, 3, `${id} 문구가 모두 나옴`)
-  }
-  const src = readFileSync(new URL('../src/components/LobbyMates.tsx', import.meta.url), 'utf8')
-  assert.ok(!/from '\.\.\/store'|localStorage|onGift|onTab|earn\(/.test(src), '기록, 골드, 화면 이동과 이어지지 않음')
-  assert.ok(src.includes('awake={on}') && !src.includes('closed'), '반응하는 동안 눈을 감지 않음')
-  console.log('OK 홈 동료 반응')
 }
 
 // ── 성격 글에 예전 인물의 이름·개인 소재가 남지 않음 ──

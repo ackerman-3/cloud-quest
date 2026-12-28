@@ -5,7 +5,7 @@
 - 트렌디하고 창의적인 앱 개발 전문가로서 제안하되, 근거 없는 내용은 단정하지 않는다.
 - **git push는 사용자가 그때그때 승인한 것만 한다.** 색, 문구, 화면 모양, 작은 기능은 승인받으면 바로 실제 앱(cloud-quest의 main)에 올린다. 학습 기록 저장 방식, 서버 연결, 큰 기능은 테스트 페이지(cloud-quest-test의 main) → 사용자가 휴대폰으로 확인 → 같은 커밋을 실제 앱 순서로 올린다. 테스트 페이지, 실제 앱, TestFlight는 각각 따로 승인받는다(2026-12-24). 이번 작업에서 바꾼 파일만 커밋하고 `git add -A`는 쓰지 않는다. 강제 push는 테스트 저장소에만 쓴다. bat 파일은 사용자가 직접 올릴 때 쓴다.
 - 파일은 지우지 않고 `unused/`로 옮긴다. Supabase secret/service_role 키는 어디에도 넣지 않는다.
-- 작업을 마치면 HANDOFF.md의 검사(`npx tsc -b`, `npm run lint`, `npx tsx scripts/test-old-data.ts`, `npx tsx scripts/test-board.ts`, `npx tsx scripts/test-titles.ts`, `npx tsx scripts/test-backup.ts`, `npx tsx scripts/test-first-day.ts`, `npx tsx scripts/test-old-mates.ts`, `npx tsx scripts/check-answers.ts`, `npx tsx scripts/check-privacy.ts`)를 돌린다.
+- 작업을 마치면 HANDOFF.md의 검사(`npx tsc -b`, `npm run lint`, `npx tsx scripts/test-old-data.ts`, `npx tsx scripts/test-board.ts`, `npx tsx scripts/test-titles.ts`, `npx tsx scripts/test-backup.ts`, `npx tsx scripts/test-first-day.ts`, `npx tsx scripts/test-old-mates.ts`, `npx tsx scripts/test-home-mates.ts`, `npx tsx scripts/check-answers.ts`, `npx tsx scripts/check-privacy.ts`)를 돌린다.
 - 기획 결정이 새로 정해지면 아래 "기획 결정"에 한 줄로 추가한다.
 
 ## 상세 지침 (자동으로 함께 읽힘)
@@ -86,6 +86,7 @@
 - 앱 업데이트 안내(2026-12-27): 아이폰 앱에 OTA(Expo)를 넣기로 해 처리방침에 업데이트 확인 정보를 적음. 웹과 앱에 같은 글을 씀.
 - 문의용 이메일(2026-12-27, 위의 "이메일은 적지 않고"보다 우선): 처리방침 5번에 이메일을 보여 줌. 값은 `src/data/privacy.ts`에만 적음. 운영자 이름과 보호책임자는 계속 비워 둠.
 - 홈 동료 반응(2026-12-28): 홈의 동료를 누르면 사무실로 가지 않고 자리마다 다른 몸짓과 성격에 맞는 짧은 한마디로 반응함. 말풍선은 누를 때만 잠깐 나옴. 기록과 골드는 바뀌지 않음.
+- 홈 동료 반응 늘리기(2026-12-28, 바로 위 항목의 "자리마다 다른 몸짓"보다 우선): 한마디는 성격마다 10개이고 다 보여 준 뒤에 되풀이함. 몸짓 9가지는 성격마다 잘하는 것이 다르고 잇달아 겹치지 않음. 문구에 맞춰 표정 7가지(볼터치, 별 눈, 눈썹, 입)를 반응하는 동안만 보여 주고 고른 모습으로 돌아옴. 사용자가 고른 볼터치와 눈은 끄지 않고, 눈은 계속 뜸.
 - AWS 아이콘 안내(2026-12-28): 앱 정보의 "AWS 아이콘 및 상표 안내" 줄과 창을 빼고, 줄인 글을 "이용 방법" 맨 아래에 작게 넣음. 글은 소유자가 정한 그대로 둠.
 
 ## 진행 중

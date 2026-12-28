@@ -70,6 +70,9 @@ export interface Look {
   sideSmile?: boolean // 한쪽 입꼬리만 올린 미소
   softGlasses?: boolean // 얇은 반투명 둥근 사각 안경테
   vneck?: string // 셔츠(top) 위에 입은 브이넥 니트 색: 목의 V·밑단·소매 끝으로 셔츠가 보임
+  // 아래 둘은 홈에서 반응할 때만 잠깐 쓴다(homeReact.ts). 꾸미기에 없고 저장되지도 않는다(mates.ts cleanLook이 뺌)
+  flush?: boolean // 볼터치보다 넓고 짙은 볼
+  sparkle?: boolean // 별보다 큰 반짝임
   belt?: string // 바지 허리 벨트 색(버클은 은색)
 }
 

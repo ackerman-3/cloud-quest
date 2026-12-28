@@ -192,26 +192,61 @@
   width: 58px;
   height: 92px;
 }
-/* 누르면 하는 몸짓. 좌우 뒤집기(transform)와 겹치지 않게 translate·rotate·scale만 쓴다. 버튼 자리는 움직이지 않는다 */
+/* 누르면 하는 몸짓(homeReact.ts MOVES). 좌우 뒤집기(transform)와 겹치지 않게 translate·rotate·scale만 쓴다. 버튼 자리는 움직이지 않는다.
+   --k는 성격마다 다른 세기, --t는 길이, --side는 기우는 쪽. 높이를 바꾸면 MOVES의 lift도 함께 고친다 */
 .lobby-scene { --mate-h: 92px; }
-.lobby-sprite[class*=' lm-'] { transform-origin: 50% 100%; }
-.lm-nod { animation: lm-nod 1.05s ease-in-out; }
-.lm-sway { animation: lm-sway 1.05s ease-in-out; }
-.lm-hop { animation: lm-hop 1.05s cubic-bezier(0.3, 0, 0.4, 1); }
+.lobby-sprite[class*=' lm-'] { transform-origin: 50% 100%; animation: var(--t) ease-in-out; }
+.lobby-sprite.lm-nod { animation-name: lm-nod; }
+.lobby-sprite.lm-tilt { animation-name: lm-tilt; }
+.lobby-sprite.lm-sway { animation-name: lm-sway; }
+.lobby-sprite.lm-lean { animation-name: lm-lean; }
+.lobby-sprite.lm-stretch { animation-name: lm-stretch; }
+.lobby-sprite.lm-turn { animation-name: lm-turn; }
+.lobby-sprite.lm-wiggle { animation-name: lm-wiggle; }
+.lobby-sprite.lm-hop { animation-name: lm-hop; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
+.lobby-sprite.lm-hop2 { animation-name: lm-hop2; animation-timing-function: cubic-bezier(0.3, 0, 0.4, 1); }
 @keyframes lm-nod {
-  0%, 48%, 100% { scale: 1; translate: 0; }
-  22%, 72% { scale: 1.05 0.92; translate: 0 1px; }
+  0%, 48%, 100% { scale: 1; }
+  22%, 72% { scale: calc(1 + var(--k) * 0.05) calc(1 - var(--k) * 0.09); }
+}
+@keyframes lm-tilt {
+  0%, 100% { rotate: 0deg; }
+  28%, 72% { rotate: calc(var(--side) * var(--k) * 6deg); }
 }
 @keyframes lm-sway {
-  0%, 100% { rotate: 0deg; }
-  20%, 65% { rotate: -7deg; }
-  42%, 85% { rotate: 7deg; }
+  0%, 100% { translate: 0; rotate: 0deg; }
+  25%, 75% { translate: calc(var(--k) * -4px); rotate: calc(var(--k) * -3deg); }
+  50% { translate: calc(var(--k) * 4px); rotate: calc(var(--k) * 3deg); }
+}
+@keyframes lm-lean {
+  0%, 100% { translate: 0; scale: 1; }
+  30%, 70% { translate: 0 3px; scale: calc(1 + var(--k) * 0.11); }
+}
+@keyframes lm-stretch {
+  0%, 100% { scale: 1; }
+  18% { scale: calc(1 + var(--k) * 0.05) calc(1 - var(--k) * 0.08); }
+  45%, 72% { scale: calc(1 - var(--k) * 0.05) calc(1 + var(--k) * 0.12); }
+}
+@keyframes lm-turn { /* 종이처럼 얇아지는 순간은 건너뛴다 */
+  0%, 90%, 100% { translate: 0; scale: 1; }
+  10%, 80.01% { translate: 0 calc(var(--k) * -5px); scale: 0.5 1; }
+  10.01%, 80% { translate: 0 calc(var(--k) * -5px); scale: -0.5 1; }
+  20%, 70% { translate: 0; scale: -1 1; }
+}
+@keyframes lm-wiggle {
+  0%, 100% { translate: 0; rotate: 0deg; }
+  12%, 44%, 76% { translate: -2px; rotate: calc(var(--k) * -4deg); }
+  28%, 60%, 88% { translate: 2px; rotate: calc(var(--k) * 4deg); }
 }
 @keyframes lm-hop {
+  0%, 75%, 100% { translate: 0; scale: 1; }
+  16%, 62% { translate: 0; scale: calc(1 + var(--k) * 0.07) calc(1 - var(--k) * 0.08); }
+  40% { translate: 0 calc(var(--k) * -17px); scale: 0.97 1.03; }
+}
+@keyframes lm-hop2 {
   0%, 46%, 92%, 100% { translate: 0; scale: 1; }
-  8%, 54% { translate: 0; scale: 1.07 0.92; }
-  27% { translate: 0 -16px; scale: 0.97 1.04; }
-  72% { translate: 0 -10px; scale: 0.98 1.03; }
+  8%, 54% { translate: 0; scale: calc(1 + var(--k) * 0.06) calc(1 - var(--k) * 0.07); }
+  27%, 73% { translate: 0 calc(var(--k) * -13px); scale: 0.98 1.02; }
 }
 /* 동료의 한마디. 누를 때만 잠깐 나오고 누르기를 막지 않는다 */
 .lobby-say {
