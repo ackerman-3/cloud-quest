@@ -8,7 +8,7 @@ export const OWNER_BLANKS = {
   effectiveDate: { label: '시행일', value: '2026년 12월 27일', need: 'must' },
   operator: { label: '운영자 이름', value: '', need: 'later' },
   officer: { label: '개인정보 보호책임자', value: '', need: 'later' },
-  email: { label: '연락받을 이메일', value: 'support.heliumhouse@gmail.com', need: 'later' },
+  email: { label: '연락받을 이메일', value: 'support.acker@gmail.com', need: 'later' },
 }
 export type BlankId = keyof typeof OWNER_BLANKS
 export type Blanks = Record<BlankId, { label: string; value: string; need: string }>
