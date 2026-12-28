@@ -26,6 +26,7 @@ import { charsOf } from './data/mates'
 import { noteReset } from './env'
 import { problemProjects } from './problems'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
+import { hasReminder, useReminderSync } from './reminder'
 import { allowLessBackup, hasICloud, icloudAuto, icloudAutoSave } from './icloud'
 import {
   checkIn,
@@ -190,6 +191,17 @@ export default function App() {
   const mates = useMemo(() => matesOf(progress), [progress])
   const mateChars = useMemo(() => charsOf(mates), [mates])
   const busy = view.v === 'play' || view.v === 'board' || awardOn // 풀던 문제, 쓰던 글, 칭호 창을 새로고침으로 잃지 않게
+  // 학습 알림(아이폰 앱): 알림을 누르면 홈으로 간다. 문제를 풀거나 글을 쓰는 중이면 그 화면을 그대로 둔다
+  useReminderSync(progress)
+  const working = view.v === 'play' || (view.v === 'board' && writing)
+  useEffect(() => {
+    if (!hasReminder()) return
+    const goHome = () => {
+      if (!working) goTab('home')
+    }
+    window.addEventListener('cq-reminder-open', goHome)
+    return () => window.removeEventListener('cq-reminder-open', goHome)
+  }, [working])
   useEffect(() => {
     if (newVersion && !busy) applyUpdate(newVersion)
   }, [newVersion, busy])

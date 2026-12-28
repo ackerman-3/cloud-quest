@@ -28,6 +28,7 @@
    npx tsx scripts/test-first-day.ts
    npx tsx scripts/test-old-mates.ts
    npx tsx scripts/test-home-mates.ts
+   npx tsx scripts/test-reminder.ts
    npx tsx scripts/test-app-bundle.ts
    npx tsx scripts/check-answers.ts
    npx tsx scripts/check-privacy.ts
@@ -312,3 +313,9 @@
 ## 52. 홈 동료의 문구, 몸짓, 표정 늘리기 (2026-12-28)
 - 자세한 내용은 AI-GUIDE.md 58절. 화면만 바뀌었고 저장 기록, SQL, 서버, 아이폰 앱 코드는 바꾸지 않음. 51절의 5be471e는 실제 앱에 올라가 있음. 소유자가 이 변경을 실제 앱(웹)에 한 번 올리는 것을 승인함. 아이폰 앱에 보내는 일(OTA)은 따로 승인받아야 함.
 - 실제 아이폰에서 확인할 것: 몸짓이 끊기거나 흐려지지 않는지, 표정이 작은 화면에서 보이는지, 동작 줄이기, VoiceOver.
+
+## 53. 학습 알림, 웹 쪽 (2026-12-28)
+- 자세한 내용은 AI-GUIDE.md 59절. 학습 기록과 백업 형식, SQL, 서버, 아이폰 앱 코드는 바꾸지 않음. 이 기기에만 두는 저장 키 하나(`cloud-quest-reminder-v1`)가 늘어남. 아직 커밋하지 않았고 어디에도 올리지 않음(커밋과 올리기는 따로 승인).
+- 아이폰 앱이 `CQ_APP.reminder`를 알려 주기 전에는 이 웹을 올려도 화면이 바뀌지 않음.
+- 남은 일: 아이폰 앱에서 알림 예약 만들기, 앱의 `records.ts` 저장 키 목록에 새 키를 넣을지 정하기.
+- 실제 아이폰에서 확인할 것: 정한 시간에 오는지, 문제를 풀면 오늘 것이 오지 않는지, 거절한 뒤 설정에서 허용하고 돌아왔을 때 켜지는지, 알림을 눌렀을 때 홈으로 가는지, VoiceOver로 스위치 읽기.

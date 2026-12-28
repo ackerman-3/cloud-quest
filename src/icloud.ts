@@ -2,13 +2,14 @@
 // 앱이 window.CQ_APP.icloud를 알려 줄 때만 쓸 수 있다(Safari·PC·예전 앱에서는 버튼을 숨긴다).
 import { KEY_PREFIX, inExpoApp } from './env'
 
-type Reply = { ok: boolean; at?: number | null; text?: string; error?: string }
+type Reply = { ok: boolean; at?: number | null; text?: string; error?: string; permission?: unknown }
 
 /** 이 앱에서 iCloud 백업을 쓸 수 있는지 */
 export const hasICloud = () => inExpoApp() && !!(globalThis as { CQ_APP?: { icloud?: boolean } }).CQ_APP?.icloud
 
 let seq = 0
-function call(op: string, text?: string): Promise<Reply> {
+/** 앱에 일을 시키고 답을 기다린다. 학습 알림(reminder.ts)도 이 통로를 쓴다 */
+export function callApp(op: string, data: object = {}, wait = 30000): Promise<Reply> {
   const id = ++seq
   return new Promise((resolve) => {
     const done = (r: Reply) => {
@@ -21,19 +22,19 @@ function call(op: string, text?: string): Promise<Reply> {
       if (d?.id === id) done(d)
     }
     // iCloud가 느릴 때를 생각해 넉넉히 기다린다
-    const timer = setTimeout(() => done({ ok: false, error: 'timeout' }), 30000)
+    const timer = setTimeout(() => done({ ok: false, error: 'timeout' }), wait)
     window.addEventListener('cq-native', on)
     ;(globalThis as { ReactNativeWebView?: { postMessage: (m: string) => void } }).ReactNativeWebView?.postMessage(
-      JSON.stringify({ type: 'native', id, op, text }),
+      JSON.stringify({ type: 'native', id, op, ...data }),
     )
   })
 }
 
 /** iCloud에 있는 백업의 저장 시각(없으면 at: null) */
-export const icloudInfo = () => call('icloud-info')
+export const icloudInfo = () => callApp('icloud-info')
 export async function icloudSave(text: string) {
   const used = lessOk() // 저장하는 사이에 새로 받은 허락은 다음 백업에 쓰도록 남긴다
-  const r = await call('icloud-save', text)
+  const r = await callApp('icloud-save', { text })
   if (r.ok) {
     held = false
     try {
@@ -44,7 +45,7 @@ export async function icloudSave(text: string) {
   }
   return r
 }
-export const icloudLoad = () => call('icloud-load')
+export const icloudLoad = () => callApp('icloud-load')
 
 /** 실패 이유를 화면 문구로 */
 export const icloudError = (r: Reply) =>
