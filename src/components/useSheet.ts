@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent 
  *   위로 끌면 고무줄처럼 점점 덜 따라온다.
  * back: 어두운 배경(.sheet-back 또는 .o-dim), sheet: 움직일 창.
  */
-export function useSheet(onClose: () => void) {
+export function useSheet(onClose: () => void, onClosing?: () => void) {
   const backEl = useRef<HTMLDivElement | null>(null)
   const sheetEl = useRef<HTMLDivElement | null>(null)
   const latest = useRef(onClose)
@@ -43,13 +43,14 @@ export function useSheet(onClose: () => void) {
     if (closing.current) return
     drag.current = null
     closing.current = true
+    onClosing?.()
     const s = sheetEl.current
     if (!s || reducedMotion()) return latest.current()
     // .sheet-back 안의 .sheet는 배경에 붙인 클래스로, .o-sheet는 자기 클래스로 내려간다
     backEl.current?.classList.add('feel-closing')
     if (!backEl.current?.contains(s)) s.classList.add('feel-closing')
     finish(230)
-  }, [finish])
+  }, [finish, onClosing])
 
   const onPointerDown = (e: ReactPointerEvent) => {
     if (closing.current || (e.pointerType === 'mouse' && e.button !== 0)) return
@@ -90,6 +91,7 @@ export function useSheet(onClose: () => void) {
     const ease = 'cubic-bezier(0.32, 0.72, 0, 1)'
     if (projected > h * 0.45 && d.off > 0) {
       closing.current = true
+      onClosing?.()
       const rest = Math.max(0.12, Math.min(0.3, (h - d.off) / Math.max(Math.abs(v), 900)))
       s.style.transition = `transform ${rest}s ${ease}`
       s.style.transform = `translateY(${h}px)`

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import '../office-warm.css'
 import { useSheet } from './useSheet'
+import { useTyping } from './useTyping'
 import roomBg from '../assets/office/room.png'
 import { DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, furniture, memento, recommendFurniture, rollDice, type Furniture } from '../data/office'
 import { anchorOf, artBox, artOf, canPlace, depthOf, findFree, isFixed, isMate, kindOf, MATE_PREFIX, placeFromScreen, proj, type Layout, type Place } from '../data/officeLayout'
@@ -233,12 +234,8 @@ export function Office({
   const line = bubble ? bubble.lines[bubble.i] : greetLine
   const text = renameMates(line?.text ?? '', mates)
   const typing = shown < text.length
-  useEffect(() => setShown(0), [text, bubble?.i])
-  useEffect(() => {
-    if (!typing) return
-    const t = window.setTimeout(() => setShown((s) => Math.min(text.length, s + 2)), 26)
-    return () => clearTimeout(t)
-  }, [shown, typing, text.length])
+  useLayoutEffect(() => setShown(0), [text, bubble, sel])
+  const finishTyping = useTyping(line?.who, text, bubble, shown, setShown, 26)
 
   const openFriend = (id: SeatId) => {
     if (decor) return
@@ -255,7 +252,7 @@ export function Office({
     setFx(null)
   }
   // 동료 패널을 닫을 때 아래로 내려가며 닫히고, 손잡이를 끌어서도 닫을 수 있게
-  const panel = useSheet(closePanel)
+  const panel = useSheet(closePanel, finishTyping)
 
   /** 새로 받은 기념품·올라간 팀워크 단계 알림 */
   const afterGain = (next: Progress) => {
@@ -295,7 +292,7 @@ export function Office({
   }
 
   const tapBubble = () => {
-    if (typing) return setShown(text.length)
+    if (typing) return finishTyping()
     if (bubble && bubble.i + 1 < bubble.lines.length) setBubble({ ...bubble, i: bubble.i + 1 })
   }
 

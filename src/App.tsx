@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Home } from './components/Home'
+import { listenForTaps, playEffect, selectTrack } from './audio'
 import { Play } from './components/Play'
 import { Sprite } from './components/Sprite'
 import { Office } from './components/Office'
@@ -90,6 +91,10 @@ export default function App() {
   })
   const [session, setSession] = useState<Session | null>(loadSession)
   const [view, setView] = useState<View>({ v: 'home' })
+  // 목록·결과는 홈 곡, 프로젝트를 실제로 수행하는 동안만 프로젝트 곡.
+  const playing = view.v === 'play'
+  useEffect(() => selectTrack(playing), [playing])
+  useEffect(listenForTaps, [])
   // 다른 프로젝트가 진행 중일 때 새로 시작할지 묻는 창: id = 시작할 프로젝트, from = 버릴 프로젝트
   const [askStart, setAskStart] = useState<{ id: string; from: string } | null>(null)
   // 문제 해설에서 연 문제 문의. 풀던 화면은 그대로 둔 채 가리기만 하고, 닫으면 보던 자리로 돌아간다
@@ -137,8 +142,10 @@ export default function App() {
   // 새로 받아 "칭호 획득!" 창에 보여 줄 칭호. 백업 불러오기와 초기화는 setProgress만 부르므로 여기에 들어오지 않는다
   const [awards, setAwards] = useState<string[]>([])
   /** 기록을 저장하고, 그 일로 새로 받은 칭호를 알린다 */
-  const earn = (before: Progress, after: Progress) => {
+  const earn = (before: Progress, after: Progress, completed = false) => {
     setProgress(after)
+    // 완료와 그에 따른 골드·칭호를 한 번에 처리한다. 불러오기나 소비에는 울리지 않는다.
+    if (completed || goldBalance(after) > goldBalance(before)) playEffect('complete')
     setAwards((w) => addAwards(w, before, after))
   }
 
@@ -210,6 +217,7 @@ export default function App() {
       if (s.projectId !== drop) return setAskStart({ id, from: s.projectId })
       saveSession(null)
     }
+    if (s?.projectId !== id) playEffect('start')
     setView({ v: 'play', id, resume: s && s.projectId === id ? s : null })
     window.scrollTo(0, 0)
   }
@@ -229,6 +237,7 @@ export default function App() {
   )
 
   const practice = (id: string, kind: PracticeKind) => {
+    playEffect('start')
     setView({ v: 'play', id, only: kind })
     window.scrollTo(0, 0)
   }
@@ -297,7 +306,7 @@ export default function App() {
           onFinish={({ stars, peeked }) => {
             if (view.only) {
               const { next, practice: x } = recordPractice(progress, project.id, view.only, peeked)
-              earn(progress, next)
+              earn(progress, next, true)
               setView({ v: 'practiceResult', id: project.id, x, newTitles: newTitles(progress, next) })
               window.scrollTo(0, 0)
               return
@@ -305,7 +314,7 @@ export default function App() {
             const before = unlockedLevel(progress)
             const { next, completion } = recordCompletion(progress, project.id, stars, peeked)
             const got = newTitles(progress, next)
-            earn(progress, next)
+            earn(progress, next, true)
             setSession(null)
             const after = unlockedLevel(next)
             setView({ v: 'result', id: project.id, c: completion, levelUp: after > before ? after : null, newTitles: got })

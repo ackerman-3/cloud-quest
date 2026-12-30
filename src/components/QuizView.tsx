@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { playEffect } from '../audio'
 import type { Quiz, SceneName } from '../types'
 import { useChars } from './chars'
 import { Icon } from './Kit'
@@ -55,7 +56,8 @@ export function QuizView({
   }
 
   const submit = () => {
-    if (!pick) return
+    if (!pick || phase !== 'ask') return
+    playEffect(pick === quiz.answer ? 'correct' : 'wrong')
     sentAt.current = Date.now()
     setTries((t) => t + 1)
     setPhase(pick === quiz.answer ? 'right' : 'wrong')

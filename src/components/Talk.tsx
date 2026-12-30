@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Line, SceneName } from '../types'
 import { ME } from '../data/characters'
 import { useChars } from './chars'
+import { useTyping } from './useTyping'
 import { Icon } from './Kit'
 import { Sprite } from './Sprite'
 import office from '../assets/office.webp'
@@ -76,15 +77,11 @@ export function Talk({
   useEffect(() => {
     if (fromEnd) backAt.current = Date.now()
   }, [fromEnd])
-  useEffect(() => {
-    if (!typing) return
-    const t = window.setTimeout(() => setShown((s) => Math.min(line.text.length, s + 2)), 28)
-    return () => clearTimeout(t)
-  }, [shown, typing, line.text.length])
+  const finishTyping = useTyping(line.who, line.text, i, shown, setShown, 28)
 
   const next = () => {
     if (Date.now() - backAt.current < 350) return
-    if (typing) return setShown(line.text.length)
+    if (typing) return finishTyping()
     if (i + 1 < lines.length) {
       setI(i + 1)
       setShown(0)

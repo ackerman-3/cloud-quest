@@ -5,9 +5,10 @@ import { LEVELS } from '../data/projects'
 import { ATTEND_GOLD, GOLD, LEVEL_GOLD, STAR_BONUS } from '../data/rewards'
 import { appVersion, inBundledApp, inExpoApp, IS_APP } from '../env'
 import { hasICloud } from '../icloud'
+import { audioSettings, setSound } from '../audio'
 import { today } from '../store'
 import { BUILT_AT } from '../update'
-import { Row } from './Kit'
+import { Icon, Row } from './Kit'
 import { Sheet } from './Sheet'
 import '../records.css'
 import '../board.css'
@@ -18,6 +19,51 @@ const version = () => (inExpoApp() || IS_APP ? appVersion() : today(BUILT_AT).re
 /** 이용 방법 맨 아래의 안내. 소유자가 정한 글이라 바꾸지 않는다 */
 const AWS_NOTICE =
   'AWS 서비스 아이콘은 AWS 공식 Architecture Icons를 사용하며, 저작권과 상표권은 Amazon Web Services, Inc. 또는 그 계열사에 있습니다.'
+
+const sounds = [
+  ['isBGMEnabled', '배경음'],
+  ['isVoiceEnabled', '대사'],
+  ['isUISFXEnabled', '버튼 효과음'],
+  ['isSimSFXEnabled', '시뮬레이션·결과음'],
+] as const
+
+function SoundSettings() {
+  const [open, setOpen] = useState(false)
+  const [values, setValues] = useState(() => {
+    const settings = audioSettings()
+    return settings && { ...settings }
+  })
+  if (!values) return null
+  return (
+    <div className="sound-settings">
+      <button
+        type="button"
+        className="g-row sound-settings-head"
+        aria-expanded={open}
+        aria-controls="sound-settings-panel"
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="g-row-text"><b>소리 설정</b></span>
+        <Icon name="right" size={18} className="g-chev" />
+      </button>
+      <div id="sound-settings-panel" className="sound-settings-panel" role="group" aria-label="소리 설정" hidden={!open}>
+        {sounds.map(([channel, label]) => (
+          <div key={channel} className="g-row">
+            <b className="g-row-text" id={channel}>{label}</b>
+            <button type="button" className="sound-switch" role="switch" aria-checked={values[channel]} aria-labelledby={channel}
+              onClick={() => {
+                const enabled = !values[channel]
+                setSound(channel, enabled)
+                setValues({ ...values, [channel]: enabled })
+              }}>
+              <i />
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
 
 export function AppInfo({ onBoard }: { onBoard: () => void }) {
   const [open, setOpen] = useState<'guide' | 'privacy' | null>(null)
@@ -32,6 +78,7 @@ export function AppInfo({ onBoard }: { onBoard: () => void }) {
           <Row id="ai-ask" title="문제 신고 및 피드백" onClick={onBoard} />
           <Row title="이용 방법" onClick={() => setOpen('guide')} />
           <Row title="개인정보 처리방침" onClick={() => setOpen('privacy')} />
+          <SoundSettings />
           {v && (
             <div className="g-row">
               <b className="g-row-text">버전</b>

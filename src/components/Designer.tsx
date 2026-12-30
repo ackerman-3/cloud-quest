@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import { playEffect } from '../audio'
 import type { Design, PNode, Project } from '../types'
 import { Canvas, SvcIcon } from './Canvas'
 import { ConfirmDialog } from './ConfirmDialog'
@@ -215,14 +216,36 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
   // ── 시뮬레이션 ──
   const results = runScenarios(spec, project.scenarios, design)
   const allOk = results.every((r) => r.ok)
+  const cur = sim ? project.scenarios[sim.idx] : null
+  const curRes = sim ? results[sim.idx] : null
+  const dead = cur ? deadSet(spec, design, cur.fail) : undefined
+  const hasFlow = curRes?.ok && design.edges.some(([a, b]) => !dead?.has(a) && !dead?.has(b))
+  const heardBlock = useRef(false)
   useEffect(() => {
     if (!sim || sim.done) return
-    const t = window.setTimeout(
-      () => setSim((s) => (s && s.idx + 1 >= project.scenarios.length ? { idx: s.idx, done: true } : s && { idx: s.idx + 1, done: false })),
-      1900,
-    )
-    return () => clearTimeout(t)
-  }, [sim, project.scenarios.length])
+    // 여러 선이 동시에 움직여도 이동음은 시나리오마다 한 번만 낸다.
+    const hop = hasFlow ? window.setTimeout(() => playEffect('sim-hop'), 350) : undefined
+    const verdict = window.setTimeout(() => {
+      if (!curRes?.ok) heardBlock.current = true
+      playEffect(curRes?.ok ? 'sim-pass' : 'sim-block')
+    }, 1350)
+    const next = window.setTimeout(() => {
+      const done = sim.idx + 1 >= project.scenarios.length
+      if (done && allOk) playEffect('sim-allpass')
+      setSim({ idx: done ? sim.idx : sim.idx + 1, done })
+    }, 1900)
+    return () => {
+      clearTimeout(hop)
+      clearTimeout(verdict)
+      clearTimeout(next)
+    }
+  }, [sim, project.scenarios.length, allOk, curRes?.ok, hasFlow])
+
+  const skipSim = () => {
+    if (allOk) playEffect('sim-allpass')
+    else if (!heardBlock.current) playEffect('sim-block')
+    setSim({ idx: project.scenarios.length - 1, done: true })
+  }
 
   const cleared = !!sim?.done && allOk
   useEffect(() => {
@@ -231,6 +254,8 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
 
   const startSim = () => {
     if (design.nodes.length === 0) return say('먼저 서비스를 배치해 보세요.')
+    heardBlock.current = false
+    playEffect('sim-start')
     setArmed(null)
     setConnect(false)
     setFrom(null)
@@ -241,8 +266,6 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
     setSim({ idx: 0, done: false })
   }
 
-  const cur = sim ? project.scenarios[sim.idx] : null
-  const curRes = sim ? results[sim.idx] : null
   const showAll = sim?.done
 
   const grade = grading && !sim ? gradeDesign(spec, design) : null
@@ -325,7 +348,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
           connectFrom={from}
           selectedNode={selNode}
           highlightNode={selNode ?? from}
-          dead={cur ? deadSet(spec, design, cur.fail) : undefined}
+          dead={dead}
           failBoxes={cur?.fail}
           flow={curRes ? (curRes.ok ? 'ok' : 'bad') : null}
           load={cur?.load}
@@ -514,7 +537,7 @@ export function Designer({ project, design, setDesign, peeked, peekCost, onPeek,
             </>
           )}
           {!showAll && (
-            <button className="ghost small skip-anim" onClick={() => setSim({ idx: project.scenarios.length - 1, done: true })}>
+            <button className="ghost small skip-anim" onClick={skipSim}>
               결과 바로 보기
             </button>
           )}
