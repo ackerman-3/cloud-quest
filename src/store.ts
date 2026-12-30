@@ -218,10 +218,11 @@ export function studyDays(p: Progress) {
   return new Set(p.completions.map((c) => c.date))
 }
 
-export function streak(p: Progress) {
+/** 연속 학습 일수. at은 세는 날(기본은 오늘) */
+export function streak(p: Progress, at = new Date()) {
   const days = studyDays(p)
-  const d = new Date()
-  // 오늘 아직 안 했으면 어제부터 센다
+  const d = new Date(at)
+  // 그날 아직 안 했으면 전날부터 센다
   if (!days.has(today(d))) d.setDate(d.getDate() - 1)
   let n = 0
   while (days.has(today(d))) {

@@ -52,6 +52,7 @@
    npx tsx scripts/test-first-day.ts
    npx tsx scripts/test-old-mates.ts
    npx tsx scripts/test-home-mates.ts
+   npx tsx scripts/test-reminder.ts
    npx tsx scripts/test-app-bundle.ts
    npx tsx scripts/check-answers.ts
    npx tsx scripts/check-privacy.ts
@@ -336,3 +337,9 @@
 ## 52. 홈 동료의 문구, 몸짓, 표정 늘리기 (2026-12-28)
 - 자세한 내용은 AI-GUIDE.md 58절. 화면만 바뀌었고 저장 기록, SQL, 서버, 아이폰 앱 코드는 바꾸지 않음. 51절의 5be471e는 실제 앱에 올라가 있음. 소유자가 이 변경을 실제 앱(웹)에 한 번 올리는 것을 승인함. 아이폰 앱에 보내는 일(OTA)은 따로 승인받아야 함.
 - 실제 아이폰에서 확인할 것: 몸짓이 끊기거나 흐려지지 않는지, 표정이 작은 화면에서 보이는지, 동작 줄이기, VoiceOver.
+
+## 53. 학습 알림 (2026-12-28에 만들고 2026-12-31에 최신 앱에 합침)
+- 자세한 내용은 AI-GUIDE.md 60절과 cloud-quest-ios의 README.md "학습 알림". 학습 기록과 백업 형식, SQL, 서버는 바꾸지 않음. 이 기기에만 두는 저장 키 하나(`cloud-quest-reminder-v1`)가 늘어남.
+- 웹 작업 브랜치 `ackerman-3/orca-merge-study-push`, 아이폰 작업 브랜치 `claude/study-reminder-merge`(별도 복제본 `C:\Users\김소현\reminder-ios`). 예전 백업 브랜치는 `ackerman-3/study-reminder`(웹), `ackerman-3/study-reminder-ios`(아이폰). 아직 어디에도 올리지 않음. push, 웹 배포, 새 앱 빌드는 각각 따로 승인.
+- 알림은 새 앱 빌드(runtime 5)가 있어야 함. 그 전에 이 웹을 웹이나 runtime 4 앱에 보내도 알림 줄은 보이지 않고 아무것도 보내지 않음.
+- 실제 아이폰에서 확인할 것: 정한 시간에 오는지, 문제를 풀면 오늘 것이 오지 않는지, 거절한 뒤 설정에서 허용하고 돌아왔을 때 켜지는지, 알림을 눌렀을 때 홈으로 가는지, 시간대를 바꿨을 때 그곳 시계로 오는지, VoiceOver로 스위치 읽기.

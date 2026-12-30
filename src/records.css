@@ -1,16 +1,16 @@
 /* 기록 탭: 칭호 수집, 도감, 칭호 획득 창, 데이터. 머리글과 달력은 index.css */
 .rc-body:focus { outline: none; }
 
-.sound-settings-head .g-chev { transition: transform 0.2s; }
-.sound-settings-head[aria-expanded='true'] .g-chev { transform: rotate(90deg); }
-.sound-settings-panel { padding-left: 12px; }
-.sound-settings-panel .g-row { border-top: 1px solid var(--rule); }
-.sound-switch { flex: none; display: grid; place-items: center end; width: 52px; min-height: 44px; margin: -4px 0; }
-.sound-switch i { width: 46px; height: 28px; padding: 3px; border-radius: 14px; background: var(--face); box-shadow: inset 0 0 0 1.5px var(--field); transition: background 0.2s; }
-.sound-switch i::before { content: ''; display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--field); transition: translate 0.2s; }
-.sound-switch[aria-checked='true'] i { background: var(--accent); box-shadow: none; }
-.sound-switch[aria-checked='true'] i::before { translate: 18px 0; background: #fff; }
-@media (prefers-reduced-motion: reduce) { .sound-switch i, .sound-switch i::before { transition: none; } }
+:is(.sound-settings-head, .rm-head) .g-chev { transition: transform 0.2s; }
+:is(.sound-settings-head, .rm-head)[aria-expanded='true'] .g-chev { transform: rotate(90deg); }
+:is(.sound-settings-panel, .rm-panel) { padding-left: 12px; }
+:is(.sound-settings-panel, .rm-panel) .g-row { border-top: 1px solid var(--rule); }
+:is(.sound-switch, .rm-switch) { flex: none; display: grid; place-items: center end; width: 52px; min-height: 44px; margin: -4px 0; }
+:is(.sound-switch, .rm-switch) i { width: 46px; height: 28px; padding: 3px; border-radius: 14px; background: var(--face); box-shadow: inset 0 0 0 1.5px var(--field); transition: background 0.2s; }
+:is(.sound-switch, .rm-switch) i::before { content: ''; display: block; width: 22px; height: 22px; border-radius: 50%; background: var(--field); transition: translate 0.2s; }
+:is(.sound-switch, .rm-switch)[aria-checked='true'] i { background: var(--accent); box-shadow: none; }
+:is(.sound-switch, .rm-switch)[aria-checked='true'] i::before { translate: 18px 0; background: #fff; }
+@media (prefers-reduced-motion: reduce) { :is(.sound-switch, .rm-switch) i, :is(.sound-switch, .rm-switch) i::before { transition: none; } }
 
 /* 배지 그림: 색은 단계, 모양은 TitleBadge.tsx */
 .tb { --from: #fdebdc; --to: #e9b88f; --ring: #b9784a; display: block; width: 100%; height: 100%; overflow: visible; }
@@ -124,3 +124,13 @@
 .ai-doc th small { display: block; color: var(--sub); font-size: 13px; font-weight: 400; line-height: 1.5; }
 .ai-doc .ai-date { margin-top: 20px; color: var(--sub); }
 .ai-blank { padding: 1px 7px; border-radius: var(--r-tag); background: #fff1cf; color: #6f4a00; font-style: normal; font-weight: 700; }
+
+/* 학습 알림(아이폰 앱): 시간 고르기. 접고 펼치는 줄과 스위치는 맨 위의 소리 설정과 같은 규칙이고, 고른 시간의 바탕과 체크는 kit.css "고른 것" */
+.g-row .rm-failed { color: var(--bad); }
+.rm-state { color: var(--sub); font-size: 14px; }
+.rm-time, .rm-state.on { color: var(--accent-t); font: 700 15px/1.35 var(--font-title); }
+.rm-hours { display: grid; gap: 8px; }
+.rm-hours > div { display: grid; grid-template-columns: 40px repeat(3, minmax(0, 1fr)); align-items: center; gap: 8px; }
+.rm-hours span { color: var(--sub); font-size: 14px; font-weight: 600; }
+.rm-hours button { min-height: 46px; background: var(--well); font: 700 15px/1.25 var(--font-title); font-variant-numeric: tabular-nums; --ck-x: -4px; --ck-y: -5px; }
+.rm-hours button.on { color: var(--accent-t); }

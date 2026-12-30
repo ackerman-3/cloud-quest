@@ -1,4 +1,4 @@
-// 기록 탭 맨 아래 "앱 정보": 문제 신고 및 피드백, 이용 방법, 개인정보 처리방침, 버전
+// 기록 탭 맨 아래 "앱 정보": 학습 알림(아이폰 앱에서만), 문제 신고 및 피드백, 이용 방법, 개인정보 처리방침, 버전
 import { Fragment, useState, type ReactNode } from 'react'
 import { OWNER_BLANKS, PRIVACY_DATE, privacySections, type BlankId } from '../data/privacy'
 import { LEVELS } from '../data/projects'
@@ -6,9 +6,11 @@ import { ATTEND_GOLD, GOLD, LEVEL_GOLD, STAR_BONUS } from '../data/rewards'
 import { appVersion, inBundledApp, inExpoApp, IS_APP } from '../env'
 import { hasICloud } from '../icloud'
 import { audioSettings, setSound } from '../audio'
+import { hasReminder } from '../reminder'
 import { today } from '../store'
 import { BUILT_AT } from '../update'
 import { Icon, Row } from './Kit'
+import { ReminderHours, ReminderSettings } from './Reminder'
 import { Sheet } from './Sheet'
 import '../records.css'
 import '../board.css'
@@ -66,7 +68,7 @@ function SoundSettings() {
 }
 
 export function AppInfo({ onBoard }: { onBoard: () => void }) {
-  const [open, setOpen] = useState<'guide' | 'privacy' | null>(null)
+  const [open, setOpen] = useState<'guide' | 'privacy' | 'time' | null>(null)
   const v = version()
   return (
     <>
@@ -75,6 +77,7 @@ export function AppInfo({ onBoard }: { onBoard: () => void }) {
           <h2>앱 정보</h2>
         </div>
         <div className="dt-rows">
+          {hasReminder() && <ReminderSettings onTime={() => setOpen('time')} />}
           <Row id="ai-ask" title="문제 신고 및 피드백" onClick={onBoard} />
           <Row title="이용 방법" onClick={() => setOpen('guide')} />
           <Row title="개인정보 처리방침" onClick={() => setOpen('privacy')} />
@@ -87,6 +90,11 @@ export function AppInfo({ onBoard }: { onBoard: () => void }) {
           )}
         </div>
       </section>
+      {open === 'time' && (
+        <Sheet title="알림 시간" onClose={() => setOpen(null)}>
+          {(close) => <ReminderHours close={close} />}
+        </Sheet>
+      )}
       {open === 'guide' && (
         <Sheet title="이용 방법" onClose={() => setOpen(null)}>
           <Guide />
