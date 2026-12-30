@@ -1,5 +1,13 @@
 # 클라우드 퀘스트 작업 인계 지침 (다른 AI용)
 
+## 2026-12-31 · 학습 알림과 작은 조작 창을 합친 빌드 11을 만듦(TestFlight 제출 전)
+
+- 웹 ackerman-3/orca-merge-study-push의 be3882a(학습 알림 00e2c02 + 조작 창 01369ed)를 담아 Stacktory 1.1.0 (11), runtime 5를 만들었다. iOS 브랜치는 claude/study-reminder-merge, EAS 빌드는 2fe249df-a17b-4cef-9612-917038a0001c이다. 웹 main, 테스트 페이지, 운영 OTA, 서버는 바꾸지 않았다.
+- 전체 check-update까지 한 번에 통과했다. 그 전에 실패하던 브라우저 시험은 때를 잘못 맞춘 시험이었고 앱 결함이 아니었다. 근거와 앱 파일 검사 결과는 iOS 브랜치 HANDOFF.md에 있다.
+- TestFlight 제출은 소유자가 자기 업로드 키로 해야 한다. 이미 만든 빌드를 제출하고 다시 만들지 않는다.
+- 빌드 10(runtime 4)의 화면 업데이트는 계속 claude/header-polish-2에서 발행한다. 이 브랜치로 runtime 4에 발행하지 않는다.
+- 실제 아이폰, 실제 알림, VoiceOver는 확인하지 않았다.
+
 ## 2026-12-31 00:47 KST · 사무실 파란 풍경 iOS OTA 발행 완료
 
 - production · iOS · runtime 4 · 그룹 c3654db0-496b-4a41-8dc0-70183f147c9c · 업데이트 01a2c7a2-2362-7367-83a0-2abf550c545b. 사용자 승인으로 한 번 발행했다. 웹 main(e989617), 테스트 페이지, 네이티브 빌드, TestFlight, 스토어, 서버는 변경하지 않았다.
@@ -340,6 +348,6 @@
 
 ## 53. 학습 알림 (2026-12-28에 만들고 2026-12-31에 최신 앱에 합침)
 - 자세한 내용은 AI-GUIDE.md 60절과 cloud-quest-ios의 README.md "학습 알림". 학습 기록과 백업 형식, SQL, 서버는 바꾸지 않음. 이 기기에만 두는 저장 키 하나(`cloud-quest-reminder-v1`)가 늘어남.
-- 웹 작업 브랜치 `ackerman-3/orca-merge-study-push`, 아이폰 작업 브랜치 `claude/study-reminder-merge`(별도 복제본 `C:\Users\김소현\reminder-ios`). 예전 백업 브랜치는 `ackerman-3/study-reminder`(웹), `ackerman-3/study-reminder-ios`(아이폰). 아직 어디에도 올리지 않음. push, 웹 배포, 새 앱 빌드는 각각 따로 승인.
+- 웹 작업 브랜치 `ackerman-3/orca-merge-study-push`, 아이폰 작업 브랜치 `claude/study-reminder-merge`(별도 복제본 `C:\Users\김소현\reminder-ios`). 예전 백업 브랜치는 `ackerman-3/study-reminder`(웹), `ackerman-3/study-reminder-ios`(아이폰). 2026-12-31에 두 작업 브랜치를 push하고 빌드 11을 만듦(맨 위 기록). 웹 배포는 따로 승인.
 - 알림은 새 앱 빌드(runtime 5)가 있어야 함. 그 전에 이 웹을 웹이나 runtime 4 앱에 보내도 알림 줄은 보이지 않고 아무것도 보내지 않음.
 - 실제 아이폰에서 확인할 것: 정한 시간에 오는지, 문제를 풀면 오늘 것이 오지 않는지, 거절한 뒤 설정에서 허용하고 돌아왔을 때 켜지는지, 알림을 눌렀을 때 홈으로 가는지, 시간대를 바꿨을 때 그곳 시계로 오는지, VoiceOver로 스위치 읽기.
