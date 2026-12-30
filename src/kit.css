@@ -1,4 +1,4 @@
-/* 공통 부품(2026-12-24, 톤 통일). 색은 토큰만 바꾸고(사무실은 office-warm.css) 모양은 모든 화면이 함께 쓴다.
+/* 공통 부품(2026-12-24, 톤 통일). 색과 모양을 모든 화면이 함께 쓴다.
    도트는 그림에만 쓰고 카드·버튼·탭의 모서리는 매끈하게 둔다. 구조와 규칙은 AI-GUIDE.md 38절. */
 :root {
   --bar: #2b62bd;
@@ -27,7 +27,6 @@
   --off-ink: #5a6782;
   --home: #c0d3fb;
   --home-on: #6f97ee;
-  --home-warm: #f3dfc6;
   --veil: rgba(24, 38, 82, 0.5);
   --tag-ink: #45547a;
   --go: #ffd54a;
@@ -210,25 +209,8 @@ button.small::after {
 }
 .tab-head + .g-strip { height: 132px; }
 .tab-head + .rc-strip { height: 144px; }
+html:has(.g-head.with-back) { scroll-padding-top: calc(var(--sat) + 70px); }
 html:has(.g-head:is(.tab-head, .hud)) { scroll-padding-top: calc(var(--sat) + 56px + var(--tail)); }
-/* 탭 머리글은 상태바 자리까지 직접 칠해 동전 무늬가 끊기지 않게 한다(다른 화면은 screens.css의 body::before) */
-html:has(.tab-head) body::before { border-top-color: transparent; }
-.g-head-coins {
-  position: absolute;
-  inset: calc(-1 * var(--sat)) 0 0;
-  z-index: -1;
-  overflow: hidden;
-  background: var(--bar);
-  pointer-events: none;
-}
-.g-head-coins svg { position: absolute; width: 18px; }
-.g-head-coins svg:nth-child(1) { width: 40px; right: 128px; top: calc(var(--sat) - 30px); }
-.g-head-coins svg:nth-child(2) { right: 10px; top: calc(var(--sat) - 22px); }
-.g-head-coins svg:nth-child(3) { right: 172px; bottom: 4px; }
-.tab-head:has(small) .g-head-coins svg:nth-child(3) { display: none; }
-@media (max-width: 350px) {
-  .tab-head:has(small) .g-head-coins svg:nth-child(1) { display: none; }
-}
 .g-head.tab-head h1 { display: flex; align-items: center; gap: 8px; font-size: 23px; white-space: nowrap; }
 .tab-icon { flex: none; width: 24px; opacity: .82; }
 .g-head.with-back h1 { font-size: 18px; }
@@ -829,9 +811,8 @@ textarea.g-input {
   box-shadow: 0 0 0 3px var(--face);
 }
 /* 홈 동그라미의 색은 바꿔 칠하지 않는다. 메뉴 위로 나온 부분은 아이폰이 다시 칠하지 않고 남길 때가 있어 두 색으로 갈라져 보였다.
-   색마다 한 겹씩 미리 칠해 두고(기본 .bn-icon, 홈 ::before, 사무실 ::after) 투명도만 한 번에 바꾼다 */
-.bn-center .bn-icon::before,
-.bn-center .bn-icon::after {
+   색마다 한 겹씩 미리 칠해 두고(기본 .bn-icon, 홈 ::before) 투명도만 한 번에 바꾼다 */
+.bn-center .bn-icon::before {
   content: '';
   position: absolute;
   inset: -0.5px;
@@ -840,11 +821,7 @@ textarea.g-input {
   opacity: 0;
   will-change: opacity;
 }
-.bn-center .bn-icon::after {
-  background: var(--home-warm);
-}
-.bn-center.on .bn-icon::before,
-html.office-warm .bn-center .bn-icon::after {
+.bn-center.on .bn-icon::before {
   opacity: 1;
 }
 .bn-center .bn-icon img {

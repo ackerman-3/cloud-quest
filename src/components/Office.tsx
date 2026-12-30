@@ -1,8 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import '../office-warm.css'
+import '../office-view.css'
 import { useSheet } from './useSheet'
 import { useTyping } from './useTyping'
 import roomBg from '../assets/office/room.png'
+import viewCity from '../assets/office-view/city.png'
+import viewCloud from '../assets/office-view/cloud.png'
+import viewFrame from '../assets/office-view/frame.png'
 import { DESK_SEATS, FURNITURE, GROUPS, MEMENTOS, furniture, memento, recommendFurniture, rollDice, type Furniture } from '../data/office'
 import { anchorOf, artBox, artOf, canPlace, depthOf, findFree, isFixed, isMate, kindOf, MATE_PREFIX, placeFromScreen, proj, type Layout, type Place } from '../data/officeLayout'
 import { ROOM } from '../data/officeSprites'
@@ -150,11 +153,6 @@ export function Office({
   progress: Progress
   setProgress: (p: Progress) => void
 }) {
-  // 사무실을 보는 동안만 따뜻한 원목 색(office-warm.css)
-  useLayoutEffect(() => {
-    document.documentElement.classList.add('office-warm')
-    return () => document.documentElement.classList.remove('office-warm')
-  }, [])
   const [sel, setSel] = useState<SeatId | null>(null)
   const [mode, setMode] = useState<'main' | 'gift'>('main')
   const [bubble, setBubble] = useState<Bubble>(null)
@@ -208,6 +206,12 @@ export function Office({
     },
   }
   const zs = zoom.view.s
+  /** 방과 바깥 풍경이 함께 쓰는 크기와 위치 */
+  const fit = {
+    width: zoom.base.w || '100%',
+    height: zoom.base.h || '100%',
+    transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zs})`,
+  }
   const mateSize = mateBox(zoom.base.w)
   const toTop = () => sheetRef.current?.scrollTo({ top: 0, behavior: 'smooth' })
 
@@ -655,15 +659,20 @@ export function Office({
           ref={zoom.box}
           style={full ? { height: fullH || undefined } : { aspectRatio: `${ROOM.W} / ${ROOM.H}` }}
         >
+          <div className="o-view" style={fit} aria-hidden="true">
+            <img src={viewCity} alt="" className="o-view-city" />
+            <span className="o-view-sky">
+              <img src={viewCloud} alt="" />
+            </span>
+            <img src={viewFrame} alt="" className="o-view-frame" />
+          </div>
           <div
             className="o-world"
             ref={worldRef}
             style={
               {
-                width: zoom.base.w || '100%',
-                height: zoom.base.h || '100%',
+                ...fit,
                 backgroundImage: `url(${roomBg})`,
-                transform: `translate(${zoom.view.x}px, ${zoom.view.y}px) scale(${zs})`,
                 '--zs': zs,
               } as React.CSSProperties
             }

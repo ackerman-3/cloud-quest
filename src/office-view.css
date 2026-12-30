@@ -1,0 +1,66 @@
+/* 사무실: 건물 가운데 층에서 밖이 보이는 풍경(2026-12-31). 색과 머리글은 다른 탭과 같고, 방 둘레의 풍경만 여기서 정한다.
+   그림은 scripts/office-view.ts가 만든다(폭 393칸 = 방 그림의 폭, 방 높이 257칸). 아래의 %는 모두 그 칸 수에서 나온 값이다 */
+html:has(.office) {
+  --floor: #d3e1f5;
+}
+/* 풍경은 머리글 바로 아래에서 시작하고, 머리글의 --tail이 하늘 위로 옅어진다 */
+.o-room {
+  padding-top: var(--sky, 60px);
+  overflow: hidden;
+  background: linear-gradient(#8db0ea, #a8c5f2 54px);
+}
+/* 확대한 방이 패널 옆에서 직선으로 잘리지 않게 바탕색으로 옅어진다 */
+.o-room::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 20px;
+  background: linear-gradient(rgb(211 225 245 / 0), var(--floor));
+  pointer-events: none;
+}
+/* 확대하거나 끌 때 방(.o-world)과 같은 크기와 위치로 움직인다 */
+.o-view {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  pointer-events: none;
+  will-change: transform;
+}
+.o-view img {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  image-rendering: pixelated;
+}
+/* 해 뜰 무렵의 살구빛은 지평선 가까이에만 */
+.o-view-city {
+  top: calc(-112 / 257 * 100%);
+  background: linear-gradient(rgb(185 191 228 / 0) 19%, #c3c4e4 36%, #fbd3bd 47%, #fde3cf 54%);
+}
+.o-view-frame {
+  top: calc(-320 / 257 * 100%);
+}
+.o-view-sky {
+  position: absolute;
+  inset: -34% 0 auto;
+  height: 60%;
+  overflow: hidden;
+}
+.o-view-sky > img {
+  top: 34%;
+  width: 13%;
+  translate: 170% 0;
+  animation: o-cloud 70s linear infinite;
+}
+@keyframes o-cloud {
+  85% { translate: 780% 0; }
+  85.01% { translate: -110% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .o-view-sky > img { animation: none; }
+}
+/* 도트 그림은 또렷하게 */
+.office :is(.o-scene, .o-scene img, .o-world, .o-reco-art, .o-tile-art) {
+  image-rendering: pixelated;
+}

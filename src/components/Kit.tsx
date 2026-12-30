@@ -98,18 +98,11 @@ export function CoinChip({ n, onClick, label }: { n: number; onClick?: () => voi
 const TAB_ART = { projects: ['i_laptop', 'jBwWiMm'], study: ['i_book', 'w'], office: ['icon_desk', 'jBwWiMm'], records: ['i_cal', 'bw'] } as const
 const tint = (rows: string[], dim: string, on: string, off: string) => ({ rows, pal: Object.fromEntries(Array.from(new Set(rows.join('')), (c) => [c, dim.includes(c) ? off : on])) })
 const TAB_ICON = Object.fromEntries(Object.entries(TAB_ART).map(([k, [name, dim]]) => [k, tint(ART[name].filter((r) => /[a-z]/i.test(r)), dim, '#fff', 'rgb(255 255 255 / .28)')]))
-/** 머리글 바탕의 은은한 동전 무늬 */
-const COIN_MARK = tint(ART.i_coin, 'zy', 'rgb(255 255 255 / .13)', 'rgb(255 255 255 / .08)')
 
 /** 화면 머리글: 왼쪽 제목(필요하면 한 줄 설명), 오른쪽 칩이나 버튼 */
 export function TopBar({ title, icon, sub, onBack, backLabel = '뒤로', backOff, children }: { title: ReactNode; icon?: keyof typeof TAB_ART; sub?: ReactNode; onBack?: () => void; backLabel?: string; backOff?: boolean; children?: ReactNode }) {
   return (
     <header className={onBack ? 'g-head with-back' : 'g-head tab-head'}>
-      {icon && (
-        <span className="g-head-coins" aria-hidden="true">
-          {[0, 1, 2].map((i) => <Dots key={i} {...COIN_MARK} />)}
-        </span>
-      )}
       {onBack && (
         <button type="button" className="g-icon-btn back" onClick={onBack} disabled={backOff} aria-label={backLabel}>
           <Icon name="back" size={24} width={2.4} />

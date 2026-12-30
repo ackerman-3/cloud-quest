@@ -365,7 +365,7 @@ scripts/check-answers.ts  정답 자동 점검
   - 서버: `supabase/notices.sql`(테이블 `notices`, 함수 `notice_list`·`notice_save`·`notice_delete`). 읽기는 로그인 전에도 가능, 쓰기는 `board_is_admin()`이 확인. 같은 파일이 로그인 아이디 `sooo`를 관리자로 등록.
   - 앱: `src/notices.ts`(불러오기·등록), `src/data/notices.ts`(입력 검사), `cloud.ts` `callNoticeRpc`. 검사는 test-board.ts. 미리보기(데모 서버)에서는 아이디가 `sooo`인 계정이 관리자.
   - 홈 공지 버튼(`.lobby-news`)은 2026-12-24에, 하단 메뉴 위 말풍선(`.bn-notice`)은 2026-12-26에 없앰(48절).
-- 사무실 탭만 갈색: `src/office-warm.css`. Office.tsx가 열려 있는 동안 `html.office-warm`을 붙임. 크기는 그대로 두고 색만 바꿈. 사무실 화면의 색을 고칠 때는 이 파일도 함께 볼 것.
+- (예전, 59절에서 없앰) 사무실 탭만 갈색: `src/office-warm.css`. Office.tsx가 열려 있는 동안 `html.office-warm`을 붙임. 크기는 그대로 두고 색만 바꿈. 사무실 화면의 색을 고칠 때는 이 파일도 함께 볼 것.
 
 ## 27. Expo 아이폰 앱 (2026-12-18) — 25절보다 우선
 - 별도 폴더 `C:\Users\김소현\cloud-quest-ios`(Expo SDK 58, react-native-webview). 실제 웹 앱 주소를 전체 화면으로 열기만 하므로 게임 코드는 이 저장소에만 있다. 번들 ID `com.planetxsoft.cloudquest`.
@@ -480,7 +480,7 @@ scripts/check-answers.ts  정답 자동 점검
 ## 38. 앱 전체 톤 맞추기 (2026-12-24) — 21·23·26·32·36·37절의 색과 모양보다 우선
 - 승인된 두 번째 시안과 설계서는 비공개 공통 기록 저장소의 `design/tone-unify/`(`design-spec-2.md`)에 있다. 기능, 저장 키, 서버 호출은 바꾸지 않았다.
 - `src/kit.css`: 색·모서리 변수와 모든 화면이 함께 쓰는 부품(버튼 `primary`·`go`·`ghost`·`danger`·`small`, 머리글 `.g-head`, 방 띠 `.g-strip`, 카드 `.card`, 탭 `.g-tabs`, 거르기 `.g-filters`, 이름표 `.g-tag`, 줄 `.g-row`, 입력 `.g-field`·`.g-input`, 하단 메뉴, 시트, 글자 규칙). 28절의 "글자 규칙"도 이 파일 끝으로 옮겼다.
-- `src/office-warm.css`: 사무실은 여기서 색 변수만 바꾼다. 모양을 따로 만들지 않는다. `--floor`는 방 그림의 바탕색(#f6efe5)과 같아야 이음매가 보이지 않는다.
+- (예전, 59절에서 없앰) `src/office-warm.css`: 사무실은 여기서 색 변수만 바꾼다. 모양을 따로 만들지 않는다. `--floor`는 방 그림의 바탕색(#f6efe5)과 같아야 이음매가 보이지 않는다.
 - `src/index.css`는 화면별 모양만, 게시판은 `board.css`, 기록·칭호는 `records.css`.
 - `components/Kit.tsx`: `TopBar`, `Strip`, `CoinChip`, `Price`, `Stars`, 선 아이콘 `Icon`. `components/Art.tsx`: 도트 그림 `PixelArt`·`ItemArt`(예전에는 Office.tsx 안에 있었음).
 - 규칙: 카드는 한 겹만 쓰고 안쪽은 여백이나 1px 선으로 나눈다. `go`(노랑)는 한 화면에 하나. 누르는 높이는 44px 이상(`small`은 보이는 높이 36px + `::after`). 새 화면은 색을 직접 적지 말고 변수를 쓴다.
@@ -505,7 +505,7 @@ scripts/check-answers.ts  정답 자동 점검
 - 원본: `unused/persona-lines-20261225/`(이 PC에만 있음. git 기록에서는 96e45ad).
 
 ## 41. 홈 버튼 색, 고른 것 표시, 짧은 문구 (2026-12-26) — 38절의 선택 테두리보다 우선
-- 홈 버튼: 사무실을 드나들 때 아이폰에서 메뉴 위로 나온 부분만 예전 색으로 남는 일이 있었다. 이제 색 값을 바꾸지 않고, 색이 고정된 겹 두 개(kit.css 가운데 홈의 `::before` 진한 파랑, `::after` 사무실 색)의 투명도만 바꾼다. office-warm.css에 `--home`을 다시 넣지 않는다. Windows WebKit에서는 원래 문제가 재현되지 않아 아이폰에서 확인해야 한다.
+- (예전, 사무실 색 겹은 59절에서 없앰) 홈 버튼: 사무실을 드나들 때 아이폰에서 메뉴 위로 나온 부분만 예전 색으로 남는 일이 있었다. 이제 색 값을 바꾸지 않고, 색이 고정된 겹 두 개(kit.css 가운데 홈의 `::before` 진한 파랑, `::after` 사무실 색)의 투명도만 바꾼다. office-warm.css에 `--home`을 다시 넣지 않는다. Windows WebKit에서는 원래 문제가 재현되지 않아 아이폰에서 확인해야 한다.
 - 고른 것: kit.css의 "고른 것" 규칙 한 곳(바탕 `--sel`, 체크 원). 체크 자리는 `--ck-x`·`--ck-y`로 옮긴다. 새 고르기 칸은 이 규칙의 선택자 목록에 추가한다. 퀴즈 보기는 index.css `.opt`.
 - 상태바 자리: screens.css `body::before`의 z-index는 35. 머리글(30)보다 위, 창 뒤의 어두운 막(38 이상)보다 아래라 창이 열리면 함께 어두워진다.
 - "다른 선택지는 왜 아닐까?"는 QuizView.tsx `OtherOptions`(보기는 굵게, 이유는 다음 줄).
@@ -666,3 +666,10 @@ scripts/check-answers.ts  정답 자동 점검
 - 동작 줄이기에서는 글과 표정만 바뀌고 입도 움직이지 않는다.
 - 검사: `npx tsx scripts/test-home-mates.ts`(GitHub Actions에도 연결). 예전 test-mates.ts "홈 동료 반응"을 옮긴 것이다.
 - 확인: 가짜 서버와 크롬 320·375·820 폭에서 성격 12가지, 문구 120개. **실제 아이폰, Safari, VoiceOver에서는 확인하지 않음.**
+
+## 59. 사무실: 건물 가운데 층의 풍경 (2026-12-31) — 26·38·41절의 사무실 갈색보다 우선
+- 사무실만의 색 변수(`office-warm.css`)와 `html.office-warm` 클래스, 홈 버튼의 사무실 색 겹을 없앴다. 사무실은 다른 탭과 같은 머리글(`TopBar`)과 색을 그대로 쓴다. 사무실에만 다른 것은 `src/office-view.css`의 바탕색과 풍경뿐이다.
+- 풍경: Office.tsx `.o-view`. 도시(`city.png`), 구름(`cloud.png`), 유리 건물(`frame.png`) 순서로 겹친다. `.o-world`와 같은 크기와 transform을 받아 확대하거나 끌 때 방과 함께 움직인다. 그림은 `npx tsx scripts/office-view.ts`로 만든다. `src/assets/office/`에 넣으면 가구 그림 목록에 섞이므로 `office-view/`에 따로 둔다.
+- 그림은 도트 하나를 1픽셀로 저장하고 `pixelated`로 키운다(펼친 크기가 두 장 합쳐 약 1.6MB). 방 둘레가 넘쳐 보이도록 `.o-scene`은 자르지 않고 `.o-room`이 자른다.
+- 움직이는 것은 구름 하나이고 동작 줄이기에서는 멈춘다. 스크롤을 지켜보는 코드는 없다.
+- 방 위 여백은 `--sky`(휴대폰 60px, 아이패드 48px는 tablet.css). 머리글의 44px 전환이 이 위에 놓인다.

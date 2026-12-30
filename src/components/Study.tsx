@@ -104,7 +104,9 @@ export function NoteView({
     setPg(n)
     setStep(null)
     const el = top.current
-    if (el && el.getBoundingClientRect().top < 0) el.scrollIntoView({ block: 'start' })
+    // 고정 머리글 뒤에 가려진 것도 지나친 것으로 본다(창 안에서는 머리글이 없다)
+    const edge = el?.closest('.study')?.querySelector('.g-head')?.getBoundingClientRect().bottom ?? 0
+    if (el && el.getBoundingClientRect().top < edge) el.scrollIntoView({ block: 'start' })
   }
 
   const onTouchStart = (e: React.TouchEvent) => {

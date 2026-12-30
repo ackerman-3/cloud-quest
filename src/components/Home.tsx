@@ -1,5 +1,6 @@
 import { IS_TEST } from '../env'
 import { useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import { AppInfo } from './AppInfo'
 import { DataCard } from './DataCard'
 import { NoteSheet } from './Study'
@@ -400,8 +401,9 @@ export function Home({
           const pageCount = Math.max(1, Math.ceil(all.length / PAGE_SIZE))
           const page = Math.min(pages[tab] ?? 0, pageCount - 1)
           const go = (n: number) => {
-            setPages((x) => ({ ...x, [tab]: n }))
-            listTop.current?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+            // 새 목록을 먼저 그린 뒤 한 번에 옮긴다. 부드러운 스크롤은 새 쪽이 짧아 화면 높이가 줄면 아이폰(WebKit)에서 도중에 멈춘다
+            flushSync(() => setPages((x) => ({ ...x, [tab]: n })))
+            listTop.current?.scrollIntoView({ block: 'start' })
           }
           return (
             <>

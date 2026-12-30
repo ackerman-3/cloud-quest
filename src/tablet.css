@@ -70,7 +70,7 @@
   .lobby-xmas ~ .lobby-mate:last-child { left: 63% !important; }
 
   /* 사무실: 카드가 하단 메뉴까지 채우고 그림도 함께 커진다 */
-  .office { display: flex; flex-direction: column; min-height: calc(var(--page-h) - 96px); }
+  .office { --sky: 48px; display: flex; flex-direction: column; min-height: calc(var(--page-h) - 96px); }
   .o-actions { flex: 1 0 auto; gap: 16px; padding-block: 18px; }
   .o-actions:has(.o-reco) { grid-template-rows: auto minmax(auto, 1fr) auto minmax(auto, 1.5fr) auto; }
   .o-main button { gap: 8px; font-size: 17px; }
