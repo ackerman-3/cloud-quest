@@ -1,7 +1,7 @@
 /* 공통 부품(2026-12-24, 톤 통일). 색은 토큰만 바꾸고(사무실은 office-warm.css) 모양은 모든 화면이 함께 쓴다.
    도트는 그림에만 쓰고 카드·버튼·탭의 모서리는 매끈하게 둔다. 구조와 규칙은 AI-GUIDE.md 38절. */
 :root {
-  --bar: #4166b8;
+  --bar: #2b62bd;
   --bar-ink: #ffffff;
   --bar-sub: #e6edff;
   --bar-well: #34549c;
@@ -187,6 +187,28 @@ button.small::after {
   color: var(--bar-ink);
   box-shadow: 0 3px 0 var(--trim);
 }
+.g-head:is(.tab-head, .with-back, .hud) {
+  box-shadow: none;
+  padding-block: 4px 6px;
+}
+.g-head.tab-head h1 { font-size: 26px; }
+.g-head.with-back h1 { font-size: 18px; }
+.tab-head small { margin-top: 4px; color: white; }
+.header-gold {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  min-width: 44px;
+  min-height: 44px;
+  color: white;
+  font: 700 17px/1 var(--font-title);
+  font-variant-numeric: tabular-nums;
+}
+.header-gold .g-coin { width: 19px; height: 19px; }
+.tab-head:has(small) .header-gold { align-self: flex-start; min-height: 34px; }
+.tab-head + .g-strip { margin-top: 0; }
 .g-head h1 {
   font-size: 20px;
   font-weight: 800;
@@ -888,8 +910,7 @@ small {
 .t-pre {
   white-space: pre-wrap;
 }
-.t-1,
-.hud-who b {
+.t-1 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

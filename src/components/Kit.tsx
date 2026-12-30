@@ -83,11 +83,11 @@ export function CoinChip({ n, onClick, label }: { n: number; onClick?: () => voi
     </>
   )
   return onClick ? (
-    <button type="button" className="g-chip gold" onClick={onClick} aria-label={label}>
+    <button type="button" className="header-gold" onClick={onClick} aria-label={label}>
       {body}
     </button>
   ) : (
-    <span className="g-chip gold" role="img" aria-label={`보유 ${won(n)}골드`}>
+    <span className="header-gold" role="img" aria-label={`보유 ${won(n)}골드`}>
       {body}
     </span>
   )
@@ -96,7 +96,7 @@ export function CoinChip({ n, onClick, label }: { n: number; onClick?: () => voi
 /** 화면 머리글: 왼쪽 제목(필요하면 한 줄 설명), 오른쪽 칩이나 버튼 */
 export function TopBar({ title, sub, onBack, backLabel = '뒤로', backOff, children }: { title: ReactNode; sub?: ReactNode; onBack?: () => void; backLabel?: string; backOff?: boolean; children?: ReactNode }) {
   return (
-    <header className="g-head">
+    <header className={onBack ? 'g-head with-back' : 'g-head tab-head'}>
       {onBack && (
         <button type="button" className="g-icon-btn back" onClick={onBack} disabled={backOff} aria-label={backLabel}>
           <Icon name="back" size={24} width={2.4} />

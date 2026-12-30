@@ -225,7 +225,12 @@ export function Home({
   /** 홈 상단과 기록 머리글에 같이 쓴다 */
   const nextStep = nextL ? `${nextL.name.split(' ')[0]}까지 ${lvl.diff} ${Math.max(0, nextNeed)}건` : '최고 직급'
   const streakDays = streak(progress)
-  const xpPct = nextL ? Math.min(100, (doneProjects(progress, unlocked).length / nextL.need) * 100) : 100
+  const filled = nextL ? Math.round(5 * (1 - nextNeed / nextL.need)) : 5
+  const steps = (
+    <span className="rank-steps" aria-hidden="true">
+      {[0, 1, 2, 3, 4].map(i => <i key={i} className={i < filled ? 'on' : undefined} />)}
+    </span>
+  )
   const mates = useMemo(() => matesOf(progress), [progress])
   const mateChars = useMemo(() => charsOf(mates), [mates])
   const talkedFriends = SEAT_IDS.filter((id) => talkedToday(progress, id)).length
@@ -247,29 +252,23 @@ export function Home({
       {section === 'home' && (
         <>
       <header className="g-head hud">
-        <button className="hud-me" onClick={() => onTab('records')} aria-label={`${lvl.name}, 학습 기록 보기`}>
-          <span className="hud-avatar">
-            <PixelArt name="i_laptop" />
-          </span>
-          <span className="hud-who">
-            <b>
-              {IS_TEST && <em className="test-badge">테스트</em>}
-              {lvl.name}
-            </b>
-            <small>{nextStep}</small>
-            <span className="hud-xp">
-              <i style={{ width: `${xpPct}%` }} />
-            </span>
-          </span>
-        </button>
-        <button className="g-chip" onClick={() => onTab('records')} aria-label={`연속 학습 ${streakDays}일`}>
+        <button className="hud-stats" onClick={() => onTab('records')} aria-label={`연속 학습 ${streakDays}일, 오늘 목표 ${Math.min(tCount, goal)}/${goal}건, 학습 기록 보기`}>
           <Flame className="hud-flame" />
-          {streakDays}일
+          연속 {streakDays}일
+          <span />
+          오늘 {Math.min(tCount, goal)}/{goal}
         </button>
         <CoinChip n={goldBalance(progress)} onClick={onGift} label={`보유 ${goldBalance(progress).toLocaleString('ko-KR')}골드, 사무실로 이동`} />
       </header>
 
       <section className="lobby">
+        <h1 className="lobby-rank">
+          <button onClick={() => onTab('records')} aria-label={`${lvl.name}, ${nextStep}, 학습 기록 보기`}>
+            {IS_TEST && <em className="test-badge">테스트</em>}
+            {lvl.name}
+            <span className="rank-detail">{steps}{nextL ? nextStep : '최고 직급이에요'}</span>
+          </button>
+        </h1>
         <div className="lobby-scene">
           <img src={loungeImg} alt="" className="lobby-bg" />
           {SEASON === 'christmas' && (
@@ -280,17 +279,6 @@ export function Home({
               <div className="lobby-snow" />
             </div>
           )}
-          <div className="lobby-shortcuts">
-            <div className="lobby-goal" role="img" aria-label={`오늘의 목표 프로젝트 ${Math.min(tCount, goal)}/${goal}건`}>
-              <span>오늘의 목표</span>
-              <b>
-                {Math.min(tCount, goal)}/{goal}
-              </b>
-              <i>
-                <em style={{ width: `${Math.min(100, (tCount / goal) * 100)}%` }} />
-              </i>
-            </div>
-          </div>
           <LobbyMates chars={mateChars} mates={mates} />
         </div>
 
@@ -487,7 +475,7 @@ export function Home({
 
       {section === 'records' && (
         <>
-      <TopBar title="나의 성장 기록" sub={`${lvl.name} · ${nextL ? nextStep : '최고 직급이에요'}`}>
+      <TopBar title="나의 성장 기록" sub={<>{steps}{lvl.name} · {nextL ? nextStep : '최고 직급이에요'}</>}>
         <CoinChip n={goldBalance(progress)} />
       </TopBar>
       <Strip className="rc-strip" mate={mateChars.peer} flip mateStyle={{ right: 18 }} say={!!shelf.length && <Cheer persona={mates.peer.persona} />}>

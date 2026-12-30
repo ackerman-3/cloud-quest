@@ -1,7 +1,7 @@
 /* 사무실 탭의 따뜻한 원목 색. 모양은 다른 화면과 같고 여기서는 색 변수만 바꾼다.
    Office.tsx가 열려 있는 동안 html에 office-warm 클래스를 붙인다 */
 html.office-warm {
-  --bar: #5c4351;
+  --bar: #8a5a3c;
   --bar-sub: #ead9cf;
   --bar-well: #452f3c;
   --trim: #d6a878;
