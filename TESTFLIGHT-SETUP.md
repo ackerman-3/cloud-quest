@@ -15,8 +15,9 @@ Mac 없이 Expo의 서버(EAS)가 아이폰 앱을 만들어 TestFlight에 올�
 3. 프로젝트를 만들지 물으면 **Y**.
 4. 다운로드 폴더의 `.p8` 파일을 찾아 씁니다. 없으면 앱 암호를 물어봅니다.
 5. Apple 계정 로그인을 물으면 **Y** → Apple ID, 비밀번호, 아이폰에 온 인증 번호를 넣고 팀은 **PlanetXSoft**를 고릅니다.
-6. 프로젝트는 Expo 조직 **sh-app**에 있습니다. 새로 만들기(Generate a new 인증서·프로파일·푸시 키)는 **Y**로 괜찮습니다.
-   - **기존 인증서를 지우는 질문(Revoke, Select certificates to revoke)은 절대 고르지 말고 Ctrl + C**로 멈춥니다. 같은 팀의 다른 앱이 깨집니다.
+6. 프로젝트는 Expo 조직 **sh-app**에 있습니다. Apple 개발자 팀은 다른 사람 소유이므로 **이미 연결된 인증서와 프로파일만 그대로 씁니다.**
+   - 인증서, 프로파일, 키를 새로 만들지(Generate a new), 푸시 알림을 설정할지(Push Notifications), 기존 것을 지울지(Revoke, Select certificates to revoke) 묻는 질문이 나오면 **답하지 말고 Ctrl + C**로 멈춥니다. 나온 화면을 팀 담당자에게 확인합니다.
+   - 학습 알림은 기기 안에서만 예약하므로 푸시 키가 필요 없습니다.
 7. 끝나면 App Store Connect → CloudQuest → **TestFlight**에 빌드가 나타납니다.
 
 ## 아이폰에 설치
