@@ -2149,26 +2149,54 @@ button.go.two small {
   --px: 0px;
   width: 44px;
 }
+/* 옮길 때 뜨는 조작 창: 보이는 높이는 30px, 누르는 자리는 버튼마다 44x44(::after). 자리는 Office.tsx MoveTools가 정한다 */
 .o-float {
   position: absolute;
-  z-index: 20;
+  z-index: 6;
   display: flex;
-  gap: 2px;
-  padding: 2px;
-  border-radius: var(--r-ctl);
-  background: var(--bar);
-  transform: translate(-50%, calc(-100% - 6px)) scale(calc(1 / var(--zs, 1)));
-  transform-origin: 50% 100%;
+  border-radius: 15px;
+  background: var(--face);
+  box-shadow: 0 0 0 1px var(--soft-d), 0 2px 6px rgb(26 35 51 / 0.14);
 }
 .o-float button {
+  position: relative;
   display: grid;
   place-items: center;
+  width: 36px;
+  height: 30px;
+  min-height: 0;
+  border-radius: 15px;
+  color: var(--accent-t);
+}
+.o-float button:not(:first-child, :last-child) {
   width: 44px;
-  border-radius: var(--r-in);
-  color: #fff;
+}
+.o-float button::after {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}
+.o-float button:first-child::after {
+  left: -8px;
+}
+.o-float button:last-child::after {
+  right: -8px;
+}
+.o-float button:active > svg {
+  opacity: 0.55;
 }
 .o-float button.del {
-  background: var(--alert);
+  color: var(--alert);
+}
+.o-float button.cancel {
+  color: var(--sub);
+}
+.o-float button.done > svg {
+  box-sizing: content-box;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #fff;
 }
 .o-decor-bar {
   display: flex;
