@@ -259,9 +259,6 @@ export function Home({
           오늘 {Math.min(tCount, goal)}/{goal}
         </button>
         <CoinChip n={goldBalance(progress)} onClick={onGift} label={`보유 ${goldBalance(progress).toLocaleString('ko-KR')}골드, 사무실로 이동`} />
-      </header>
-
-      <section className="lobby">
         <h1 className="lobby-rank">
           <button onClick={() => onTab('records')} aria-label={`${lvl.name}, ${nextStep}, 학습 기록 보기`}>
             {IS_TEST && <em className="test-badge">테스트</em>}
@@ -269,6 +266,9 @@ export function Home({
             <span className="rank-detail">{steps}{nextL ? nextStep : '최고 직급이에요'}</span>
           </button>
         </h1>
+      </header>
+
+      <section className="lobby">
         <div className="lobby-scene">
           <img src={loungeImg} alt="" className="lobby-bg" />
           {SEASON === 'christmas' && (
@@ -362,7 +362,7 @@ export function Home({
 
       {section === 'projects' && (
         <>
-        <TopBar title="프로젝트">
+        <TopBar title="프로젝트" icon="projects">
           <CoinChip n={goldBalance(progress)} />
         </TopBar>
         <Strip className="pj-strip" style={{ backgroundImage: `url(${meetingImg})` }} mate={mateChars.lead} mateStyle={{ left: 28 }} say={<Cheer persona={mates.lead.persona} />} />
@@ -475,7 +475,7 @@ export function Home({
 
       {section === 'records' && (
         <>
-      <TopBar title="나의 성장 기록" sub={<>{steps}{lvl.name} · {nextL ? nextStep : '최고 직급이에요'}</>}>
+      <TopBar title="나의 성장 기록" icon="records" sub={<>{steps}{lvl.name} · {nextL ? nextStep : '최고 직급이에요'}</>}>
         <CoinChip n={goldBalance(progress)} />
       </TopBar>
       <Strip className="rc-strip" mate={mateChars.peer} flip mateStyle={{ right: 18 }} say={!!shelf.length && <Cheer persona={mates.peer.persona} />}>

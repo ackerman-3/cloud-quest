@@ -363,7 +363,7 @@ export function Study({ onStart, unlocked, gold, persona }: { onStart: (id: stri
 
   return (
     <div className="g-page study">
-      <TopBar title="개념 노트">
+      <TopBar title="개념 노트" icon="study">
         <CoinChip n={gold} />
       </TopBar>
       <Strip

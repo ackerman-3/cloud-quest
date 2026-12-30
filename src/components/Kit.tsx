@@ -1,5 +1,6 @@
 // 모든 화면이 함께 쓰는 부품(머리글, 그림 띠, 금액, 별, 선 아이콘). 모양은 kit.css
 import { useState, type CSSProperties, type ReactNode } from 'react'
+import { ART } from '../data/officeArt'
 import { pickCheer } from '../data/cheers'
 import type { Look } from '../pixel'
 import { PixelArt } from './Art'
@@ -37,7 +38,7 @@ export function Icon({ name, size = 20, width = 2.2, className = '' }: { name: L
 function Dots({ rows, pal, className }: { rows: string[]; pal: Record<string, string>; className?: string }) {
   return (
     <svg className={className} viewBox={`0 0 ${rows[0].length} ${rows.length}`} shapeRendering="crispEdges" aria-hidden="true">
-      {rows.flatMap((row, y) => Array.from(row.matchAll(/([a-z])\1*/g), (m) => <rect key={`${m.index}-${y}`} x={m.index} y={y} width={m[0].length} height={1} fill={pal[m[1]]} />))}
+      {rows.flatMap((row, y) => Array.from(row.matchAll(/([a-zA-Z])\1*/g), (m) => <rect key={`${m.index}-${y}`} x={m.index} y={y} width={m[0].length} height={1} fill={pal[m[1]]} />))}
     </svg>
   )
 }
@@ -93,17 +94,32 @@ export function CoinChip({ n, onClick, label }: { n: number; onClick?: () => voi
   )
 }
 
+/** 탭 머리글의 아이콘. 앱의 도트 그림을 흰색 두 단계로만 칠한다(뒤 글자들이 옅은 칸) */
+const TAB_ART = { projects: ['i_laptop', 'jBwWiMm'], study: ['i_book', 'w'], office: ['icon_desk', 'jBwWiMm'], records: ['i_cal', 'bw'] } as const
+const tint = (rows: string[], dim: string, on: string, off: string) => ({ rows, pal: Object.fromEntries(Array.from(new Set(rows.join('')), (c) => [c, dim.includes(c) ? off : on])) })
+const TAB_ICON = Object.fromEntries(Object.entries(TAB_ART).map(([k, [name, dim]]) => [k, tint(ART[name].filter((r) => /[a-z]/i.test(r)), dim, '#fff', 'rgb(255 255 255 / .28)')]))
+/** 머리글 바탕의 은은한 동전 무늬 */
+const COIN_MARK = tint(ART.i_coin, 'zy', 'rgb(255 255 255 / .13)', 'rgb(255 255 255 / .08)')
+
 /** 화면 머리글: 왼쪽 제목(필요하면 한 줄 설명), 오른쪽 칩이나 버튼 */
-export function TopBar({ title, sub, onBack, backLabel = '뒤로', backOff, children }: { title: ReactNode; sub?: ReactNode; onBack?: () => void; backLabel?: string; backOff?: boolean; children?: ReactNode }) {
+export function TopBar({ title, icon, sub, onBack, backLabel = '뒤로', backOff, children }: { title: ReactNode; icon?: keyof typeof TAB_ART; sub?: ReactNode; onBack?: () => void; backLabel?: string; backOff?: boolean; children?: ReactNode }) {
   return (
     <header className={onBack ? 'g-head with-back' : 'g-head tab-head'}>
+      {icon && (
+        <span className="g-head-coins" aria-hidden="true">
+          {[0, 1, 2].map((i) => <Dots key={i} {...COIN_MARK} />)}
+        </span>
+      )}
       {onBack && (
         <button type="button" className="g-icon-btn back" onClick={onBack} disabled={backOff} aria-label={backLabel}>
           <Icon name="back" size={24} width={2.4} />
         </button>
       )}
       <div className="g-head-text">
-        <h1>{title}</h1>
+        <h1>
+          {icon && <Dots {...TAB_ICON[icon]} className="tab-icon" />}
+          {title}
+        </h1>
         {sub && <small>{sub}</small>}
       </div>
       {children}

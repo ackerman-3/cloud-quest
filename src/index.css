@@ -68,9 +68,11 @@
 
 /* ── 홈 ── */
 .g-head.hud {
-  min-height: 40px;
-  height: 40px;
-  padding-block: 0;
+  height: 112px;
+  padding-block: 0 72px;
+  margin-bottom: -72px;
+  --bar-end: #2f6fcb;
+  background: linear-gradient(var(--bar) 40px, var(--bar-end));
   justify-content: space-between;
 }
 .hud-stats {
@@ -86,8 +88,7 @@
 .lobby { position: relative; }
 .lobby-rank {
   position: absolute;
-  z-index: 6;
-  inset: 0 var(--gut) auto;
+  inset: 40px var(--gut) auto;
   margin: 0;
 }
 .lobby-rank button {
@@ -95,7 +96,7 @@
   width: 100%;
   text-align: left;
   color: white;
-  font: 800 30px/36px var(--font-title);
+  font: 800 26px/36px var(--font-title);
   letter-spacing: -.3px;
 }
 .rank-detail {
@@ -122,15 +123,6 @@
   height: calc(clamp(260px, 42vh, 380px) + 19px);
   background: #cfe3f7;
   overflow: hidden;
-}
-.lobby-scene::before {
-  content: '';
-  position: absolute;
-  z-index: 2;
-  inset: 0 0 auto;
-  height: 128px;
-  pointer-events: none;
-  background: linear-gradient(var(--bar), #2f6fcb 72px, rgb(47 111 203 / .92) 86px, rgb(47 111 203 / .5) 103px, rgb(47 111 203 / .14) 117px, transparent);
 }
 .lobby-bg {
   position: absolute;
@@ -330,8 +322,11 @@
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+html:has(.g-head.hud) {
+  scroll-padding-top: calc(var(--sat) + 112px + var(--tail));
+}
 #rank-rewards {
-  scroll-margin-top: 72px;
+  scroll-margin-top: 8px;
 }
 .rr-art {
   flex: none;
@@ -523,7 +518,7 @@
   gap: 12px;
   padding: 0;
   list-style: none;
-  scroll-margin-top: 80px;
+  scroll-margin-top: 0;
 }
 .pcard {
   position: relative;
@@ -635,6 +630,7 @@ button.note-chip {
 .study {
   position: relative;
 }
+:is(.st-strip, .pj-strip) .g-say { top: 44px; }
 .st-strip .g-say {
   width: 200px;
 }
@@ -890,7 +886,7 @@ button.note-chip {
     radial-gradient(ellipse at 62% 8%, rgba(255, 255, 255, .75), transparent 54%),
     repeating-linear-gradient(90deg, rgba(106, 76, 48, .035) 0 1px, transparent 1px 48px),
     linear-gradient(180deg, #f4eddf 0%, #ebdec8 72%, #e6d4b8 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .72), 0 3px 8px rgba(63, 43, 29, .13);
+  box-shadow: 0 3px 8px rgba(63, 43, 29, .13);
 }
 .rc-shelf {
   position: absolute;
@@ -944,7 +940,7 @@ button.note-chip {
 .rc-empty {
   position: absolute;
   left: 102px;
-  top: 9px;
+  top: 50px;
   color: var(--sub);
   font-size: 12px;
   font-weight: 600;
@@ -954,7 +950,7 @@ button.note-chip {
 .rc-strip .g-say {
   left: auto;
   right: 98px;
-  top: 3px;
+  top: 44px;
   padding: 6px 12px;
   white-space: nowrap;
 }
@@ -1963,7 +1959,7 @@ button.go.two small {
 }
 .o-room {
   position: relative;
-  padding-top: 19px;
+  padding-top: 48px;
 }
 .o-scene {
   position: relative;
@@ -2125,7 +2121,7 @@ button.go.two small {
 .o-hint {
   position: absolute;
   left: var(--gut);
-  top: 12px;
+  top: 44px;
   z-index: 5;
   max-width: calc(100% - 86px);
   padding: 5px 11px;
@@ -2145,7 +2141,7 @@ button.go.two small {
 .o-zoom {
   position: absolute;
   right: var(--gut);
-  top: 10px;
+  top: 44px;
   z-index: 7;
   display: grid;
   gap: 8px;

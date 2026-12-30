@@ -191,23 +191,72 @@ button.small::after {
   box-shadow: none;
   padding-block: 4px 6px;
 }
-.g-head.tab-head h1 { font-size: 26px; }
+/* 머리글 아래로 옅어지는 부분. 스크롤해도 머리글과 함께 있어 경계가 직선으로 잘리지 않는다. 글자 뒤는 늘 단색이다.
+   풍경 쪽에 따로 겹을 두면 스크롤할 때 길이가 달라져 보이므로 여기 한 곳에만 둔다. --tail을 바꾸면 말풍선(.g-say)과 사무실 안내(.o-hint, .o-zoom)가 물들지 않는지 본다 */
+:root {
+  --tail: 44px;
+  --fade: linear-gradient(#000, rgb(0 0 0 / .92) 25%, rgb(0 0 0 / .5) 55%, rgb(0 0 0 / .14) 80%, transparent);
+}
+.g-head:is(.tab-head, .hud)::before {
+  content: '';
+  position: absolute;
+  inset: calc(100% - 1px) 0 auto;
+  z-index: -1;
+  height: calc(var(--tail) + 1px);
+  background: var(--bar-end, var(--bar));
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+  pointer-events: none;
+}
+.tab-head + .g-strip { height: 132px; }
+.tab-head + .rc-strip { height: 144px; }
+html:has(.g-head:is(.tab-head, .hud)) { scroll-padding-top: calc(var(--sat) + 56px + var(--tail)); }
+/* 탭 머리글은 상태바 자리까지 직접 칠해 동전 무늬가 끊기지 않게 한다(다른 화면은 screens.css의 body::before) */
+html:has(.tab-head) body::before { border-top-color: transparent; }
+.g-head-coins {
+  position: absolute;
+  inset: calc(-1 * var(--sat)) 0 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--bar);
+  pointer-events: none;
+}
+.g-head-coins svg { position: absolute; width: 18px; }
+.g-head-coins svg:nth-child(1) { width: 40px; right: 128px; top: calc(var(--sat) - 30px); }
+.g-head-coins svg:nth-child(2) { right: 10px; top: calc(var(--sat) - 22px); }
+.g-head-coins svg:nth-child(3) { right: 172px; bottom: 4px; }
+.tab-head:has(small) .g-head-coins svg:nth-child(3) { display: none; }
+@media (max-width: 350px) {
+  .tab-head:has(small) .g-head-coins svg:nth-child(1) { display: none; }
+}
+.g-head.tab-head h1 { display: flex; align-items: center; gap: 8px; font-size: 23px; white-space: nowrap; }
+.tab-icon { flex: none; width: 24px; opacity: .82; }
 .g-head.with-back h1 { font-size: 18px; }
 .tab-head small { margin-top: 4px; color: white; }
 .header-gold {
+  padding-inline: 8px 10px;
+  background: rgb(255 255 255 / .1);
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .28);
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
   gap: 5px;
   min-width: 44px;
-  min-height: 44px;
+  min-height: 32px;
   color: white;
   font: 700 17px/1 var(--font-title);
   font-variant-numeric: tabular-nums;
 }
 .header-gold .g-coin { width: 19px; height: 19px; }
-.tab-head:has(small) .header-gold { align-self: flex-start; min-height: 34px; }
+/* 한 줄 설명이 있는 머리글은 골드를 제목 줄에만 띄워, 좁은 화면에서도 설명이 한 줄로 이어진다 */
+.tab-head:has(small) .header-gold { position: absolute; right: var(--gut); top: 3px; }
+.hud .header-gold { position: relative; }
+.hud .header-gold::after { content: ''; position: absolute; inset: -6px 0; }
+@media (max-width: 350px) {
+  .hud .header-gold { padding-inline: 7px; }
+}
 .tab-head + .g-strip { margin-top: 0; }
 .g-head h1 {
   font-size: 20px;

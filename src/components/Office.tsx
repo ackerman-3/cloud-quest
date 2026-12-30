@@ -645,7 +645,7 @@ export function Office({
 
   return (
     <div className="office g-page">
-      <TopBar title="사무실">
+      <TopBar title="사무실" icon="office">
         <CoinChip n={balance} />
       </TopBar>
 
