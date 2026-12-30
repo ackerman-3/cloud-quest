@@ -119,6 +119,67 @@ function roomItems(
   return out
 }
 
+/**
+ * 고른 물건 옆에 뜨는 작은 조작 창. 물건(동료는 이름표까지) 위에 두고,
+ * 이름표·동료·확대 버튼·장면 끝에 걸리면 아래, 옆 순서로 옮긴다. 확대해도 크기가 같도록 방 바깥에 그린다
+ */
+function MoveTools({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  // 끌거나 확대할 때마다 물건 위치가 바뀌므로 그릴 때마다 자리를 다시 잡는다
+  useLayoutEffect(() => {
+    const el = ref.current
+    const scene = el?.parentElement
+    const target = scene?.querySelector('.picked')
+    if (!el || !scene || !target) return
+    const o = scene.getBoundingClientRect()
+    const rects = (root: Element, q: string) => [...root.querySelectorAll(q)].map((e) => e.getBoundingClientRect())
+    const own = [target.getBoundingClientRect(), ...rects(target, '.o-name, .o-trial-tag')]
+    const box = {
+      l: Math.min(...own.map((r) => r.left)) - o.left,
+      r: Math.max(...own.map((r) => r.right)) - o.left,
+      t: Math.min(...own.map((r) => r.top)) - o.top,
+      b: Math.max(...own.map((r) => r.bottom)) - o.top,
+    }
+    const w = el.offsetWidth
+    const h = el.offsetHeight
+    // 확대한 화면에서 물건이 밖으로 나가면 창도 숨긴다(아래 패널에 같은 버튼이 있다)
+    el.style.visibility = box.r < 0 || box.l > o.width || box.b < 0 || box.t > o.height ? 'hidden' : ''
+    const GAP = 6
+    const x = (box.l + box.r - w) / 2
+    const y = (box.t + box.b - h) / 2
+    const inside = (n: number, max: number, pad: number) => Math.max(pad, Math.min(max - pad, n))
+    const zooms = rects(scene.parentElement!, '.o-zoom')
+    // 확대 버튼 왼쪽까지만 쓰는 자리
+    const free = Math.min(x, ...zooms.map((r) => r.left - o.left - 8 - w))
+    // [왼쪽, 위, 물건에서 더 떨어진 거리]. 먼 자리는 가까운 곳이 이름표나 동료에 걸릴 때만 쓴다
+    const spots = [
+      ...[0, 8, 24, 48].flatMap((far) => [
+        [x, box.t - GAP - h - far, far],
+        [free, box.t - GAP - h - far, far],
+        [x, box.b + GAP + far, far],
+        [free, box.b + GAP + far, far],
+      ]),
+      [box.l - GAP - w, y, 0],
+      [box.r + GAP, y, 0],
+    ].map(([l, t, far]) => [inside(l, o.width - w, 12), inside(t, o.height - h, 8), far])
+    const over = (l: number, t: number, r: { left: number; right: number; top: number; bottom: number }, pad: number) =>
+      Math.max(0, Math.min(l + w + pad, r.right - o.left) - Math.max(l - pad, r.left - o.left)) *
+      Math.max(0, Math.min(t + h + pad, r.bottom - o.top) - Math.max(t - pad, r.top - o.top))
+    const names = rects(scene, '.o-name, .o-trial-tag')
+    const people = rects(scene, '.o-mate:not(.picked)')
+    const cost = ([l, t, far]: number[]) =>
+      25 * far + own.reduce((n, r) => n + over(l, t, r, 0), 0) + people.reduce((n, r) => n + 4 * over(l, t, r, 0), 0) + names.reduce((n, r) => n + 100 * over(l, t, r, 2), 0) + zooms.reduce((n, r) => n + 100 * over(l, t, r, 8), 0)
+    const best = spots.reduce((p, q) => (cost(q) < cost(p) ? q : p))
+    el.style.left = `${best[0]}px`
+    el.style.top = `${best[1]}px`
+  })
+  return (
+    <div className="o-float" ref={ref}>
+      {children}
+    </div>
+  )
+}
+
 /** 홈 화면용 작은 사무실 장면(보기 전용). 배치한 가구·기념품과 동료가 그대로 보인다 */
 export function OfficeMini({ progress, onOpen }: { progress: Progress; onOpen: () => void }) {
   const lay = layoutOf(progress)
@@ -678,35 +739,24 @@ export function Office({
             }
           >
             {layers.map((l) => l.node)}
-            {decor && pick && base[pick] && !dragging && !lifted && (() => {
-              const k = kindOf(pick)
-              const bx =
-                k === 'mate'
-                  ? (() => {
-                      const q = proj(base[pick].x!, base[pick].y!)
-                      return { left: q.sx - mateSize.ax, top: q.sy - mateSize.ay - 9, w: mateSize.w, h: mateSize.h }
-                    })()
-                  : artBox(base, pick, base[pick])
-              const isTrial = trial?.id === pick
-              return (
-                <div className="o-float" style={{ left: `${((bx.left + bx.w / 2) / ROOM.W) * 100}%`, top: `${(bx.top / ROOM.H) * 100}%` }}>
-                  {(k === 'floor' || k === 'rug' || k === 'mate') && (
-                    <button onClick={() => flipItem(pick)} aria-label="돌리기">
-                      <Icon name="turn" />
-                    </button>
-                  )}
-                  {!isFixed(pick) && (
-                    <button className="del" onClick={() => (isTrial ? cancelTrial() : storeItem(pick))} aria-label={isTrial ? '그만두기' : '삭제'}>
-                      <Icon name="close" />
-                    </button>
-                  )}
-                  <button onClick={() => setPick(null)} aria-label="선택 끝">
-                    <Icon name="check" width={2.8} />
-                  </button>
-                </div>
-              )
-            })()}
           </div>
+          {decor && pick && pickPlace && !dragging && !lifted && (
+            <MoveTools>
+              {(pickKind === 'floor' || pickKind === 'rug' || pickKind === 'mate') && (
+                <button onClick={() => flipItem(pick)} aria-label="돌리기">
+                  <Icon name="turn" size={18} width={2} />
+                </button>
+              )}
+              {!isFixed(pick) && (
+                <button className={trialItem ? 'cancel' : 'del'} onClick={() => (trialItem ? cancelTrial() : storeItem(pick))} aria-label={trialItem ? '그만두기' : '삭제'}>
+                  <Icon name={trialItem ? 'close' : 'trash'} size={18} width={2} />
+                </button>
+              )}
+              <button className="done" onClick={() => setPick(null)} aria-label="선택 끝">
+                <Icon name="check" size={14} width={3} />
+              </button>
+            </MoveTools>
+          )}
         </div>
         <div className="o-zoom">
           <button className="ghost" onClick={zoom.zoomIn} disabled={zs >= ZOOM_MAX - 0.01} aria-label="확대">

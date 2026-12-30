@@ -688,3 +688,9 @@ scripts/check-answers.ts  정답 자동 점검
 - 주고받는 말: `remind-status`, `remind-ask`(답 `permission`: ask, allowed, denied), `remind-set`(`items`: id, date, hour, title, body. 빈 목록이면 모두 취소), `remind-settings`. 알림을 누르면 앱이 `cq-reminder-open` 이벤트를 보낸다.
 - 한계: 동료 꾸미기를 저장하지 않았거나 백업을 붙여 넣던 중에 알림을 누르면 홈으로 가면서 그 내용은 사라진다. 알림은 기기마다 따로다.
 - 검사: `npx tsx scripts/test-reminder.ts`(GitHub Actions에도 연결). 확인: 가짜 앱과 가짜 서버, 크롬 320·375·820 폭. 2026-12-31에 담은 화면과 아이폰 쪽 `reminders.ts`를 이어 크롬과 WebKit 320·375·393 폭(cloud-quest-ios의 `scripts/test-web.mjs`). **실제 아이폰, 실제 알림, VoiceOver에서는 확인하지 않음.**
+
+## 61. 옮길 때 뜨는 조작 창 (2026-12-31)
+- 모양은 index.css `.o-float`: 버튼 두 개 72x30, 세 개 116x30. 누르는 자리는 `::after`로 44x44이고 서로 겹치지 않는다. 폭이나 높이를 바꾸면 `::after`의 값도 함께 고친다.
+- 자리는 Office.tsx `MoveTools`가 그릴 때마다 정한다. 물건(동료는 이름표까지) 위 6px가 기본이고, 이름표, 확대 버튼, 다른 동료, 장면 끝에 걸리면 아래나 옆으로 옮긴다. 확대한 화면에서 물건이 밖으로 나가면 창도 숨는다(아래 패널에 같은 버튼이 있다).
+- 확대해도 크기가 같도록 `.o-world` 바깥, `.o-scene` 안에 그린다. 버튼 이름(돌리기, 삭제, 그만두기, 선택 끝)과 기능은 그대로다.
+- 확인: 크로미움과 WebKit 320, 375, 393, 820 폭. **실제 아이폰, 아이패드, VoiceOver에서는 확인하지 않음.**
