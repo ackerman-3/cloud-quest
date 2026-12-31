@@ -27,7 +27,8 @@ import { charsOf } from './data/mates'
 import { noteReset } from './env'
 import { problemProjects } from './problems'
 import { applyUpdate, checkUpdate, retireMessageWorker } from './update'
-import { hasReminder, useReminderSync } from './reminder'
+import { askAfterFirst, hasReminder, neverAsk, takeAsk, useAskReady, useReminderSync } from './reminder'
+import { ReminderAsk } from './components/ReminderAsk'
 import { allowLessBackup, hasICloud, icloudAuto, icloudAutoSave } from './icloud'
 import {
   checkIn,
@@ -191,13 +192,14 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onVis)
   }, [])
   const [writing, setWriting] = useState(false) // 문의를 쓰는 중
-  const awardOn = canShowAwards(awards, { playing: view.v === 'play', writing: view.v === 'board' && writing })
+  const [asking, setAsking] = useState(false) // 학습 알림을 켤지 묻는 창이 떠 있음
+  const awardOn = !asking && canShowAwards(awards, { playing: view.v === 'play', writing: view.v === 'board' && writing })
   const award = awardOn && <TitleAward ids={awards} onClose={() => setAwards([])} />
   // 알림은 메뉴가 있는 화면에만 뜬다. 문제를 풀던 중이면 나온 뒤에, 칭호 창이 떠 있으면 닫은 뒤에 보여 준다
-  const noticeOn = view.v !== 'play' && view.v !== 'result' && view.v !== 'practiceResult' && !awardOn
+  const noticeOn = view.v !== 'play' && view.v !== 'result' && view.v !== 'practiceResult' && !awardOn && !asking
   const mates = useMemo(() => matesOf(progress), [progress])
   const mateChars = useMemo(() => charsOf(mates), [mates])
-  const busy = view.v === 'play' || view.v === 'board' || awardOn // 풀던 문제, 쓰던 글, 칭호 창을 새로고침으로 잃지 않게
+  const busy = view.v === 'play' || view.v === 'board' || awardOn || asking // 풀던 문제, 쓰던 글, 떠 있는 창을 새로고침으로 잃지 않게
   // 학습 알림(아이폰 앱): 알림을 누르면 홈으로 간다. 문제를 풀거나 글을 쓰는 중이면 그 화면을 그대로 둔다
   useReminderSync(progress)
   const working = view.v === 'play' || (view.v === 'board' && writing)
@@ -209,6 +211,16 @@ export default function App() {
     window.addEventListener('cq-reminder-open', goHome)
     return () => window.removeEventListener('cq-reminder-open', goHome)
   }, [working])
+  // 첫 프로젝트를 끝낸 뒤 홈에 오면 학습 알림을 켤지 한 번 묻는다. 칭호 창, 확인 창, 알림 글, 홈에서 연 창이 모두 닫힌 뒤에 띄운다
+  const askReady = useAskReady() && view.v === 'home' && tab === 'home' && !awardOn && !askStart && !notice
+  useEffect(() => {
+    if (!askReady) return
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible' || document.querySelector('.sheet-back, .modal, dialog[open]')) return
+      if (takeAsk()) setAsking(true)
+    }, 600)
+    return () => clearInterval(t)
+  }, [askReady])
   useEffect(() => {
     if (newVersion && !busy) applyUpdate(newVersion)
   }, [newVersion, busy])
@@ -327,6 +339,7 @@ export default function App() {
             const { next, completion } = recordCompletion(progress, project.id, stars, peeked)
             const got = newTitles(progress, next)
             earn(progress, next, true)
+            askAfterFirst(progress)
             setSession(null)
             const after = unlockedLevel(next)
             setView({ v: 'result', id: project.id, c: completion, levelUp: after > before ? after : null, newTitles: got })
@@ -433,6 +446,7 @@ export default function App() {
           }}
           onReset={() => {
             noteReset()
+            if (progress.completions.length) neverAsk() // 초기화한 뒤의 첫 완료는 처음이 아니다
             allowLessBackup()
             saveSession(null)
             setSession(null)
@@ -460,6 +474,14 @@ export default function App() {
       </nav>
       {startDialog}
       {award}
+      {asking && (
+        <ReminderAsk
+          onClose={(later) => {
+            setAsking(false)
+            if (later) setNotice('기록 탭의 앱 정보에서 켤 수 있어요.')
+          }}
+        />
+      )}
     </div>
     </CharsContext>
   )

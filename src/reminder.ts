@@ -13,6 +13,15 @@ export const hasReminder = () => inExpoApp() && (globalThis as { CQ_APP?: { remi
 // ── 언제 어떤 글을 보낼지 ──
 export const FIRST_HOUR = 6
 export const LAST_HOUR = 23
+/** 하루를 부르는 말과 고를 수 있는 시간 */
+export const HOURS: [string, number[]][] = [
+  ['아침', [6, 7, 8]],
+  ['오전', [9, 10, 11]],
+  ['낮', [12, 13, 14]],
+  ['오후', [15, 16, 17]],
+  ['저녁', [18, 19, 20]],
+  ['밤', [21, 22, 23]],
+]
 const DEFAULT_HOUR = 20
 /** 앱을 열지 않으면 마지막으로 연 다음 날부터 이만큼만 보내고 멈춘다 */
 const DAYS = 7
@@ -72,6 +81,8 @@ interface Setting {
   since: number
   /** 이미 알림이 나간 날. 그날 시간을 늦춰도 두 번 보내지 않는다 */
   skip?: string
+  /** 켤지 먼저 묻는 창(처음 한 번). wait 첫 프로젝트를 끝내고 홈을 기다림, done 물었거나 물을 필요가 없음 */
+  ask?: 'wait' | 'done'
 }
 const hourOk = (h: unknown): h is number => Number.isInteger(h) && (h as number) >= FIRST_HOUR && (h as number) <= LAST_HOUR
 
@@ -87,6 +98,7 @@ export function loadSetting(): Setting {
     hour: hourOk(s?.hour) ? s.hour : DEFAULT_HOUR,
     since: typeof s?.since === 'number' ? s.since : 0,
     skip: typeof s?.skip === 'string' ? s.skip : undefined,
+    ask: s?.ask === 'wait' || s?.ask === 'done' ? s.ask : undefined,
   }
 }
 function saveSetting(s: Setting) {
@@ -102,7 +114,7 @@ export function changed(s: Setting, to: Partial<Pick<Setting, 'on' | 'hour'>>, n
   const at = new Date(now.getFullYear(), now.getMonth(), now.getDate(), s.hour).getTime()
   const sent = s.on && s.since < at && at <= now.getTime()
   const date = today(now)
-  return { on: s.on, hour: s.hour, ...to, since: now.getTime(), skip: sent || s.skip === date ? date : undefined }
+  return { on: s.on, hour: s.hour, ...to, since: now.getTime(), skip: sent || s.skip === date ? date : undefined, ask: s.ask }
 }
 
 // ── 앱과 주고받기 ──
@@ -142,6 +154,38 @@ const watch = (f: () => void) => {
 export const reminderView = () => shown
 export const useReminder = () => useSyncExternalStore(watch, reminderView)
 
+// ── 켤지 먼저 묻는 창: 첫 프로젝트를 끝낸 뒤 홈에서 한 번만. 언제 띄울지는 App.tsx ──
+function setAsk(ask: 'wait' | 'done') {
+  state.setting = { ...state.setting, ask }
+  const saved = saveSetting(state.setting)
+  show()
+  return saved
+}
+/** 직접 켜거나 끈 적이 있거나, 아이폰이 이미 허용이나 거절을 받았으면 묻지 않는다 */
+const decided = () => state.setting.on || state.setting.since > 0 || state.permission === 'allowed' || state.permission === 'denied'
+
+/** 프로젝트를 끝냈을 때 부른다. before는 끝내기 전 기록. 이미 끝낸 프로젝트가 있던 사람에게는 묻지 않는다 */
+export function askAfterFirst(before: Progress) {
+  if (hasReminder() && !before.completions.length && !state.setting.ask && !decided()) setAsk('wait')
+}
+/** 이 사람에게는 더 묻지 않는다 */
+export function neverAsk() {
+  if (hasReminder() && state.setting.ask !== 'done') setAsk('done')
+}
+/** 지금 물어도 되는지. 아이폰이 아직 답하지 않았으면 기다린다 */
+const askReady = () => hasReminder() && state.setting.ask === 'wait' && state.permission === 'ask' && !decided()
+export const useAskReady = () => useSyncExternalStore(watch, askReady)
+/** 창을 띄우기 바로 전에 물었다고 적는다. 적지 못하면 되풀이될 수 있어 띄우지 않는다 */
+export const takeAsk = () => askReady() && setAsk('done')
+/** 오늘 이미 풀었으면 오늘은 알림이 없다 */
+export const solvedToday = () => !!latest && solvedDays(latest).has(today())
+/** 묻는 창을 닫을 때: 그 창에서 보여 준 오류를 앱 정보까지 끌고 가지 않는다 */
+export function forgetFailure() {
+  if (!state.failed) return
+  state.failed = false
+  show()
+}
+
 const askStatus = async () => readPermission((await callApp('remind-status', {}, STATUS_MS)).permission)
 
 /** 목록을 통째로 바꿔 넘긴다. 앱이 이미 가진 목록과 같으면 보내지 않는다(force면 늘 보냄) */
@@ -169,6 +213,7 @@ export async function appShown() {
   if (state.busy) return // 기다리는 사이에 스위치를 눌렀다
   if (permission) state.permission = permission
   state.failed = false
+  if (state.setting.ask === 'wait' && decided()) setAsk('done')
   show()
   await push(true)
 }

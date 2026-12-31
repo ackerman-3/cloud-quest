@@ -1,16 +1,8 @@
 // 앱 정보의 "학습 알림"(아이폰 앱에서만): 접고 펼치는 줄, 켜고 끄는 스위치, 알림 시간 줄, 시간을 고르는 창의 내용
 import { useEffect, useRef, useState } from 'react'
-import { openReminderSettings, setReminderHour, turnReminder, useReminder } from '../reminder'
+import { HOURS, openReminderSettings, setReminderHour, turnReminder, useReminder } from '../reminder'
 import { Icon } from './Kit'
 
-const HOURS: [string, number[]][] = [
-  ['아침', [6, 7, 8]],
-  ['오전', [9, 10, 11]],
-  ['낮', [12, 13, 14]],
-  ['오후', [15, 16, 17]],
-  ['저녁', [18, 19, 20]],
-  ['밤', [21, 22, 23]],
-]
 const clock = (h: number) => `${h > 12 ? h - 12 : h}:00`
 const hourName = (h: number) => `${HOURS.find(([, list]) => list.includes(h))?.[0]} ${clock(h)}`
 

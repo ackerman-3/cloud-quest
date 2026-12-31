@@ -350,4 +350,5 @@
 - 자세한 내용은 AI-GUIDE.md 60절과 cloud-quest-ios의 README.md "학습 알림". 학습 기록과 백업 형식, SQL, 서버는 바꾸지 않음. 이 기기에만 두는 저장 키 하나(`cloud-quest-reminder-v1`)가 늘어남.
 - 웹 작업 브랜치 `ackerman-3/orca-merge-study-push`, 아이폰 작업 브랜치 `claude/study-reminder-merge`(별도 복제본 `C:\Users\김소현\reminder-ios`). 예전 백업 브랜치는 `ackerman-3/study-reminder`(웹), `ackerman-3/study-reminder-ios`(아이폰). 2026-12-31에 두 작업 브랜치를 push하고 빌드 11을 만듦(맨 위 기록). 웹 배포는 따로 승인.
 - 알림은 새 앱 빌드(runtime 5)가 있어야 함. 그 전에 이 웹을 웹이나 runtime 4 앱에 보내도 알림 줄은 보이지 않고 아무것도 보내지 않음.
-- 실제 아이폰에서 확인할 것: 정한 시간에 오는지, 문제를 풀면 오늘 것이 오지 않는지, 거절한 뒤 설정에서 허용하고 돌아왔을 때 켜지는지, 알림을 눌렀을 때 홈으로 가는지, 시간대를 바꿨을 때 그곳 시계로 오는지, VoiceOver로 스위치 읽기.
+- 2026-12-31에 첫 프로젝트를 끝낸 뒤 홈에서 한 번 묻는 창과 앱 정보 순서를 더함(브랜치 `ackerman-3/app-info-order-reminder`, 로컬 커밋). 자세한 내용은 AI-GUIDE.md 60절 "처음 한 번 묻는 창". 1.1.0 (12)에 담을 준비는 아이폰 작업 브랜치 `claude/build-12-reminder-ask`. 올리기, 빌드, TestFlight는 각각 따로 승인받아야 함.
+- 실제 아이폰에서 확인할 것: 묻는 창과 아이폰의 허용 창이 차례로 뜨는지, 정한 시간에 오는지, 문제를 풀면 오늘 것이 오지 않는지, 거절한 뒤 설정에서 허용하고 돌아왔을 때 켜지는지, 알림을 눌렀을 때 홈으로 가는지, 시간대를 바꿨을 때 그곳 시계로 오는지, VoiceOver로 스위치 읽기.

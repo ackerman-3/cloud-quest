@@ -374,4 +374,142 @@ Object.assign(globalThis, { CQ_APP: { bundled: true, reminder: true }, ReactNati
   assert.match(readFileSync(new URL('../src/components/AppInfo.tsx', import.meta.url), 'utf8'), /\{hasReminder\(\) && <ReminderSettings/)
   console.log('OK 기록과 백업은 그대로, 풀거나 쓰는 중에는 홈으로 옮기지 않음')
 }
+
+// ── 첫 프로젝트를 끝낸 뒤 한 번 묻는 창 ── 앱을 다시 켜는 것은 모듈을 새로 읽는 것으로 흉내 낸다
+{
+  let n = 0
+  const launch = async (q: Progress) => {
+    const A = (await import(`../src/reminder?launch=${++n}`)) as typeof R
+    await A.recordChanged(q)
+    await A.appShown()
+    return A
+  }
+  const none = S.emptyProgress()
+  const one = S.recordCompletion(none, 'flower-shop', 3, false).next
+  const askOf = () => JSON.parse(storage.get(R.REMINDER_KEY) ?? '{}').ask
+  const start = async (q = none, status: unknown = 'ask', set?: object) => {
+    storage.clear()
+    if (set) storage.set(R.REMINDER_KEY, JSON.stringify(set))
+    permission = status
+    answer = 'allowed'
+    const A = await launch(q)
+    sent.length = 0
+    return A
+  }
+
+  // 첫 완료 뒤 한 번, "알림 받기"를 누르고 허용
+  let A = await start()
+  assert.ok(!A.takeAsk(), '끝낸 것이 없으면 묻지 않음')
+  A.askAfterFirst(none)
+  await A.recordChanged(one)
+  assert.ok(!ops().includes('remind-ask'), '창을 띄우는 것만으로는 허용을 요청하지 않음')
+  assert.equal(askOf(), 'wait')
+  assert.ok(A.takeAsk())
+  assert.equal(askOf(), 'done', '띄우기 전에 물었다고 적음')
+  assert.ok(!A.takeAsk(), '두 번 묻지 않음')
+  assert.ok(A.solvedToday())
+  await A.turnReminder(true)
+  assert.deepEqual([sent[0].op, A.reminderView().view, A.reminderView().hour], ['remind-ask', 'on', 20])
+  assert.deepEqual([lastItems()![0].date, lastItems()![0].hour], ['2026-12-29', 20], '오늘 풀었으므로 내일부터')
+  assert.equal(askOf(), 'done', '설정을 바꿔도 물은 기록이 남음')
+  await A.setReminderHour(9)
+  await A.turnReminder(false)
+  assert.equal(askOf(), 'done')
+  A = await launch(one)
+  assert.ok(!A.takeAsk())
+
+  // 나중에: 다시 켜도, 다음 프로젝트를 끝내도 묻지 않는다. 앱 정보에서는 켤 수 있다
+  A = await start()
+  A.askAfterFirst(none)
+  assert.ok(A.takeAsk())
+  A = await launch(one)
+  A.askAfterFirst(one)
+  A.askAfterFirst(none)
+  assert.ok(!A.takeAsk())
+  assert.deepEqual([A.loadSetting().on, ops().includes('remind-ask')], [false, false])
+  await A.turnReminder(true)
+  assert.equal(A.reminderView().view, 'on')
+
+  // 거절: 예약은 없고 다시 묻지 않는다. 설정에서 허용하고 돌아오면 켜진다
+  A = await start()
+  A.askAfterFirst(none)
+  assert.ok(A.takeAsk())
+  answer = 'denied'
+  await A.turnReminder(true)
+  assert.deepEqual([A.reminderView().view, lastItems()], ['blocked', []])
+  A = await launch(one)
+  assert.ok(!A.takeAsk() && A.reminderView().view === 'blocked')
+  permission = 'allowed'
+  await A.appShown()
+  assert.equal(A.reminderView().view, 'on')
+
+  // 다음 프로젝트로 넘어가거나 앱을 껐다 켜도, 아직 안 물었으면 다음에 홈에 왔을 때 묻는다
+  A = await start()
+  A.askAfterFirst(none)
+  const two = S.recordCompletion(one, 'publisher', 3, false).next
+  A.askAfterFirst(one)
+  await A.recordChanged(two)
+  A = await launch(two)
+  assert.ok(A.takeAsk())
+  assert.ok(!(await launch(two)).takeAsk())
+
+  // 이미 결정한 사람, 기존 사용자, 초기화한 사람
+  for (const [name, status, set] of [
+    ['아이폰에서 허용함', 'allowed', undefined],
+    ['아이폰에서 거절함', 'denied', undefined],
+    ['이미 켬', 'allowed', { on: true, hour: 21, since: 1 }],
+    ['켰다가 끔', 'ask', { on: false, hour: 20, since: 1 }],
+  ] as const) {
+    A = await start(none, status, set)
+    const kept = storage.get(R.REMINDER_KEY)
+    A.askAfterFirst(none)
+    assert.ok(!A.takeAsk(), name)
+    assert.equal(storage.get(R.REMINDER_KEY), kept, name)
+  }
+  A = await start(one)
+  A.askAfterFirst(one)
+  assert.ok(!A.takeAsk() && !storage.has(R.REMINDER_KEY), '업데이트한 기존 사용자에게는 묻지도 적지도 않음')
+  A.neverAsk()
+  A.askAfterFirst(none)
+  assert.ok(!A.takeAsk(), '초기화한 뒤의 첫 완료')
+
+  // 기다리는 사이 기기 설정에서 정했으면 묻지 않은 채로 끝낸다
+  A = await start()
+  A.askAfterFirst(none)
+  permission = 'denied'
+  await A.appShown()
+  assert.equal(askOf(), 'done')
+  permission = 'ask'
+  await A.appShown()
+  assert.ok(!A.takeAsk())
+
+  // 아이폰이 아직 답하지 않았으면 기다렸다가 묻는다
+  silent = ['remind-status']
+  A = await start()
+  A.askAfterFirst(none)
+  assert.ok(!A.takeAsk())
+  silent = []
+  await A.appShown()
+  assert.ok(A.takeAsk())
+
+  // 물었다고 적을 수 없으면 띄우지 않는다
+  A = await start()
+  A.askAfterFirst(none)
+  blocked = true
+  assert.ok(!A.takeAsk())
+  blocked = false
+  assert.ok(!A.takeAsk())
+
+  // 웹과 예전 앱
+  A = await start()
+  for (const app of [undefined, { bundled: true }]) {
+    Object.assign(globalThis, { CQ_APP: app })
+    A.askAfterFirst(none)
+    A.neverAsk()
+    assert.ok(!A.takeAsk() && !storage.has(R.REMINDER_KEY))
+  }
+  assert.deepEqual(Object.keys(one).sort(), Object.keys(S.recordCompletion(none, 'flower-shop', 3, false).next).sort())
+  assert.ok(!S.exportJson(one).includes('"ask"'), '학습 기록과 백업에는 넣지 않음')
+  console.log('OK 처음 한 번 묻기: 허용, 나중에, 거절, 다시 켜기, 다음 프로젝트, 이미 결정함, 기존 사용자')
+}
 mock.timers.reset()

@@ -134,3 +134,12 @@
 .rm-hours span { color: var(--sub); font-size: 14px; font-weight: 600; }
 .rm-hours button { min-height: 46px; background: var(--well); font: 700 15px/1.25 var(--font-title); font-variant-numeric: tabular-nums; --ck-x: -4px; --ck-y: -5px; }
 .rm-hours button.on { color: var(--accent-t); }
+/* 첫 프로젝트를 끝낸 뒤 홈에서 한 번 묻는 창(ReminderAsk.tsx) */
+.rm-ask { max-width: 520px; padding: 26px var(--gut) calc(18px + env(safe-area-inset-bottom, 0px)); overflow-y: auto; }
+.rm-ask-words { text-align: center; touch-action: none; }
+.rm-ask-words h2 { margin-bottom: 8px; font-size: 20px; font-weight: 800; line-height: 1.4; letter-spacing: -0.03em; outline: none; }
+.rm-ask-words p { margin: 0; color: var(--sub); font-size: 15px; line-height: 1.55; text-wrap: balance; }
+.rm-ask-words .rm-failed { margin-top: 6px; color: var(--bad); }
+.rm-ask-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(112px, 1fr)); gap: 8px; margin-top: 22px; }
+.rm-ask-btns button { min-height: 48px; --px: 8px; }
+.rm-ask .rm-hours { margin-top: 10px; }

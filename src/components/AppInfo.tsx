@@ -1,4 +1,4 @@
-// 기록 탭 맨 아래 "앱 정보": 학습 알림(아이폰 앱에서만), 문제 신고 및 피드백, 이용 방법, 개인정보 처리방침, 버전
+// 기록 탭 맨 아래 "앱 정보": 학습 알림(아이폰 앱에서만), 소리 설정, 이용 방법, 문제 신고 및 피드백, 개인정보 처리방침, 버전
 import { Fragment, useState, type ReactNode } from 'react'
 import { OWNER_BLANKS, PRIVACY_DATE, privacySections, type BlankId } from '../data/privacy'
 import { LEVELS } from '../data/projects'
@@ -78,10 +78,10 @@ export function AppInfo({ onBoard }: { onBoard: () => void }) {
         </div>
         <div className="dt-rows">
           {hasReminder() && <ReminderSettings onTime={() => setOpen('time')} />}
-          <Row id="ai-ask" title="문제 신고 및 피드백" onClick={onBoard} />
-          <Row title="이용 방법" onClick={() => setOpen('guide')} />
-          <Row title="개인정보 처리방침" onClick={() => setOpen('privacy')} />
           <SoundSettings />
+          <Row title="이용 방법" onClick={() => setOpen('guide')} />
+          <Row id="ai-ask" title="문제 신고 및 피드백" onClick={onBoard} />
+          <Row title="개인정보 처리방침" onClick={() => setOpen('privacy')} />
           {v && (
             <div className="g-row">
               <b className="g-row-text">버전</b>

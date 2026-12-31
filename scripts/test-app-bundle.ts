@@ -70,6 +70,15 @@ console.log('OK 버전은 앱이 알려 준 값만 보여 줌')
   console.log('OK AWS 아이콘 안내')
 }
 
+// ── 앱 정보의 줄 순서(소유자가 정함). 학습 알림은 알림을 지원하는 아이폰 앱에서만 맨 위에 나온다 ──
+{
+  const src = readFileSync(new URL('../src/components/AppInfo.tsx', import.meta.url), 'utf8')
+  const rows = src.slice(src.indexOf('<div className="dt-rows">'), src.indexOf("{open === 'time'"))
+  const order = ['<ReminderSettings', '<SoundSettings', '이용 방법', '문제 신고 및 피드백', '개인정보 처리방침', '버전'].map((x) => rows.indexOf(x))
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), '앱 정보의 순서가 다름')
+  console.log('OK 앱 정보 순서')
+}
+
 const SECRET = 'ab'.repeat(32)
 storage.set(DEVICE_KEY, SECRET)
 const some = (n: number) => {
