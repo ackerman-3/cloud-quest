@@ -70,6 +70,7 @@ export const HAIRS: { id: Hair; label: string; gender?: Gender }[] = [
   { id: 'swept', label: '넘긴 앞머리', gender: 'm' },
   { id: 'side', label: '옆 가르마', gender: 'm' },
   { id: 'center', label: '가운데 가르마', gender: 'm' },
+  { id: 'curtain-part', label: '커튼 가르마', gender: 'm' },
   { id: 'messy', label: '부스스', gender: 'm' },
   { id: 'twoblock', label: '투블럭', gender: 'm' },
   { id: 'curly', label: '곱슬', gender: 'm' },

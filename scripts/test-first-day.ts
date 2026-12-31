@@ -25,7 +25,7 @@ const restored = (text: string) => {
 }
 
 // ── 머리와 소품은 누구나 모두 ──
-assert.deepEqual([HAIRS.length, PROPS.filter((x) => !FACE_PROPS.includes(x.id)).length], [33, 8])
+assert.deepEqual([HAIRS.length, PROPS.filter((x) => !FACE_PROPS.includes(x.id)).length], [34, 8])
 const dice = new Set<string>()
 for (let i = 0; i < 20000; i++) {
   const l = randomLook(i % 2 ? 'f' : 'm')
@@ -35,7 +35,7 @@ for (let i = 0; i < 20000; i++) {
 const missing = HAIRS.filter((h) => !dice.has(h.id)).map((h) => h.label)
 assert.deepEqual(missing, HAIRS.filter((h) => h.gender !== 'f' && h.gender !== 'm').map((h) => h.label), '성별이 있는 머리는 랜덤에 모두 나옴')
 for (const id of ['earring', 'chain', 'headset', 'mug']) assert.ok(dice.has(id), id)
-console.log('OK 머리 33개와 소품 8개, 랜덤에도 모두 나옴')
+console.log('OK 머리 34개와 소품 8개, 랜덤에도 모두 나옴')
 
 // ── 새 기기 ──
 const fresh = open()

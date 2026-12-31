@@ -24,14 +24,16 @@ export const MOODS: Record<Mood, { label: string; face: Partial<Look>; talk?: bo
 
 /**
  * 기분을 얹은 모습. 받은 모습은 바꾸지 않는다. 평소와 입 모양이 꼭 달라지게, 이미 짓고 있는 미소면 다른 미소를 쓴다.
- * 뿔테 안경은 양쪽 입꼬리를 가려 미소가 보이지 않으므로 한쪽 미소로 바꾼다
+ * 뿔테 안경은 양쪽 입꼬리를 가려 미소가 보이지 않으므로 한쪽 미소로 바꾼다.
+ * 커튼 가르마는 앞머리가 눈썹을 덮으므로, 눈썹으로만 다르던 반가움과 든든함을 짙은 볼과 큰 별로 구분한다
  */
 export function moodLook<T extends Look>(look: T, mood: Mood): T {
   const { face } = MOODS[mood]
   const smiles = !!(face.smirk || face.sideSmile)
   const horn = !!look.glasses && !look.softGlasses
   const side = !look.sideSmile && (!!face.sideSmile || !!look.smirk || horn)
-  return { ...look, ...face, smirk: smiles && !side, sideSmile: smiles && side }
+  const covered: Partial<Look> = look.hairStyle !== 'curtain-part' ? {} : mood === 'happy' ? { flush: true } : mood === 'steady' ? { sparkle: true } : {}
+  return { ...look, ...face, ...covered, smirk: smiles && !side, sideSmile: smiles && side }
 }
 
 /** lift: 몸짓에서 머리가 올라가는 높이(px). 말풍선을 그만큼 더 띄운다. 크기는 index.css의 lm-*와 맞춘다 */

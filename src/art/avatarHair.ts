@@ -1,6 +1,7 @@
 import type { Look } from '../pixel'
 import { HAIR_ART, ring } from './hair'
 import { mix, type Raster } from './raster'
+import { drawCurtainPart } from './curtainPart'
 
 // 60×86 격자에서 앞머리와 뒷머리를 분리한다. 얼굴과 어깨 위치는 머리 모양과 무관하다.
 export function hairLayers(g: Raster, look: Look) {
@@ -11,7 +12,7 @@ export function hairLayers(g: Raster, look: Look) {
   const ribbon = style === 'twin-buns' || style === 'ribbon-pony'
   const bob = style === 'bob-1' || style === 'bob-2'
   const styledFringe = bob || style === 'hippie' || looseWaves || ribbon || style === 'short-f' || style === 'pony' || style === 'lowpony' || style === 'bun' || style === 'ribbon-tails'
-  const partedFringe = styledFringe || wolf || style === 'see-through' || style === 'volume-part' || style === 'puff-curls'
+  const partedFringe = styledFringe || wolf || style === 'see-through' || style === 'volume-part' || style === 'puff-curls' || style === 'curtain-part'
   const edge = mix(hair, '#200d1c', 0.68)
   const dark = mix(hair, '#230e1c', 0.36)
   const light = mix(hair, '#ffe0ce', 0.21)
@@ -432,6 +433,7 @@ export function hairLayers(g: Raster, look: Look) {
   }
   function front() {
     if (style === 'bald') return
+    if (style === 'curtain-part') return drawCurtainPart(g, hair, look.skin)
     if (style === 'swept') {
       const path = 'M12 34 L9 29 L6 30 L9 24 Q5 25 3 22 Q8 22 11 16 L7 17 Q11 11 17 10 L13 6 Q18 8 23 6 Q30 3 34 7 L32 2 Q37 3 38 9 Q42 8 48 13 L53 13 L50 16 L57 22 L52 23 L55 30 L50 28 L48 34 L44 28 Q38 24 36 17 Q33 24 25 28 L27 22 L21 25 L23 21 Q16 25 12 34Z'
       fill(path)

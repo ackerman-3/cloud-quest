@@ -1,17 +1,19 @@
 // 동료 3명(성격·외모·이름), 기존 기록 이어받기, 공동 기념품, 선물 검사
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { ALTS, castProject, lineKey } from '../src/data/cast'
 import { CHARS } from '../src/data/characters'
 import { CHEERS, HOME_CHEERS, pickCheer } from '../src/data/cheers'
-import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIRS, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
+import { BROWS, charsOf, cleanLook, defaultMate, EYE_COLORS, EYES, eyeOf, HAIR_COLORS, HAIRS, OUTFITS, outfitOf, PERSONAS, PROPS, randomLook, SEAT_IDS, withGender, withOutfit } from '../src/data/mates'
 import { FURNITURE, MEMENTOS, recommendFurniture, rollDice } from '../src/data/office'
 import { ART } from '../src/data/officeArt'
 import { EXTRA_LIKES, PRESENT_TASTES } from '../src/data/presents'
 import { seatOf } from '../src/data/personaSeats'
 import { PROJECTS } from '../src/data/projects'
 import { FRIENDS, friend, GIFTS, giftPoints, giftReplies, wishOf } from '../src/data/rewards'
+import type { Look } from '../src/pixel'
 import { drawAvatar, HEIGHT, WIDTH } from '../src/art/avatar'
-import { earnedMementos, emptyProgress, giveGift, importJson, layoutOf, loadProgress, logTalk, matesOf, ownedTitles, PROGRESS_KEY, setMates, setPlacement, teamwork, type Progress } from '../src/store'
+import { earnedMementos, emptyProgress, giveGift, importJson, layoutOf, loadProgress, logTalk, matesOf, ownedTitles, PROGRESS_KEY, readBackup, setMates, setPlacement, teamwork, type Progress } from '../src/store'
 
 const storage = new Map<string, string>()
 Object.assign(globalThis, {
@@ -93,9 +95,9 @@ for (const seat of SEAT_IDS) {
   assert.deepEqual(drawAvatar(plain, true).data, drawAvatar(mate.look, true).data)
   assert.deepEqual(cleanLook(JSON.parse(JSON.stringify(mate.look)), plain), mate.look)
 }
-assert.equal(new Set(HAIRS.map((h) => h.id)).size, 33)
+assert.equal(new Set(HAIRS.map((h) => h.id)).size, 34)
 assert.equal(HAIRS.filter(h => h.gender === 'f').length, 17)
-assert.equal(HAIRS.filter(h => h.gender === 'm').length, 15)
+assert.equal(HAIRS.filter(h => h.gender === 'm').length, 16)
 const template = defaultMate('lead').look
 for (const [oldStyle, current] of Object.entries({
   bob: 'bob-1', perm: 'puff-curls', shag: 'wolf-1', braid: 'half-up',
@@ -113,6 +115,33 @@ assert.equal(uniqueFrames(HAIRS.map(h => ({ ...template, hairStyle: h.id }))), H
 assert.equal(uniqueFrames(BROWS.map(b => ({ ...template, browStyle: b.id }))), BROWS.length)
 for (const hairStyle of ['see-through', 'volume-part', 'wolf-1', 'wolf-2'] as const) {
   assert.equal(uniqueFrames(BROWS.map(b => ({ ...template, hairStyle, browStyle: b.id }))), BROWS.length)
+}
+// 커튼 가르마(2026-12-31): 새 머리를 더해도 예전 33개의 이름, 순서, 그림은 그대로여야 한다. 지문은 405b247(더하기 전)과 승인된 시안에서 뽑았다
+{
+  const plain = { skin: '#f7d7bd', hair: '#5b3a28', eye: '#754638', top: '#f7f7f9', vneck: '#384c65', bottom: '#cbb595', shoes: '#fff7de', small: true, blush: true, smirk: true, browStyle: 'soft' as const }
+  const print = (looks: Look[]) => {
+    const h = createHash('sha256')
+    for (const l of looks) for (const [blink, talk] of [[false, false], [true, false], [false, true]]) h.update(new Uint8Array(drawAvatar(l, blink, talk).data.buffer))
+    return h.digest('hex').slice(0, 16)
+  }
+  const before = HAIRS.filter((h) => h.id !== 'curtain-part')
+  assert.equal(before.map((h) => h.id).join(), 'bob-1,bob-2,hippie,puff-curls,half-up,twin-buns,flower-wave,ribbon-pony,ribbon-tails,petal-bob,twin-braids,long,wave,pony,lowpony,bun,short-f,see-through,volume-part,wolf-1,wolf-2,comma,quiff,top-knot,swept,side,center,messy,twoblock,curly,slick,buzz,bald')
+  assert.equal(print(before.map((h) => ({ ...plain, hairStyle: h.id }))), '55eb46eed7ea4be7', '예전 머리의 그림은 그대로')
+  const at = HAIRS.findIndex((h) => h.id === 'curtain-part')
+  assert.deepEqual([HAIRS[at - 1].id, HAIRS[at]], ['center', { id: 'curtain-part', label: '커튼 가르마', gender: 'm' }])
+  const glasses = [{}, { glasses: '#6f777c', softGlasses: true }, { glasses: '#6b4a2a' }, { headset: true }]
+  assert.equal(print(HAIR_COLORS.flatMap((hair) => glasses.map((g) => ({ ...plain, ...g, hair, hairStyle: 'curtain-part' as const })))), 'a1f7a1922372b5fb', '승인된 시안과 같은 도트')
+  // 남녀 모두 고르고, 저장과 백업을 거쳐도 그대로다. 예전에 없앤 curtain은 여전히 볼륨 가르마로 읽는다
+  for (const gender of ['f', 'm'] as const) {
+    const mate = { ...defaultMate('peer'), gender, look: { ...defaultMate('peer').look, hairStyle: 'curtain-part' as const } }
+    const saved = setMates(old, { peer: mate })
+    assert.deepEqual(matesOf(loadProgressWith(saved)).peer.look, mate.look)
+    const back = readBackup(JSON.stringify({ app: 'cloud-quest', progress: saved }))
+    assert.ok('p' in back)
+    assert.deepEqual(matesOf(back.p).peer.look, mate.look, '백업에서도 그대로')
+  }
+  assert.ok(SEAT_IDS.every((s) => defaultMate(s).look.hairStyle !== 'curtain-part'), '기본 동료는 그대로')
+  console.log('OK 커튼 가르마: 시안과 같은 도트, 예전 머리 33개 그대로, 저장과 백업')
 }
 // 미소는 입꼬리만 바뀌고, 말할 때는 같은 입 모양을 사용한다.
 const neutral = { ...template, smirk: false }
